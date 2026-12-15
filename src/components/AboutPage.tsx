@@ -330,31 +330,34 @@ export function AboutPage({ onSelectProject }: AboutPageProps) {
 
                 <div className="ed-contact-item">
                   <span className="ed-contact-label">Social</span>
-                  <div className="ed-contact-row">
-                    <a
-                      href={SITE_CONFIG.facebook}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="ed-contact-link"
-                    >
-                      <span>Facebook</span>
-                      <svg
-                        className="ext-icon"
-                        width="15"
-                        height="15"
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        aria-hidden="true"
+                  <div className="ed-contact-row ed-social-row">
+                    {SITE_CONFIG.socials.map((social) => (
+                      <a
+                        key={social.label}
+                        href={social.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="ed-contact-link"
                       >
-                        <path
-                          d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
-                          stroke="currentColor"
-                          strokeWidth="1.25"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </a>
+                        <span>{social.label}</span>
+                        <svg
+                          className="ext-icon"
+                          width="15"
+                          height="15"
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
+                            stroke="currentColor"
+                            strokeWidth="1.25"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </a>
+                    ))}
                   </div>
                 </div>
               </nav>

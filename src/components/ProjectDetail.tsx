@@ -10,6 +10,26 @@ interface ProjectDetailProps {
   onSelectProject: (slug: string) => void;
 }
 
+function groupAlternatingBlocks(
+  items: ProjectImage[],
+  startWithFull: boolean,
+): Array<{ type: 'diptych' | 'full'; items: ProjectImage[] }> {
+  const blocks: Array<{ type: 'diptych' | 'full'; items: ProjectImage[] }> = [];
+  let cursor = 0;
+  let wantFull = startWithFull;
+  while (cursor < items.length) {
+    if (!wantFull && cursor + 1 < items.length) {
+      blocks.push({ type: 'diptych', items: [items[cursor], items[cursor + 1]] });
+      cursor += 2;
+    } else {
+      blocks.push({ type: 'full', items: [items[cursor]] });
+      cursor += 1;
+    }
+    wantFull = !wantFull;
+  }
+  return blocks;
+}
+
 export function ProjectDetail({
   project,
   projects,
@@ -165,22 +185,7 @@ export function ProjectDetail({
     : sections.map((section, idx) => ({ section, idx }));
 
   // Group remaining standard images into alternating diptychs (2) and full-bleed (1)
-  const galleryBlocks: Array<{ type: 'diptych' | 'full'; items: ProjectImage[] }> = [];
-  let cursor = 0;
-  let wantDiptych = true;
-  while (cursor < restImages.length) {
-    if (wantDiptych && cursor + 1 < restImages.length) {
-      galleryBlocks.push({
-        type: 'diptych',
-        items: [restImages[cursor], restImages[cursor + 1]],
-      });
-      cursor += 2;
-    } else {
-      galleryBlocks.push({ type: 'full', items: [restImages[cursor]] });
-      cursor += 1;
-    }
-    wantDiptych = !wantDiptych;
-  }
+  const galleryBlocks = groupAlternatingBlocks(restImages, false);
 
   return (
     <div className="detail-root">
@@ -231,12 +236,14 @@ export function ProjectDetail({
 
           <p className="project-info__summary">{project.summary}</p>
 
-          <div className="project-info__credits-label">Credits</div>
-          {project.credits.map((c) => (
-            <div key={`${c.name}-${c.role}`} className="project-info__credit-row">
-              {c.name}, {c.role}
-            </div>
-          ))}
+          <div className="project-info__credits">
+            <div className="project-info__credits-label">Credits</div>
+            {project.credits.map((c) => (
+              <div key={`${c.name}-${c.role}`} className="project-info__credit-row">
+                {c.name}, {c.role}
+              </div>
+            ))}
+          </div>
 
           {project.liveUrl && (
             <div className="project-info__cta-group">
@@ -346,18 +353,6 @@ export function ProjectDetail({
           />
         </div>
 
-        {/* Quiet Swiss-Editorial Proof Strip (when configured on a project) */}
-        {project.highlights && project.highlights.length > 0 && (
-          <dl className="detail-proof-strip" aria-label="Product architecture overview">
-            {project.highlights.map((item) => (
-              <div key={item.value} className="detail-proof-item">
-                <dt className="detail-proof-value">{item.value}</dt>
-                <dd className="detail-proof-label">{item.label}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-
         {/* Standard Editorial Gallery Blocks */}
         {galleryBlocks.map((block, bIdx) =>
           block.type === 'diptych' ? (
@@ -441,7 +436,10 @@ export function ProjectDetail({
 
         {/* Structured Module / Portal Sections (Hoot POS Modules, SBE Admin, CROSSCOURT CMS & Cashier) */}
         {visibleSections.map(({ section, idx: sIdx }) => {
-          const isCompact = section.layout === 'compact';
+          const sectionBlocks = groupAlternatingBlocks(
+            section.items,
+            section.items.length > 2,
+          );
           return (
             <section
               key={`${section.title}-${tabSwitchTick}`}
@@ -458,36 +456,47 @@ export function ProjectDetail({
                 <p className="detail-hero__disc">{section.subtitle}</p>
               </div>
 
-              <div
-                className={
-                  isCompact
-                    ? 'detail-compact-grid'
-                    : 'detail-diptych detail-diptych--annotated'
-                }
-              >
-                {section.items.map((img, itemIdx) => {
-                  const isFeatured =
-                    !isCompact && Boolean(section.featuredFirst) && itemIdx === 0;
-                  return (
-                    <div
-                      key={img.src}
-                      className={`detail-annotated-card ${
-                        isFeatured ? 'detail-annotated-card--featured' : ''
-                      } ${isCompact ? 'detail-annotated-card--compact' : ''}`}
-                      style={{ background: project.matColor }}
-                      onClick={() => openLightbox(img)}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`Inspect ${img.caption}`}
-                      onKeyDown={(e) => e.key === 'Enter' && openLightbox(img)}
-                    >
-                      <div className="detail-mat-frame detail-mat-frame--clickable">
-                        <img src={img.src} alt={img.alt} loading="lazy" />
+              {sectionBlocks.map((block, bIdx) =>
+                block.type === 'diptych' ? (
+                  <div key={`${section.title}-b-${bIdx}`} className="detail-diptych">
+                    {block.items.map((img) => (
+                      <div
+                        key={img.src}
+                        className="detail-mat-cell"
+                        style={{ background: project.matColor }}
+                        onClick={() => openLightbox(img)}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Inspect ${img.caption}`}
+                        onKeyDown={(e) => e.key === 'Enter' && openLightbox(img)}
+                      >
+                        <div className="detail-mat-frame detail-mat-frame--clickable">
+                          <img src={img.src} alt={img.alt} loading="lazy" />
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div
+                    key={`${section.title}-b-${bIdx}`}
+                    className="detail-full-media"
+                    style={{ background: project.matColor }}
+                    onClick={() => openLightbox(block.items[0])}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Inspect ${block.items[0].caption}`}
+                    onKeyDown={(e) =>
+                      e.key === 'Enter' && openLightbox(block.items[0])
+                    }
+                  >
+                    <img
+                      src={block.items[0].src}
+                      alt={block.items[0].alt}
+                      loading="lazy"
+                    />
+                  </div>
+                ),
+              )}
 
               {/* Clean sequential module switcher at the foot of a single active tab */}
               {hasTabs && activeTab !== 'all' && (
