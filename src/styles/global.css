@@ -509,9 +509,13 @@ button,
 }
 
 .edge-blur__refract,
-.edge-blur__layer {
+.edge-blur__layer,
+.edge-blur__webgl {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
   pointer-events: none;
 }
 

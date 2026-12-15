@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { EdgeGlassWebGL } from './EdgeGlassWebGL';
 
 interface SmoothScrollStageProps {
   children: ReactNode;
@@ -424,7 +425,7 @@ export function SmoothScrollStage({
         {children}
       </div>
 
-      {/* Top & Bottom 8% Cylindrical Glass Lenses (Chromium SVG Refraction + Safari/iOS Progressive Blur Fallback) */}
+      {/* Top & Bottom 8% Cylindrical Glass Lenses (Chromium SVG Refraction + Cross-Browser WebGL for Zen/Firefox/Safari) */}
       {!disabled && (
         <>
           <div ref={topEdgeRef} className="edge-blur edge-blur--top" aria-hidden="true">
@@ -437,9 +438,12 @@ export function SmoothScrollStage({
                 }}
               />
             ) : (
-              BLUR_LAYERS.map((i) => (
-                <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
-              ))
+              <>
+                {BLUR_LAYERS.map((i) => (
+                  <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
+                ))}
+                <EdgeGlassWebGL contentRef={contentRef} isTop />
+              </>
             )}
           </div>
 
@@ -453,9 +457,12 @@ export function SmoothScrollStage({
                 }}
               />
             ) : (
-              BLUR_LAYERS.map((i) => (
-                <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
-              ))
+              <>
+                {BLUR_LAYERS.map((i) => (
+                  <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
+                ))}
+                <EdgeGlassWebGL contentRef={contentRef} isTop={false} />
+              </>
             )}
           </div>
         </>
