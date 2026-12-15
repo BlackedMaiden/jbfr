@@ -32,6 +32,8 @@ export interface Project {
   sections?: ProjectSection[];
 }
 
+export const ASSET_VERSION = '4';
+
 export const SITE_CONFIG = {
   brandMark: 'jbfr',
   fullName: 'John Bryan F. Racoma, NCB',

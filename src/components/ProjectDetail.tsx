@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Project, ProjectImage, SITE_CONFIG } from '../data/portfolio';
+import { ASSET_VERSION, Project, ProjectImage, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
 
 interface ProjectDetailProps {
@@ -322,11 +322,11 @@ export function ProjectDetail({
         >
           <picture>
             <source
-              srcSet={`${leadImage.src.replace(/\.webp$/, '.avif')}?v=4`}
+              srcSet={`${leadImage.src.replace(/\.webp$/, '.avif')}?v=${ASSET_VERSION}`}
               type="image/avif"
             />
             <img
-              src={`${leadImage.src}?v=4`}
+              src={`${leadImage.src}?v=${ASSET_VERSION}`}
               alt={leadImage.alt}
               style={
                 project.coverPosition && leadImage.src === project.cover
@@ -355,10 +355,10 @@ export function ProjectDetail({
                   <div className="detail-mat-frame">
                     <picture>
                       <source
-                        srcSet={`${img.src.replace(/\.webp$/, '.avif')}?v=4`}
+                        srcSet={`${img.src.replace(/\.webp$/, '.avif')}?v=${ASSET_VERSION}`}
                         type="image/avif"
                       />
-                      <img src={`${img.src}?v=4`} alt={img.alt} loading="lazy" />
+                      <img src={`${img.src}?v=${ASSET_VERSION}`} alt={img.alt} loading="lazy" />
                     </picture>
                   </div>
                 </div>
@@ -377,11 +377,11 @@ export function ProjectDetail({
             >
               <picture>
                 <source
-                  srcSet={`${block.items[0].src.replace(/\.webp$/, '.avif')}?v=4`}
+                  srcSet={`${block.items[0].src.replace(/\.webp$/, '.avif')}?v=${ASSET_VERSION}`}
                   type="image/avif"
                 />
                 <img
-                  src={`${block.items[0].src}?v=4`}
+                  src={`${block.items[0].src}?v=${ASSET_VERSION}`}
                   alt={block.items[0].alt}
                   loading="lazy"
                 />
@@ -427,10 +427,10 @@ export function ProjectDetail({
                         <div className="detail-mat-frame detail-mat-frame--clickable">
                           <picture>
                             <source
-                              srcSet={`${img.src.replace(/\.webp$/, '.avif')}?v=4`}
+                              srcSet={`${img.src.replace(/\.webp$/, '.avif')}?v=${ASSET_VERSION}`}
                               type="image/avif"
                             />
-                            <img src={`${img.src}?v=4`} alt={img.alt} loading="lazy" />
+                            <img src={`${img.src}?v=${ASSET_VERSION}`} alt={img.alt} loading="lazy" />
                           </picture>
                         </div>
                       </div>
@@ -451,11 +451,11 @@ export function ProjectDetail({
                   >
                     <picture>
                       <source
-                        srcSet={`${block.items[0].src.replace(/\.webp$/, '.avif')}?v=4`}
+                        srcSet={`${block.items[0].src.replace(/\.webp$/, '.avif')}?v=${ASSET_VERSION}`}
                         type="image/avif"
                       />
                       <img
-                        src={`${block.items[0].src}?v=4`}
+                        src={`${block.items[0].src}?v=${ASSET_VERSION}`}
                         alt={block.items[0].alt}
                         loading="lazy"
                       />
@@ -519,10 +519,10 @@ export function ProjectDetail({
               >
                 <picture>
                   <source
-                    srcSet={`${lightbox.src.replace(/\.webp$/, '.avif')}?v=4`}
+                    srcSet={`${lightbox.src.replace(/\.webp$/, '.avif')}?v=${ASSET_VERSION}`}
                     type="image/avif"
                   />
-                  <img src={`${lightbox.src}?v=4`} alt={lightbox.alt} />
+                  <img src={`${lightbox.src}?v=${ASSET_VERSION}`} alt={lightbox.alt} />
                 </picture>
                 <figcaption className="lightbox__text">
                   <span className="lightbox__title">{lightbox.caption}</span>

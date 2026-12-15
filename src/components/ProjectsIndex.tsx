@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Project, SITE_CONFIG } from '../data/portfolio';
+import { ASSET_VERSION, Project, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
 import { TileFlipPayload } from './CreativeSpace';
 
@@ -99,11 +99,11 @@ export function ProjectsIndex({
                 )}
                 <picture>
                   <source
-                    srcSet={`${project.cover.replace(/\.webp$/, '.avif')}?v=4`}
+                    srcSet={`${project.cover.replace(/\.webp$/, '.avif')}?v=${ASSET_VERSION}`}
                     type="image/avif"
                   />
                   <img
-                    src={`${project.cover}?v=4`}
+                    src={`${project.cover}?v=${ASSET_VERSION}`}
                     alt={project.images[0].alt}
                     className="project-card__img"
                     style={

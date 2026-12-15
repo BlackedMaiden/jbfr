@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PROJECTS } from './data/portfolio';
+import { ASSET_VERSION, PROJECTS } from './data/portfolio';
 import { ActiveRoute, TopNav } from './components/TopNav';
 import { CreativeSpace, TileFlipPayload } from './components/CreativeSpace';
 import { ProjectsIndex } from './components/ProjectsIndex';
@@ -439,11 +439,11 @@ export function App() {
         >
           <picture>
             <source
-              srcSet={`${flip.src.replace(/\.webp$/, '.avif')}?v=3`}
+              srcSet={`${flip.src.replace(/\.webp$/, '.avif')}?v=${ASSET_VERSION}`}
               type="image/avif"
             />
             <img
-              src={`${flip.src}?v=3`}
+              src={`${flip.src}?v=${ASSET_VERSION}`}
               alt=""
               style={{ objectPosition: flip.objectPosition }}
             />
