@@ -1,13 +1,13 @@
 {
   "rewrites": [
     {
-      "source": "/((?!projects/|logos/|assets/|og-image\\.png|favicon\\.ico).*)",
+      "source": "/(.*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
     {
-      "source": "/projects/(.*)",
+      "source": "/projects/(.*\\.(?:webp|png|jpg|jpeg|svg))",
       "headers": [
         {
           "key": "Cache-Control",
@@ -16,7 +16,7 @@
       ]
     },
     {
-      "source": "/logos/(.*)",
+      "source": "/logos/(.*\\.(?:webp|png|jpg|jpeg|svg))",
       "headers": [
         {
           "key": "Cache-Control",
