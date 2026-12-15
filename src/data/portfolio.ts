@@ -177,27 +177,12 @@ export const PROJECTS: Project[] = [
         caption: 'BLACK RYU! — 3D Collection Carousel',
       },
       {
-        src: '/projects/sbe-store/03.webp',
-        alt: 'USC SBE Store — SBE Jersey 6-Angle Detail Modal',
-        caption: 'SBE Jersey — Multi-Angle Detail & Fit',
-      },
-      {
-        src: '/projects/sbe-store/04.webp',
-        alt: 'USC SBE Store — SBE Cap Colorway Selector',
-        caption: 'SBE Cap — Accessories & Colorways',
-      },
-      {
         src: '/projects/sbe-store/02.webp',
         alt: 'USC SBE Store — All Merch Catalog View',
         caption: 'All Merch — Filtering & Inventory Grid',
       },
       {
-        src: '/projects/sbe-store/05.webp',
-        alt: 'USC SBE Store — Studio Bag & 4-Step Checkout',
-        caption: 'Studio Bag — 4-Step Campus Pickup',
-      },
-      {
-        src: '/projects/sbe-store/06.webp',
+        src: '/projects/sbe-store/03.webp',
         alt: 'USC SBE Store — Navigation & Enquiries Overlay',
         caption: 'Editorial Navigation & Audio Toggle',
       },
@@ -217,10 +202,24 @@ export const PROJECTS: Project[] = [
           },
           {
             src: '/projects/sbe-store/admin-02.webp',
+            alt: 'USC SBE Store Admin Portal — Orders & Verification Queue',
+            caption: 'Orders & Payment Verification',
+            description:
+              'Order queue with GoTyme and GCash reference verification, status filtering, and cut-sheet exports (student details blurred).',
+          },
+          {
+            src: '/projects/sbe-store/admin-03.webp',
             alt: 'USC SBE Store Admin Portal — Catalog Management',
             caption: 'Catalog & Live Visibility',
             description:
               'Live inventory controls for product photos, editions, promos, and open or offline stock states.',
+          },
+          {
+            src: '/projects/sbe-store/admin-04.webp',
+            alt: 'USC SBE Store Admin Portal — Storefront & Campaign Settings',
+            caption: 'Storefront & Campaign Settings',
+            description:
+              'Pause storefront controls, active campaign metadata, payment accounts, and automated order email templates.',
           },
         ],
       },
@@ -258,13 +257,13 @@ export const PROJECTS: Project[] = [
       },
       {
         src: '/projects/col-paints/03.webp',
-        alt: 'Col Paints — Loupe Zoom & 2012–2026 Progress Lightbox',
-        caption: 'Circular Loupe Zoom & Study Progression',
+        alt: 'Col Paints — Original Paintings Catalogue',
+        caption: 'Original Collection — Full Catalogue Grid',
       },
       {
         src: '/projects/col-paints/04.webp',
-        alt: 'Col Paints — Satisfied Collectors & Private Collections',
-        caption: 'Satisfied Collectors — Private Residences & Collections',
+        alt: 'Col Paints — In the Studio Four-Phase Craftsmanship',
+        caption: 'In the Studio — Four-Phase Craftsmanship',
       },
       {
         src: '/projects/col-paints/05.webp',
@@ -273,6 +272,11 @@ export const PROJECTS: Project[] = [
       },
       {
         src: '/projects/col-paints/06.webp',
+        alt: 'Col Paints — Satisfied Collectors & Private Collections',
+        caption: 'Satisfied Collectors — Private Residences & Collections',
+      },
+      {
+        src: '/projects/col-paints/07.webp',
         alt: 'Col Paints — Acquire & Private Collector List',
         caption: 'Acquire & Collector Inquiries',
       },
@@ -322,44 +326,23 @@ export const PROJECTS: Project[] = [
     ],
     sections: [
       {
-        title: 'CMS Portal',
+        title: 'CMS & Cashier Portals',
         subtitle:
-          'Reservation Approvals, Dynamic Pricing & Court Controls (Player Info Redacted)',
+          'Reservation Approvals, Dynamic Pricing & Live 3-Court Timeline (Player Info Redacted)',
         items: [
           {
             src: '/projects/crosscourt/05-cms-reservations.webp',
             alt: 'CROSSCOURT CMS — Reservations Dashboard',
-            caption: 'Reservations & Revenue Ledger',
+            caption: 'CMS · Reservations & Revenue Ledger',
             description:
               'Daily revenue totals, pending booking queue, court and status filters, GCash payment proof checks, and CSV export.',
           },
           {
-            src: '/projects/crosscourt/06-cms-rates.webp',
-            alt: 'CROSSCOURT CMS — Rates & Products Management',
-            caption: 'Rates, Court Locks & POS Catalog',
-            description:
-              'Set morning, afternoon, and night hourly rates, lock courts for maintenance, and manage rental and merch items.',
-          },
-        ],
-      },
-      {
-        title: 'Cashier Desk',
-        subtitle:
-          'Live Court Timeline, Check-Ins & Front-Desk Collection (Player Info Redacted)',
-        items: [
-          {
-            src: '/projects/crosscourt/07-cashier-manifest.webp',
-            alt: 'CROSSCOURT Cashier — Daily Player Manifest',
-            caption: 'Master Daily Player Manifest',
-            description:
-              'Daily check-in list with one-tap GCash proof verification, walk-in bookings, and cash collection.',
-          },
-          {
-            src: '/projects/crosscourt/08-cashier-timeline.webp',
+            src: '/projects/crosscourt/06-cashier-timeline.webp',
             alt: 'CROSSCOURT Cashier — Live 3-Court Timeline',
-            caption: 'Live 3-Court Timeline Grid',
+            caption: 'Cashier Desk · Live 3-Court Timeline',
             description:
-              'Hour-by-hour grid across Courts 1 to 3 showing active NOW slots, unpaid holds, and open times.',
+              'Hour-by-hour grid across Courts 1 to 3 showing check-ins, walk-ins, unpaid holds, and open slots.',
           },
         ],
       },
