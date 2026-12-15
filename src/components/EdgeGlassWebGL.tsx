@@ -33,8 +33,8 @@ void main() {
 }
 `;
 
-// Exact Erica Basile C1-continuous monotonic horizontal cylindrical glass lens
-// with vertical Cauchy RGB dispersion and strictly vertical micro-softness (dx = 0).
+// Tasteful Erica Basile C1-continuous monotonic cylindrical glass lens
+// with subtle optical Cauchy RGB dispersion (±4%) and progressive vertical softness.
 const PASS2_FS = `
 precision highp float;
 uniform sampler2D uScene;
@@ -43,10 +43,12 @@ uniform float uTexelY;
 varying vec2 vUv;
 
 vec4 sampleVBlur(vec2 uv, float spread) {
-  vec4 c0 = texture2D(uScene, clamp(uv + vec2(0.0, -spread), vec2(0.001), vec2(0.999)));
-  vec4 c1 = texture2D(uScene, clamp(uv,                      vec2(0.001), vec2(0.999)));
-  vec4 c2 = texture2D(uScene, clamp(uv + vec2(0.0,  spread), vec2(0.001), vec2(0.999)));
-  return c0 * 0.25 + c1 * 0.50 + c2 * 0.25;
+  vec4 c0 = texture2D(uScene, clamp(uv + vec2(0.0, -2.0 * spread), vec2(0.001), vec2(0.999)));
+  vec4 c1 = texture2D(uScene, clamp(uv + vec2(0.0, -1.0 * spread), vec2(0.001), vec2(0.999)));
+  vec4 c2 = texture2D(uScene, clamp(uv,                             vec2(0.001), vec2(0.999)));
+  vec4 c3 = texture2D(uScene, clamp(uv + vec2(0.0,  1.0 * spread), vec2(0.001), vec2(0.999)));
+  vec4 c4 = texture2D(uScene, clamp(uv + vec2(0.0,  2.0 * spread), vec2(0.001), vec2(0.999)));
+  return c0 * 0.12 + c1 * 0.22 + c2 * 0.32 + c3 * 0.22 + c4 * 0.12;
 }
 
 void main() {
@@ -55,23 +57,24 @@ void main() {
   float t = uIsTop > 0.5 ? vUv.y : (1.0 - vUv.y);
   float dir = uIsTop > 0.5 ? -1.0 : 1.0;
 
-  // Monotonic C1 lens: f(0)=0, f'(0)=1, f'(1)=0 -> zero seam, zero folding
-  float p = 2.6;
+  // Gentle monotonic C1 lens (p = 1.85): invisible at seam, graceful glass curve in outer ~45px
+  float p = 1.85;
   float f = (1.0 - pow(max(0.0, 1.0 - t), p)) / p;
-  float dy = t - f;
+  float dy = (t - f) * 0.85;
 
-  // Subtle vertical blur that grows toward the outer rim (horizontal blur = 0)
-  float blurY = uTexelY * (0.6 + 1.6 * t);
+  // Progressive vertical-only softness (crystal sharp at seam, silky at outer edge)
+  float blurY = uTexelY * (0.35 + 2.0 * t * t);
 
-  vec4 sR = sampleVBlur(vec2(vUv.x, vUv.y + dir * dy * 0.89), blurY);
+  // Whisper-subtle optical dispersion (±4%: delicate 2-3px rim on high-contrast edges only)
+  vec4 sR = sampleVBlur(vec2(vUv.x, vUv.y + dir * dy * 0.96), blurY);
   vec4 sG = sampleVBlur(vec2(vUv.x, vUv.y + dir * dy * 1.00), blurY);
-  vec4 sB = sampleVBlur(vec2(vUv.x, vUv.y + dir * dy * 1.11), blurY);
+  vec4 sB = sampleVBlur(vec2(vUv.x, vUv.y + dir * dy * 1.04), blurY);
 
   float a = max(sG.a, max(sR.a, sB.a));
   if (a < 0.004) discard;
 
-  // Seamless fade right at the inner seam
-  float feather = smoothstep(0.0, 0.14, t);
+  // Seamless feather into the sharp page interior
+  float feather = smoothstep(0.0, 0.22, t);
   vec3 col = vec3(sR.r, sG.g, sB.b);
   gl_FragColor = vec4(col, a * feather);
 }

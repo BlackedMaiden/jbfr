@@ -20,8 +20,8 @@ const BLUR_LAYERS = [0, 1, 2, 3, 4, 5, 6];
 //   - f'(t) = (1 - t)^1.6 >= 0 -> strictly monotonic (never folds or inverts!)
 //   - f'(1) = 0              -> glossy vertical stretch tangent to viewport edge
 //   - max displacement = (1 - 1/p) * H = 0.61538 * H (always samples strictly inside [0, H]!)
-const LENS_POWER = 2.6;
-const LENS_MAX_NORM = 1 - 1 / LENS_POWER; // 0.6153846...
+const LENS_POWER = 1.85;
+const LENS_MAX_NORM = 1 - 1 / LENS_POWER; // 0.459459...
 
 function buildMonotonicCylinderPngUri(isTop: boolean): string {
   if (typeof document === 'undefined') return '';
@@ -334,11 +334,11 @@ export function SmoothScrollStage({
     };
   }, [resetKey, rememberScroll]);
 
-  // Exact pixel scales matching LENS_MAX_NORM * 2 (= 1.2308 * H) with refined optical RGB Cauchy dispersion
-  const baseScale = lensBox.h * (LENS_MAX_NORM * 2);
-  const scaleR = (baseScale * 0.925).toFixed(2);
+  // Tasteful pixel scales matching LENS_MAX_NORM * 1.7 with whisper-subtle ±4% optical RGB dispersion
+  const baseScale = lensBox.h * (LENS_MAX_NORM * 1.7);
+  const scaleR = (baseScale * 0.96).toFixed(2);
   const scaleG = baseScale.toFixed(2);
-  const scaleB = (baseScale * 1.075).toFixed(2);
+  const scaleB = (baseScale * 1.04).toFixed(2);
 
   return (
     <div ref={viewportRef} className="smooth-viewport">
