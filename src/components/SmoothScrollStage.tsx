@@ -12,28 +12,48 @@ const scrollMemory = new Map<string, number>();
 
 const BLUR_LAYERS = [0, 1, 2, 3, 4, 5, 6];
 
-// Generate an exact Gionatan Nese circular cylindrical lens displacement map:
-// sag(t) = 1 - sqrt(1 - t^2), smooth dsag/dt = 0 at the inner 8% seam, steepest at the screen edge.
-function buildCylindricalSagSvgUri(isTop: boolean): string {
-  const stops: string[] = [];
-  const steps = 16;
-  for (let i = 0; i <= steps; i++) {
-    const pct = (i / steps) * 100;
-    // t = 1 at outer viewport border, 0 at inner 8% boundary
-    const t = isTop ? 1 - i / steps : i / steps;
+// Generate a PNG cylindrical glass lens displacement map (sag(t) = 1 - sqrt(1 - t^2))
+// PNG data URIs rasterize reliably inside Chromium's Skia backdrop-filter: url(#...) pipeline.
+function buildCylindricalLensPngUri(isTop: boolean): string {
+  if (typeof document === 'undefined') return '';
+  const width = 4;
+  const height = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+
+  const img = ctx.createImageData(width, height);
+  const data = img.data;
+  for (let y = 0; y < height; y++) {
+    // t = 1 at outer viewport border, 0 at inner ~8% boundary (dsag/dt = 0 at seam)
+    const u = y / (height - 1);
+    const t = isTop ? 1 - u : u;
     const sag = 1 - Math.sqrt(Math.max(0, 1 - t * t));
-    // Encode vertical displacement in Green channel (128 = neutral, pull inward toward viewport center)
+    // Encode vertical displacement in Green channel (128 = neutral in sRGB)
     const g = isTop
       ? Math.min(255, Math.round(128 + sag * 127))
       : Math.max(0, Math.round(128 - sag * 127));
-    stops.push(`<stop offset="${pct.toFixed(1)}%" stop-color="rgb(128,${g},128)"/>`);
+    for (let x = 0; x < width; x++) {
+      const idx = (y * width + x) * 4;
+      data[idx] = 128; // R: neutral X
+      data[idx + 1] = g; // G: smooth cylindrical Y refraction
+      data[idx + 2] = 128; // B: neutral
+      data[idx + 3] = 255; // A: opaque
+    }
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="128" viewBox="0 0 4 128"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">${stops.join('')}</linearGradient></defs><rect width="4" height="128" fill="url(#g)"/></svg>`;
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  ctx.putImageData(img, 0, 0);
+  return canvas.toDataURL('image/png');
 }
 
-const TOP_LENS_URI = buildCylindricalSagSvgUri(true);
-const BOTTOM_LENS_URI = buildCylindricalSagSvgUri(false);
+const TOP_LENS_URI = buildCylindricalLensPngUri(true);
+const BOTTOM_LENS_URI = buildCylindricalLensPngUri(false);
+// Chromium-based browsers (Chrome, Arc, Edge, Brave) render SVG backdrop-filter: url(#...)
+const SUPPORTS_SVG_BACKDROP =
+  typeof window !== 'undefined' &&
+  'chrome' in window &&
+  !/Firefox/i.test(navigator.userAgent);
 
 export function SmoothScrollStage({
   children,
@@ -258,146 +278,84 @@ export function SmoothScrollStage({
 
   return (
     <div ref={viewportRef} className="smooth-viewport">
-      {/* Gionatan Nese Optical Cylindrical Glass Lens (sag(t) = 1 - sqrt(1 - t^2)) + Vertical Spectral Dispersion */}
+      {/* Physical Cylindrical Glass Lens + 3-Channel Snell/Cauchy RGB Dispersion */}
       <svg className="refract-svg-defs" aria-hidden="true">
         <defs>
-          <filter
-            id={topFilterId}
-            x="0%"
-            y="-25%"
-            width="100%"
-            height="150%"
-            colorInterpolationFilters="sRGB"
-          >
-            <feImage
-              href={TOP_LENS_URI}
-              result="sagMap"
-              preserveAspectRatio="none"
+          {[
+            { id: topFilterId, href: TOP_LENS_URI },
+            { id: bottomFilterId, href: BOTTOM_LENS_URI },
+          ].map(({ id, href }) => (
+            <filter
+              key={id}
+              id={id}
+              filterUnits="objectBoundingBox"
+              primitiveUnits="objectBoundingBox"
               x="0"
               y="0"
-              width="100%"
-              height="100%"
-            />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="sagMap"
-              scale="64"
-              xChannelSelector="R"
-              yChannelSelector="G"
-              result="bent"
-            />
-            {/* Vertical spectral dispersion (prism chromatic separation along cylindrical lens axis) */}
-            <feColorMatrix
-              in="bent"
-              type="matrix"
-              values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
-              result="rChan"
-            />
-            <feOffset in="rChan" dx="0" dy="-3.2" result="rShift" />
-            <feColorMatrix
-              in="bent"
-              type="matrix"
-              values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
-              result="gChan"
-            />
-            <feColorMatrix
-              in="bent"
-              type="matrix"
-              values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
-              result="bChan"
-            />
-            <feOffset in="bChan" dx="0" dy="3.2" result="bShift" />
-            <feComposite
-              in="rShift"
-              in2="gChan"
-              operator="arithmetic"
-              k1="0"
-              k2="1"
-              k3="1"
-              k4="0"
-              result="rg"
-            />
-            <feComposite
-              in="rg"
-              in2="bShift"
-              operator="arithmetic"
-              k1="0"
-              k2="1"
-              k3="1"
-              k4="0"
-              result="prism"
-            />
-            <feGaussianBlur in="prism" stdDeviation="0 2.4" />
-          </filter>
-
-          <filter
-            id={bottomFilterId}
-            x="0%"
-            y="-25%"
-            width="100%"
-            height="150%"
-            colorInterpolationFilters="sRGB"
-          >
-            <feImage
-              href={BOTTOM_LENS_URI}
-              result="sagMap"
-              preserveAspectRatio="none"
-              x="0"
-              y="0"
-              width="100%"
-              height="100%"
-            />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="sagMap"
-              scale="64"
-              xChannelSelector="R"
-              yChannelSelector="G"
-              result="bent"
-            />
-            {/* Vertical spectral dispersion (prism chromatic separation along cylindrical lens axis) */}
-            <feColorMatrix
-              in="bent"
-              type="matrix"
-              values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
-              result="rChan"
-            />
-            <feOffset in="rChan" dx="0" dy="3.2" result="rShift" />
-            <feColorMatrix
-              in="bent"
-              type="matrix"
-              values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
-              result="gChan"
-            />
-            <feColorMatrix
-              in="bent"
-              type="matrix"
-              values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
-              result="bChan"
-            />
-            <feOffset in="bChan" dx="0" dy="-3.2" result="bShift" />
-            <feComposite
-              in="rShift"
-              in2="gChan"
-              operator="arithmetic"
-              k1="0"
-              k2="1"
-              k3="1"
-              k4="0"
-              result="rg"
-            />
-            <feComposite
-              in="rg"
-              in2="bShift"
-              operator="arithmetic"
-              k1="0"
-              k2="1"
-              k3="1"
-              k4="0"
-              result="prism"
-            />
-            <feGaussianBlur in="prism" stdDeviation="0 2.4" />
-          </filter>
+              width="1"
+              height="1"
+              colorInterpolationFilters="sRGB"
+            >
+              <feImage
+                href={href}
+                result="sagMap"
+                preserveAspectRatio="none"
+                x="0"
+                y="0"
+                width="1"
+                height="1"
+              />
+              {/* Red wavelength (lowest refractive index — bends least) */}
+              <feDisplacementMap
+                in="SourceGraphic"
+                in2="sagMap"
+                scale="0.048"
+                xChannelSelector="R"
+                yChannelSelector="G"
+                result="dispR"
+              />
+              <feColorMatrix
+                in="dispR"
+                type="matrix"
+                values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
+                result="rChan"
+              />
+              {/* Green wavelength (medium refractive index) */}
+              <feDisplacementMap
+                in="SourceGraphic"
+                in2="sagMap"
+                scale="0.068"
+                xChannelSelector="R"
+                yChannelSelector="G"
+                result="dispG"
+              />
+              <feColorMatrix
+                in="dispG"
+                type="matrix"
+                values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
+                result="gChan"
+              />
+              {/* Blue wavelength (highest refractive index — bends most, ripping RGB apart) */}
+              <feDisplacementMap
+                in="SourceGraphic"
+                in2="sagMap"
+                scale="0.092"
+                xChannelSelector="R"
+                yChannelSelector="G"
+                result="dispB"
+              />
+              <feColorMatrix
+                in="dispB"
+                type="matrix"
+                values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
+                result="bChan"
+              />
+              <feBlend in="rChan" in2="gChan" mode="screen" result="rg" />
+              <feBlend in="rg" in2="bChan" mode="screen" result="prism" />
+              <feColorMatrix in="prism" type="saturate" values="1.16" result="vivid" />
+              <feGaussianBlur in="vivid" stdDeviation="0.0005 0.015" />
+            </filter>
+          ))}
         </defs>
       </svg>
 
@@ -405,33 +363,39 @@ export function SmoothScrollStage({
         {children}
       </div>
 
-      {/* Viewport-Level Top & Bottom 8% Optical Glass Refraction + Universal Progressive Blur */}
+      {/* Viewport-Level Top & Bottom Optical Prism Glass Bevel (Chromium SVG Lens + Safari/Mobile Fallback) */}
       {!disabled && (
         <>
           <div className="edge-blur edge-blur--top" aria-hidden="true">
-            <div
-              className="edge-blur__refract edge-blur__refract--top"
-              style={{
-                backdropFilter: `url(#${topFilterId})`,
-                WebkitBackdropFilter: `url(#${topFilterId})`,
-              }}
-            />
-            {BLUR_LAYERS.map((i) => (
-              <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
-            ))}
+            {SUPPORTS_SVG_BACKDROP ? (
+              <div
+                className="edge-blur__refract edge-blur__refract--top"
+                style={{
+                  backdropFilter: `url(#${topFilterId})`,
+                  WebkitBackdropFilter: `url(#${topFilterId})`,
+                }}
+              />
+            ) : (
+              BLUR_LAYERS.map((i) => (
+                <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
+              ))
+            )}
           </div>
 
           <div className="edge-blur edge-blur--bottom" aria-hidden="true">
-            <div
-              className="edge-blur__refract edge-blur__refract--bottom"
-              style={{
-                backdropFilter: `url(#${bottomFilterId})`,
-                WebkitBackdropFilter: `url(#${bottomFilterId})`,
-              }}
-            />
-            {BLUR_LAYERS.map((i) => (
-              <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
-            ))}
+            {SUPPORTS_SVG_BACKDROP ? (
+              <div
+                className="edge-blur__refract edge-blur__refract--bottom"
+                style={{
+                  backdropFilter: `url(#${bottomFilterId})`,
+                  WebkitBackdropFilter: `url(#${bottomFilterId})`,
+                }}
+              />
+            ) : (
+              BLUR_LAYERS.map((i) => (
+                <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
+              ))
+            )}
           </div>
         </>
       )}

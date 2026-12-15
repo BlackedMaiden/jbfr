@@ -513,10 +513,15 @@ button,
   pointer-events: none;
 }
 
-/* Cylindrical sag(t) light-bending lens (Chromium GPU) + 7-step universal progressive blur (Chrome/Safari/Firefox/Mobile) */
+/* Cylindrical sag(t) light-bending lens (Chromium GPU — gentle feather at inner seam) */
 .edge-blur__refract--top {
-  mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 100%);
+}
+
+.edge-blur__refract--bottom {
+  mask-image: linear-gradient(to top, #000 0%, #000 76%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 76%, transparent 100%);
 }
 
 .edge-blur--top .edge-blur__layer--0 {
@@ -560,11 +565,6 @@ button,
   -webkit-backdrop-filter: blur(18px) saturate(1.14);
   mask-image: linear-gradient(to bottom, #000 0%, transparent 14%);
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 14%);
-}
-
-.edge-blur__refract--bottom {
-  mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 100%);
 }
 
 .edge-blur--bottom .edge-blur__layer--0 {
