@@ -177,6 +177,16 @@ export const PROJECTS: Project[] = [
         caption: 'BLACK RYU! — 3D Collection Carousel',
       },
       {
+        src: '/projects/sbe-store/04.webp',
+        alt: 'USC SBE Store — SBE Jersey Detail & Customization Modal',
+        caption: 'SBE Jersey — Multi-Angle Detail & Customization',
+      },
+      {
+        src: '/projects/sbe-store/05.webp',
+        alt: 'USC SBE Store — USC Lanyard Colorway Selector',
+        caption: 'USC Lanyard — Accessories & Colorways',
+      },
+      {
         src: '/projects/sbe-store/02.webp',
         alt: 'USC SBE Store — All Merch Catalog View',
         caption: 'All Merch — Filtering & Inventory Grid',
@@ -264,6 +274,16 @@ export const PROJECTS: Project[] = [
         src: '/projects/col-paints/04.webp',
         alt: 'Col Paints — In the Studio Four-Phase Craftsmanship',
         caption: 'In the Studio — Four-Phase Craftsmanship',
+      },
+      {
+        src: '/projects/col-paints/08.webp',
+        alt: 'Col Paints — In Vino Veritas 2012–2026 Study Progression',
+        caption: 'In Vino Veritas — 2012–2026 Study Progression',
+      },
+      {
+        src: '/projects/col-paints/09.webp',
+        alt: 'Col Paints — Viva Las Vegas Editions & Collector Details',
+        caption: 'Viva Las Vegas — Editions & Collector Details',
       },
       {
         src: '/projects/col-paints/05.webp',
