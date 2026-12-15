@@ -320,15 +320,21 @@ export function ProjectDetail({
           aria-label={`Inspect ${leadImage.caption}`}
           onKeyDown={(e) => handleCardKeyDown(e, () => openLightbox(leadImage))}
         >
-          <img
-            src={leadImage.src}
-            alt={leadImage.alt}
-            style={
-              project.coverPosition && leadImage.src === project.cover
-                ? { objectPosition: project.coverPosition }
-                : undefined
-            }
-          />
+          <picture>
+            <source
+              srcSet={leadImage.src.replace(/\.webp$/, '.avif')}
+              type="image/avif"
+            />
+            <img
+              src={leadImage.src}
+              alt={leadImage.alt}
+              style={
+                project.coverPosition && leadImage.src === project.cover
+                  ? { objectPosition: project.coverPosition }
+                  : undefined
+              }
+            />
+          </picture>
         </div>
 
         {/* Standard Editorial Gallery Blocks */}
@@ -347,7 +353,13 @@ export function ProjectDetail({
                   onKeyDown={(e) => handleCardKeyDown(e, () => openLightbox(img))}
                 >
                   <div className="detail-mat-frame">
-                    <img src={img.src} alt={img.alt} loading="lazy" />
+                    <picture>
+                      <source
+                        srcSet={img.src.replace(/\.webp$/, '.avif')}
+                        type="image/avif"
+                      />
+                      <img src={img.src} alt={img.alt} loading="lazy" />
+                    </picture>
                   </div>
                 </div>
               ))}
@@ -363,11 +375,17 @@ export function ProjectDetail({
               aria-label={`Inspect ${block.items[0].caption}`}
               onKeyDown={(e) => handleCardKeyDown(e, () => openLightbox(block.items[0]))}
             >
-              <img
-                src={block.items[0].src}
-                alt={block.items[0].alt}
-                loading="lazy"
-              />
+              <picture>
+                <source
+                  srcSet={block.items[0].src.replace(/\.webp$/, '.avif')}
+                  type="image/avif"
+                />
+                <img
+                  src={block.items[0].src}
+                  alt={block.items[0].alt}
+                  loading="lazy"
+                />
+              </picture>
             </div>
           ),
         )}
@@ -407,7 +425,13 @@ export function ProjectDetail({
                         onKeyDown={(e) => handleCardKeyDown(e, () => openLightbox(img))}
                       >
                         <div className="detail-mat-frame detail-mat-frame--clickable">
-                          <img src={img.src} alt={img.alt} loading="lazy" />
+                          <picture>
+                            <source
+                              srcSet={img.src.replace(/\.webp$/, '.avif')}
+                              type="image/avif"
+                            />
+                            <img src={img.src} alt={img.alt} loading="lazy" />
+                          </picture>
                         </div>
                       </div>
                     ))}
@@ -425,11 +449,17 @@ export function ProjectDetail({
                       handleCardKeyDown(e, () => openLightbox(block.items[0]))
                     }
                   >
-                    <img
-                      src={block.items[0].src}
-                      alt={block.items[0].alt}
-                      loading="lazy"
-                    />
+                    <picture>
+                      <source
+                        srcSet={block.items[0].src.replace(/\.webp$/, '.avif')}
+                        type="image/avif"
+                      />
+                      <img
+                        src={block.items[0].src}
+                        alt={block.items[0].alt}
+                        loading="lazy"
+                      />
+                    </picture>
                   </div>
                 ),
               )}
@@ -487,7 +517,13 @@ export function ProjectDetail({
                 className={`lightbox__figure lightbox__figure--${lightboxDir}`}
                 onClick={(e) => e.stopPropagation()}
               >
-                <img src={lightbox.src} alt={lightbox.alt} />
+                <picture>
+                  <source
+                    srcSet={lightbox.src.replace(/\.webp$/, '.avif')}
+                    type="image/avif"
+                  />
+                  <img src={lightbox.src} alt={lightbox.alt} />
+                </picture>
                 <figcaption className="lightbox__text">
                   <span className="lightbox__title">{lightbox.caption}</span>
                   {lightbox.description && (

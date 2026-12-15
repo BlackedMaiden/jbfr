@@ -97,16 +97,22 @@ export function ProjectsIndex({
                 {project.badge && (
                   <span className="project-card__badge">{project.badge}</span>
                 )}
-                <img
-                  src={project.cover}
-                  alt={project.images[0].alt}
-                  className="project-card__img"
-                  style={
-                    project.coverPosition
-                      ? { objectPosition: project.coverPosition }
-                      : undefined
-                  }
-                />
+                <picture>
+                  <source
+                    srcSet={project.cover.replace(/\.webp$/, '.avif')}
+                    type="image/avif"
+                  />
+                  <img
+                    src={project.cover}
+                    alt={project.images[0].alt}
+                    className="project-card__img"
+                    style={
+                      project.coverPosition
+                        ? { objectPosition: project.coverPosition }
+                        : undefined
+                    }
+                  />
+                </picture>
               </div>
 
               <div className="project-card__meta">

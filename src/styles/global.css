@@ -64,6 +64,10 @@ a {
   touch-action: manipulation;
 }
 
+picture {
+  display: contents;
+}
+
 button {
   background: none;
   border: none;
@@ -1099,8 +1103,6 @@ button,
   height: 100%;
   object-fit: cover;
   object-position: center top;
-  transform: scale(1.022);
-  transform-origin: center top;
   display: block;
 }
 

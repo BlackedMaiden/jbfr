@@ -7,7 +7,7 @@
   ],
   "headers": [
     {
-      "source": "/projects/(.*\\.(?:webp|png|jpg|jpeg|svg))",
+      "source": "/projects/(.*\\.(?:avif|webp|png|jpg|jpeg|svg))",
       "headers": [
         {
           "key": "Cache-Control",
@@ -16,7 +16,7 @@
       ]
     },
     {
-      "source": "/logos/(.*\\.(?:webp|png|jpg|jpeg|svg))",
+      "source": "/logos/(.*\\.(?:avif|webp|png|jpg|jpeg|svg))",
       "headers": [
         {
           "key": "Cache-Control",

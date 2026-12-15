@@ -437,11 +437,17 @@ export function App() {
           }}
           aria-hidden="true"
         >
-          <img
-            src={flip.src}
-            alt=""
-            style={{ objectPosition: flip.objectPosition }}
-          />
+          <picture>
+            <source
+              srcSet={flip.src.replace(/\.webp$/, '.avif')}
+              type="image/avif"
+            />
+            <img
+              src={flip.src}
+              alt=""
+              style={{ objectPosition: flip.objectPosition }}
+            />
+          </picture>
         </div>
       )}
     </>
