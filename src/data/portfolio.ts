@@ -85,7 +85,7 @@ export const ABOUT_CV = {
     {
       role: 'Logistics Co-Head',
       org: 'USC Student Training Program (STP)',
-      period: '2026 — Present',
+      period: 'Aug — Dec 2026',
       summary:
         'Oversee application document compliance, lead an 8-student operations team, and engineered Google Apps Script & AI automations processing up to 692 documents per week.',
     },
@@ -99,7 +99,7 @@ export const ABOUT_CV = {
     {
       role: 'Logistics Committee',
       org: '10th Accountancy and Business Convention',
-      period: 'Aug — Dec 2026',
+      period: '2026',
       summary:
         'Coordinated operational logistics and scheduling for a large-scale accountancy and business convention.',
     },
