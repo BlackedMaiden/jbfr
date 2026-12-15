@@ -1563,13 +1563,6 @@ button {
   }
 }
 
-.about-proof-strip {
-  margin-top: 8px;
-  margin-bottom: 0;
-  border-bottom: none;
-  max-width: 976px;
-}
-
 /* Swiss-Editorial Numbered Monograph Index */
 .ed-index {
   max-width: 1040px;
@@ -1823,16 +1816,78 @@ button {
 }
 
 .ed-copy-btn {
-  gap: 5px;
   padding: 0 11px;
   font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 500;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    opacity 0.2s ease,
+    transform 0.14s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ed-copy-btn.is-copied {
   background: var(--ink);
   color: var(--bg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ed-copy-btn.is-copied:hover {
+    background: var(--ink);
+  }
+}
+
+.ed-copy-btn__stack {
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.ed-copy-btn__layer {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition:
+    transform 0.2s cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 0.18s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ed-copy-btn__layer--idle {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.ed-copy-btn__layer--done {
+  opacity: 0;
+  transform: translate3d(0, 45%, 0) scale(0.92);
+}
+
+.ed-copy-btn.is-copied .ed-copy-btn__layer--idle {
+  opacity: 0;
+  transform: translate3d(0, -45%, 0) scale(0.92);
+}
+
+.ed-copy-btn.is-copied .ed-copy-btn__layer--done {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.ed-copy-check {
+  display: block;
+  flex-shrink: 0;
+}
+
+.ed-copy-check__path {
+  stroke-dasharray: 16;
+  stroke-dashoffset: 16;
+  transition: stroke-dashoffset 0.22s cubic-bezier(0.23, 1, 0.32, 1) 0.04s;
+}
+
+.ed-copy-btn.is-copied .ed-copy-check__path {
+  stroke-dashoffset: 0;
 }
 
 .ed-presence {
@@ -2087,5 +2142,15 @@ button {
 
   .lightbox.is-closing {
     animation: lightboxExit 0.14s ease forwards !important;
+  }
+
+  .ed-copy-btn__layer {
+    transform: none !important;
+    transition: opacity 0.16s ease !important;
+  }
+
+  .ed-copy-check__path {
+    stroke-dashoffset: 0 !important;
+    transition: none !important;
   }
 }

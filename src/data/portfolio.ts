@@ -60,12 +60,6 @@ export const ABOUT_CV = {
   statementEnd: 'systems',
   summary:
     'BS Accountancy student at the University of San Carlos pairing analytical rigor and financial statement preparation with hands-on automation using Google Apps Script, AI tools, and custom web & retail software. Experienced in leading teams and preserving accuracy under high-volume processing demands.',
-  highlights: [
-    { value: 'NCB', label: 'National Certified Bookkeeper' },
-    { value: '692 / wk', label: 'Automated STP document throughput' },
-    { value: '4 Systems', label: 'Shipped live web, commerce & ERP' },
-    { value: 'Dean’s List', label: 'Consistent · Batch 10 Naga Scholar' },
-  ],
   pillars: [
     {
       title: 'Accountancy & Audit',
@@ -98,14 +92,14 @@ export const ABOUT_CV = {
     {
       role: 'Tax & Audit Intern',
       org: 'Mora, Sanchez, Meñoza and Associates',
-      period: '2026',
+      period: 'Aug — Oct 2026',
       summary:
         'Handled tax and audit engagements, conducting on-site client audit fieldwork and preparing BIR schedules to support client tax schedule audits.',
     },
     {
       role: 'Logistics Committee',
       org: '10th Accountancy and Business Convention',
-      period: '2026',
+      period: 'Aug — Dec 2026',
       summary:
         'Coordinated operational logistics and scheduling for a large-scale accountancy and business convention.',
     },

@@ -65,23 +65,44 @@ export function AboutPage({ onSelectProject }: AboutPageProps) {
     );
   };
 
-  const renderCheckIcon = () => (
-    <svg
-      width="12"
-      height="12"
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M3.25 8.5L6.5 11.75L12.75 4.75"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  const renderCopyButton = (key: 'email' | 'phone', value: string, label: string) => {
+    const isCopied = copiedKey === key;
+    return (
+      <button
+        type="button"
+        className={`ui-pill ed-copy-btn ${isCopied ? 'is-copied' : ''}`}
+        onClick={() => handleCopy(key, value)}
+        aria-label={isCopied ? `${label} copied` : `Copy ${label.toLowerCase()}`}
+        aria-live="polite"
+      >
+        <span className="ed-copy-btn__stack">
+          <span className="ed-copy-btn__layer ed-copy-btn__layer--idle" aria-hidden={isCopied}>
+            Copy
+          </span>
+          <span className="ed-copy-btn__layer ed-copy-btn__layer--done" aria-hidden={!isCopied}>
+            <svg
+              className="ed-copy-check"
+              width="12"
+              height="12"
+              viewBox="0 0 16 16"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                className="ed-copy-check__path"
+                d="M3.25 8.5L6.5 11.75L12.75 4.75"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>Copied</span>
+          </span>
+        </span>
+      </button>
+    );
+  };
 
   return (
     <SmoothScrollStage resetKey="about-page">
@@ -127,16 +148,6 @@ export function AboutPage({ onSelectProject }: AboutPageProps) {
             </svg>
           </button>
         </section>
-
-        {/* Quiet 4-Column Swiss-Editorial Proof Strip */}
-        <dl className="detail-proof-strip about-proof-strip" aria-label="Highlights">
-          {ABOUT_CV.highlights.map((item) => (
-            <div key={item.value} className="detail-proof-item">
-              <dt className="detail-proof-value">{item.value}</dt>
-              <dd className="detail-proof-label">{item.label}</dd>
-            </div>
-          ))}
-        </dl>
 
         {/* Connected Editorial Monograph Index */}
         <div className="ed-index">
@@ -305,21 +316,7 @@ export function AboutPage({ onSelectProject }: AboutPageProps) {
                     >
                       {SITE_CONFIG.email}
                     </a>
-                    <button
-                      type="button"
-                      className={`ui-pill ed-copy-btn ${copiedKey === 'email' ? 'is-copied' : ''}`}
-                      onClick={() => handleCopy('email', SITE_CONFIG.email)}
-                      aria-live="polite"
-                    >
-                      {copiedKey === 'email' ? (
-                        <>
-                          {renderCheckIcon()}
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <span>Copy</span>
-                      )}
-                    </button>
+                    {renderCopyButton('email', SITE_CONFIG.email, 'Email')}
                   </div>
                 </div>
 
@@ -329,21 +326,7 @@ export function AboutPage({ onSelectProject }: AboutPageProps) {
                     <a href={SITE_CONFIG.phoneHref} className="ed-contact-link">
                       {SITE_CONFIG.phone}
                     </a>
-                    <button
-                      type="button"
-                      className={`ui-pill ed-copy-btn ${copiedKey === 'phone' ? 'is-copied' : ''}`}
-                      onClick={() => handleCopy('phone', SITE_CONFIG.phone)}
-                      aria-live="polite"
-                    >
-                      {copiedKey === 'phone' ? (
-                        <>
-                          {renderCheckIcon()}
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <span>Copy</span>
-                      )}
-                    </button>
+                    {renderCopyButton('phone', SITE_CONFIG.phone, 'Phone')}
                   </div>
                 </div>
 
