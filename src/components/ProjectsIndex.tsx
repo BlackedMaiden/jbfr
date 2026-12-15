@@ -1,0 +1,119 @@
+import { useEffect, useRef, useState } from 'react';
+import { Project, SITE_CONFIG } from '../data/portfolio';
+import { SmoothScrollStage } from './SmoothScrollStage';
+import { TileFlipPayload } from './CreativeSpace';
+
+interface ProjectsIndexProps {
+  projects: Project[];
+  onSelectProject: (payload: TileFlipPayload) => void;
+}
+
+export function ProjectsIndex({ projects, onSelectProject }: ProjectsIndexProps) {
+  const [hovered, setHovered] = useState(false);
+  const cursorRef = useRef<HTMLDivElement | null>(null);
+  const cursorPosRef = useRef({ tx: 0, ty: 0, cx: 0, cy: 0 });
+
+  useEffect(() => {
+    let rafId = 0;
+
+    const onMove = (e: PointerEvent) => {
+      cursorPosRef.current.tx = e.clientX;
+      cursorPosRef.current.ty = e.clientY;
+    };
+
+    const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      const p = cursorPosRef.current;
+      p.cx += (p.tx - p.cx) * 0.3;
+      p.cy += (p.ty - p.cy) * 0.3;
+      if (cursorRef.current) {
+        cursorRef.current.style.transform = `translate3d(${p.cx + 16}px, ${p.cy - 16}px, 0)`;
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('pointermove', onMove);
+    };
+  }, []);
+
+  const handleCardClick = (project: Project, btn: HTMLButtonElement) => {
+    const mediaBox = btn.querySelector<HTMLElement>('.project-card__media');
+    const rect = (mediaBox ?? btn).getBoundingClientRect();
+    setHovered(false);
+    onSelectProject({
+      slug: project.slug,
+      imageSrc: project.cover,
+      rect,
+    });
+  };
+
+  return (
+    <>
+      <SmoothScrollStage resetKey="projects-index">
+        <div className="projects-intro">
+          <span className="projects-intro__sans">A Curated Selection of </span>
+          <span className="projects-intro__serif">
+            Web, Commerce &amp; Digital Systems
+          </span>
+        </div>
+
+        <div className="projects-grid">
+          {projects.map((project) => (
+            <button
+              key={project.id}
+              type="button"
+              className="project-card"
+              onMouseEnter={(e) => {
+                cursorPosRef.current = {
+                  tx: e.clientX,
+                  ty: e.clientY,
+                  cx: e.clientX,
+                  cy: e.clientY,
+                };
+                setHovered(true);
+              }}
+              onMouseLeave={() => setHovered(false)}
+              onPointerDown={() => setHovered(false)}
+              onClick={(e) => handleCardClick(project, e.currentTarget)}
+            >
+              <div
+                className="project-card__media"
+                style={{ background: project.matColor }}
+              >
+                {project.badge && (
+                  <span className="project-card__badge">{project.badge}</span>
+                )}
+                <img
+                  src={project.cover}
+                  alt={project.images[0].alt}
+                  className="project-card__img"
+                />
+              </div>
+
+              <div className="project-card__meta">
+                <span className="project-card__title">{project.title}</span>
+                <span className="project-card__disc">{project.discipline}</span>
+              </div>
+            </button>
+          ))}
+        </div>
+
+        <footer className="editorial-footer">
+          <p className="footer-copy">{SITE_CONFIG.copyright}</p>
+        </footer>
+      </SmoothScrollStage>
+
+      <div
+        ref={cursorRef}
+        className={`view-cursor ${hovered ? 'is-visible' : ''}`}
+        aria-hidden="true"
+      >
+        View
+      </div>
+    </>
+  );
+}
