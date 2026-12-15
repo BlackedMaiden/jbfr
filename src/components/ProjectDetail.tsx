@@ -470,8 +470,19 @@ export function ProjectDetail({
             aria-label={lightbox.caption}
             onClick={() => setLightboxIdx(null)}
           >
-            <div className="lightbox__stage" onClick={(e) => e.stopPropagation()}>
-              <img src={lightbox.src} alt={lightbox.alt} />
+            <div className="lightbox__stage">
+              <figure
+                className="lightbox__figure"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <img src={lightbox.src} alt={lightbox.alt} />
+                <figcaption className="lightbox__text">
+                  <span className="lightbox__title">{lightbox.caption}</span>
+                  {lightbox.description && (
+                    <span className="lightbox__desc">{lightbox.description}</span>
+                  )}
+                </figcaption>
+              </figure>
             </div>
 
             <div className="lightbox__bar" onClick={(e) => e.stopPropagation()}>
@@ -533,13 +544,6 @@ export function ProjectDetail({
                       </svg>
                     </button>
                   </div>
-                )}
-              </div>
-
-              <div className="lightbox__text">
-                <span className="lightbox__title">{lightbox.caption}</span>
-                {lightbox.description && (
-                  <span className="lightbox__desc">{lightbox.description}</span>
                 )}
               </div>
 
