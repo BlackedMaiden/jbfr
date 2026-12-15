@@ -53,7 +53,7 @@ export function ProjectsIndex({ projects, onSelectProject }: ProjectsIndexProps)
 
   return (
     <>
-      <SmoothScrollStage resetKey="projects-index">
+      <SmoothScrollStage resetKey="projects-index" rememberScroll>
         <div className="projects-intro">
           <span className="projects-intro__sans">A Curated Selection of </span>
           <span className="projects-intro__serif">
@@ -82,7 +82,7 @@ export function ProjectsIndex({ projects, onSelectProject }: ProjectsIndexProps)
             >
               <div
                 className="project-card__media"
-                style={{ background: project.matColor }}
+                style={{ background: project.coverBg ?? project.matColor }}
               >
                 {project.badge && (
                   <span className="project-card__badge">{project.badge}</span>
@@ -90,7 +90,7 @@ export function ProjectsIndex({ projects, onSelectProject }: ProjectsIndexProps)
                 <img
                   src={project.cover}
                   alt={project.images[0].alt}
-                  className="project-card__img"
+                  className={`project-card__img ${project.coverFit === 'contain' ? 'project-card__img--contain' : ''}`}
                 />
               </div>
 

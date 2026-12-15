@@ -23,8 +23,8 @@ interface GlobeLogoNode {
   stagger: number;
 }
 
-// 15 evenly spaced points on a unit Fibonacci sphere (5 high-res logos per project)
-const GLOBE_COUNT = 15;
+// 16 evenly spaced points on a unit Fibonacci sphere (4 high-res logos per project)
+const GLOBE_COUNT = 16;
 const GLOBE_NODES: GlobeLogoNode[] = Array.from({ length: GLOBE_COUNT }, (_, i) => {
   const project = PROJECTS[i % PROJECTS.length];
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
@@ -54,6 +54,53 @@ function easeOutQuint(t: number): number {
   return 1 - Math.pow(1 - t, 5);
 }
 
+// 3x3 row-major orthonormal rotation matrix helpers (enables true infinite 2D trackball drag)
+type Mat3 = [number, number, number, number, number, number, number, number, number];
+
+function mulMat3(a: Mat3, b: Mat3): Mat3 {
+  return [
+    a[0] * b[0] + a[1] * b[3] + a[2] * b[6],
+    a[0] * b[1] + a[1] * b[4] + a[2] * b[7],
+    a[0] * b[2] + a[1] * b[5] + a[2] * b[8],
+    a[3] * b[0] + a[4] * b[3] + a[5] * b[6],
+    a[3] * b[1] + a[4] * b[4] + a[5] * b[7],
+    a[3] * b[2] + a[4] * b[5] + a[5] * b[8],
+    a[6] * b[0] + a[7] * b[3] + a[8] * b[6],
+    a[6] * b[1] + a[7] * b[4] + a[8] * b[7],
+    a[6] * b[2] + a[7] * b[5] + a[8] * b[8],
+  ];
+}
+
+function rotYMat(a: number): Mat3 {
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  return [c, 0, s, 0, 1, 0, -s, 0, c];
+}
+
+function rotXMat(a: number): Mat3 {
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  return [1, 0, 0, 0, c, -s, 0, s, c];
+}
+
+// Periodic Gram-Schmidt re-orthonormalization to prevent floating-point drift
+function orthonormalize(m: Mat3): Mat3 {
+  let x0 = m[0], x1 = m[1], x2 = m[2];
+  const lx = Math.hypot(x0, x1, x2) || 1;
+  x0 /= lx; x1 /= lx; x2 /= lx;
+
+  let y0 = m[3], y1 = m[4], y2 = m[5];
+  const dot = x0 * y0 + x1 * y1 + x2 * y2;
+  y0 -= dot * x0; y1 -= dot * x1; y2 -= dot * x2;
+  const ly = Math.hypot(y0, y1, y2) || 1;
+  y0 /= ly; y1 /= ly; y2 /= ly;
+
+  const z0 = x1 * y2 - x2 * y1;
+  const z1 = x2 * y0 - x0 * y2;
+  const z2 = x0 * y1 - x1 * y0;
+  return [x0, x1, x2, y0, y1, y2, z0, z1, z2];
+}
+
 export function CreativeSpace({
   skipIntro,
   onIntroComplete,
@@ -68,8 +115,8 @@ export function CreativeSpace({
   const cursorRef = useRef<HTMLDivElement | null>(null);
 
   const motionRef = useRef({
-    rotY: 0.45,
-    rotX: 0.22,
+    // Initial gentle editorial tilt
+    rotMat: mulMat3(rotXMat(0.22), rotYMat(0.45)),
     velY: 0,
     velX: 0,
     dragging: false,
@@ -81,12 +128,13 @@ export function CreativeSpace({
     cursorX: 0,
     cursorY: 0,
     ringPhase: 0,
-    bootProgress: skipIntro ? 1 : 0, // 0..1 during 000->100
+    bootProgress: skipIntro ? 1 : 0,
     bloomStartTime: skipIntro ? -9999 : 0,
     settled: skipIntro,
+    frameCount: 0,
   });
 
-  // Choreographed 000 -> 100 counter & bloom trigger
+  // Choreographed 001 -> 100 counter & bloom trigger
   useEffect(() => {
     if (skipIntro) {
       motionRef.current.bootProgress = 1;
@@ -111,7 +159,6 @@ export function CreativeSpace({
         setSettled(true);
         motionRef.current.settled = true;
         motionRef.current.bloomStartTime = now;
-        // Carry ring momentum smoothly into the 3D sphere spin
         motionRef.current.velY = 0.036;
         motionRef.current.velX = 0.006;
         onIntroComplete();
@@ -122,10 +169,17 @@ export function CreativeSpace({
     return () => cancelAnimationFrame(rafId);
   }, [skipIntro, onIntroComplete]);
 
-  // 60fps 3D Fibonacci Sphere with smooth 0->100 ring entrance & staggered bloom
+  // 60fps 3D Fibonacci Sphere with infinite 2D trackball rotation
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
+
+    const applyIncrementalRotation = (dYaw: number, dPitch: number) => {
+      if (Math.abs(dYaw) < 1e-6 && Math.abs(dPitch) < 1e-6) return;
+      // Premultiply in screen space: dragging up/down or left/right always turns naturally infinitely
+      const delta = mulMat3(rotXMat(dPitch), rotYMat(dYaw));
+      motionRef.current.rotMat = mulMat3(delta, motionRef.current.rotMat);
+    };
 
     const onPointerDown = (e: PointerEvent) => {
       motionRef.current.dragging = true;
@@ -143,13 +197,12 @@ export function CreativeSpace({
         motionRef.current.dragDist += Math.hypot(dx, dy);
         motionRef.current.lastX = e.clientX;
         motionRef.current.lastY = e.clientY;
-        motionRef.current.velY = dx * 0.0055;
-        motionRef.current.velX = -dy * 0.0045;
-        motionRef.current.rotY += motionRef.current.velY;
-        motionRef.current.rotX = Math.max(
-          -1.05,
-          Math.min(1.05, motionRef.current.rotX + motionRef.current.velX),
-        );
+        const sensitivity = e.pointerType === 'touch' ? 0.0072 : 0.0056;
+        const dYaw = dx * sensitivity;
+        const dPitch = -dy * sensitivity;
+        motionRef.current.velY = dYaw;
+        motionRef.current.velX = dPitch;
+        applyIncrementalRotation(dYaw, dPitch);
       }
     };
 
@@ -160,8 +213,8 @@ export function CreativeSpace({
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       if (!motionRef.current.settled) return;
-      motionRef.current.velY += (e.deltaY + e.deltaX) * 0.00042;
-      motionRef.current.velX += e.deltaY * 0.0001;
+      motionRef.current.velY += e.deltaX * 0.00042;
+      motionRef.current.velX += -e.deltaY * 0.00042;
     };
 
     root.addEventListener('pointerdown', onPointerDown);
@@ -169,38 +222,24 @@ export function CreativeSpace({
     window.addEventListener('pointerup', onPointerUp);
     root.addEventListener('wheel', onWheel, { passive: false });
 
-    const rotatePoint = (
-      x: number,
-      y: number,
-      z: number,
-      cosY: number,
-      sinY: number,
-      cosX: number,
-      sinX: number,
-    ) => {
-      const x1 = x * cosY - z * sinY;
-      const z1 = x * sinY + z * cosY;
-      const y2 = y * cosX - z1 * sinX;
-      const z2 = y * sinX + z1 * cosX;
-      return { x: x1, y: y2, z: z2 };
-    };
-
     let rafId = 0;
 
     const animate = (now: number) => {
       rafId = requestAnimationFrame(animate);
       const st = motionRef.current;
 
-      // Accelerate ring spin gently as counter builds from 0 -> 100
       if (!st.settled) {
         const ringSpeed = 0.008 + easeInOutCubic(st.bootProgress) * 0.032;
         st.ringPhase += ringSpeed;
       } else if (!st.dragging) {
-        st.rotY += st.velY + 0.0028;
-        st.rotX += st.velX;
-        st.rotX = Math.max(-1.05, Math.min(1.05, st.rotX));
+        applyIncrementalRotation(st.velY + 0.0024, st.velX);
         st.velY *= 0.945;
-        st.velX *= 0.92;
+        st.velX *= 0.945;
+      }
+
+      st.frameCount++;
+      if (st.frameCount % 60 === 0) {
+        st.rotMat = orthonormalize(st.rotMat);
       }
 
       st.cursorX += (st.pointerX - st.cursorX) * 0.25;
@@ -211,14 +250,10 @@ export function CreativeSpace({
 
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const radius = Math.min(vw * 0.29, vh * 0.34, 275);
-      const tileSize = Math.max(70, Math.min(96, radius * 0.35));
+      const radius = Math.min(vw * 0.31, vh * 0.34, 280);
+      const tileSize = Math.max(66, Math.min(92, radius * 0.34));
       const fov = 1100;
-
-      const cosY = Math.cos(st.rotY);
-      const sinY = Math.sin(st.rotY);
-      const cosX = Math.cos(st.rotX);
-      const sinX = Math.sin(st.rotX);
+      const m = st.rotMat;
 
       const bloomElapsed = st.settled
         ? st.bloomStartTime < 0
@@ -231,12 +266,10 @@ export function CreativeSpace({
         if (!el) continue;
         const n = GLOBE_NODES[i];
 
-        // 1. Staggered 0 -> 100 ring entrance (emerges from center into glowing orbital halo)
         const enterDelay = n.stagger * 0.32;
         const enterT = Math.max(0, Math.min(1, (st.bootProgress - enterDelay) / 0.45));
         const enterEase = easeOutQuart(enterT);
 
-        // Ring breathes slightly inward right before blooming at 100
         const gather =
           st.bootProgress > 0.78 && !st.settled
             ? Math.sin(((st.bootProgress - 0.78) / 0.22) * Math.PI * 0.5) * 0.12
@@ -246,28 +279,24 @@ export function CreativeSpace({
         const ringX = Math.cos(rAng) * ringR;
         const ringY = Math.sin(rAng) * ringR;
 
-        // 2. Staggered bloom from halo ring -> 3D Fibonacci sphere
         const bloomDelay = n.stagger * 0.22;
         const bloomRaw = st.settled
           ? Math.max(0, Math.min(1, (bloomElapsed - bloomDelay) / 0.95))
           : 0;
         const s = easeOutQuint(bloomRaw);
-        // Subtle radial breath overshoot during bloom
         const radialBreath = 1 + Math.sin(bloomRaw * Math.PI) * 0.1;
 
-        const sp = rotatePoint(
-          n.ux * radius * radialBreath,
-          n.uy * radius * radialBreath,
-          n.uz * radius * radialBreath,
-          cosY,
-          sinY,
-          cosX,
-          sinX,
-        );
+        const rx = n.ux * radius * radialBreath;
+        const ry = n.uy * radius * radialBreath;
+        const rz = n.uz * radius * radialBreath;
 
-        const x = ringX + (sp.x - ringX) * s;
-        const y = ringY + (sp.y - ringY) * s;
-        const z = sp.z * s;
+        const sx = m[0] * rx + m[1] * ry + m[2] * rz;
+        const sy = m[3] * rx + m[4] * ry + m[5] * rz;
+        const sz = m[6] * rx + m[7] * ry + m[8] * rz;
+
+        const x = ringX + (sx - ringX) * s;
+        const y = ringY + (sy - ringY) * s;
+        const z = sz * s;
 
         const persp = fov / (fov - z);
         const screenX = x * persp;
@@ -316,7 +345,6 @@ export function CreativeSpace({
 
   return (
     <section ref={rootRef} className="space-root" aria-label="Creative Space Globe">
-      {/* 001 -> 100 Intro Side Captions & Counter (jbfr works glides via TopNav) */}
       <div className={`space-side-caption space-side-caption--left ${settled ? 'is-settled' : ''}`}>
         {SITE_CONFIG.fullName}
       </div>
@@ -327,7 +355,6 @@ export function CreativeSpace({
         {String(counter).padStart(3, '0')}
       </div>
 
-      {/* High-Res Logo Tiles Suspended in a 3D Sphere */}
       <div className="space-scene">
         {GLOBE_NODES.map((node, i) => (
           <button
@@ -360,7 +387,6 @@ export function CreativeSpace({
         ))}
       </div>
 
-      {/* Floating Frosted Cursor Pill */}
       <div
         ref={cursorRef}
         className={`view-cursor ${hoveredProject && settled ? 'is-visible' : ''}`}

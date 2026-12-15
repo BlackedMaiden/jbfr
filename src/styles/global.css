@@ -185,7 +185,6 @@ button {
   height: 100%;
   overflow: hidden;
   background: var(--bg);
-  will-change: transform;
 }
 
 .route-layer--outgoing {
@@ -193,7 +192,31 @@ button {
   z-index: 1;
 }
 
-.route-layer:not(.route-layer--outgoing) {
+.route-layer--flip-bg {
+  pointer-events: none;
+  z-index: 1;
+}
+
+.route-layer--flip-hidden {
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+@keyframes flipRevealIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.route-layer--flip-reveal {
+  animation: flipRevealIn 0.26s var(--ease-expo) both;
+}
+
+.route-layer:not(.route-layer--outgoing):not(.route-layer--flip-bg) {
   z-index: 2;
 }
 
@@ -329,108 +352,112 @@ button {
   will-change: transform;
 }
 
-/* Top & bottom viewport optical glass progressive blur (crystal-clear, zero white fog) */
+/* Hidden SVG filter definitions for optical glass light bending */
+.refract-svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Top & bottom viewport optical glass light-bending refraction + progressive blur */
 .edge-blur {
   position: absolute;
   left: 0;
   right: 0;
-  height: 76px;
+  height: calc(86px + var(--blur-boost, 0) * 38px);
   pointer-events: none;
   z-index: 600;
-  opacity: calc(0.84 + var(--blur-boost, 0) * 0.16);
-  transform: scaleY(calc(1 + var(--blur-boost, 0) * 0.55));
-  will-change: transform, opacity;
+  opacity: calc(0.92 + var(--blur-boost, 0) * 0.08);
 }
 
 .edge-blur--top {
   top: 0;
-  transform-origin: top center;
 }
 
 .edge-blur--bottom {
   bottom: 0;
-  transform-origin: bottom center;
 }
 
-.edge-blur__layer {
+.edge-blur__layer,
+.edge-blur__refract {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-/* 6 stepped transparent optical blur masks (refracts & blurs images + text cleanly) */
+/* Optical light-bending layer runs underneath softer progressive blur so refracted lines remain crisp & glassy */
+.edge-blur__refract--top {
+  mask-image: linear-gradient(to bottom, #000 0%, #000 54%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 54%, transparent 100%);
+}
+
 .edge-blur--top .edge-blur__layer--0 {
-  backdrop-filter: blur(1px) saturate(1.04);
-  -webkit-backdrop-filter: blur(1px) saturate(1.04);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
+  backdrop-filter: blur(0.8px) saturate(1.04);
+  -webkit-backdrop-filter: blur(0.8px) saturate(1.04);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 98%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 98%);
 }
 .edge-blur--top .edge-blur__layer--1 {
-  backdrop-filter: blur(2.2px) saturate(1.06);
-  -webkit-backdrop-filter: blur(2.2px) saturate(1.06);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 86%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 86%);
+  backdrop-filter: blur(1.8px) saturate(1.05);
+  -webkit-backdrop-filter: blur(1.8px) saturate(1.05);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 44%, transparent 78%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 44%, transparent 78%);
 }
 .edge-blur--top .edge-blur__layer--2 {
-  backdrop-filter: blur(4px) saturate(1.08);
-  -webkit-backdrop-filter: blur(4px) saturate(1.08);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 44%, transparent 72%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 44%, transparent 72%);
+  backdrop-filter: blur(3.5px) saturate(1.06);
+  -webkit-backdrop-filter: blur(3.5px) saturate(1.06);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 28%, transparent 56%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 28%, transparent 56%);
 }
 .edge-blur--top .edge-blur__layer--3 {
-  backdrop-filter: blur(7px) saturate(1.1);
-  -webkit-backdrop-filter: blur(7px) saturate(1.1);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 56%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 56%);
+  backdrop-filter: blur(6px) saturate(1.08);
+  -webkit-backdrop-filter: blur(6px) saturate(1.08);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 14%, transparent 38%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 14%, transparent 38%);
 }
 .edge-blur--top .edge-blur__layer--4 {
-  backdrop-filter: blur(11px) saturate(1.12);
-  -webkit-backdrop-filter: blur(11px) saturate(1.12);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 16%, transparent 40%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 16%, transparent 40%);
+  backdrop-filter: blur(9.5px) saturate(1.1);
+  -webkit-backdrop-filter: blur(9.5px) saturate(1.1);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 22%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 22%);
 }
-.edge-blur--top .edge-blur__layer--5 {
-  backdrop-filter: blur(16px) saturate(1.14);
-  -webkit-backdrop-filter: blur(16px) saturate(1.14);
-  mask-image: linear-gradient(to bottom, #000 0%, transparent 24%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 24%);
+
+.edge-blur__refract--bottom {
+  mask-image: linear-gradient(to top, #000 0%, #000 54%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 54%, transparent 100%);
 }
 
 .edge-blur--bottom .edge-blur__layer--0 {
-  backdrop-filter: blur(1px) saturate(1.04);
-  -webkit-backdrop-filter: blur(1px) saturate(1.04);
-  mask-image: linear-gradient(to top, #000 0%, #000 72%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 72%, transparent 100%);
+  backdrop-filter: blur(0.8px) saturate(1.04);
+  -webkit-backdrop-filter: blur(0.8px) saturate(1.04);
+  mask-image: linear-gradient(to top, #000 0%, #000 62%, transparent 98%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 62%, transparent 98%);
 }
 .edge-blur--bottom .edge-blur__layer--1 {
-  backdrop-filter: blur(2.2px) saturate(1.06);
-  -webkit-backdrop-filter: blur(2.2px) saturate(1.06);
-  mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 86%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 86%);
+  backdrop-filter: blur(1.8px) saturate(1.05);
+  -webkit-backdrop-filter: blur(1.8px) saturate(1.05);
+  mask-image: linear-gradient(to top, #000 0%, #000 44%, transparent 78%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 44%, transparent 78%);
 }
 .edge-blur--bottom .edge-blur__layer--2 {
-  backdrop-filter: blur(4px) saturate(1.08);
-  -webkit-backdrop-filter: blur(4px) saturate(1.08);
-  mask-image: linear-gradient(to top, #000 0%, #000 44%, transparent 72%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 44%, transparent 72%);
+  backdrop-filter: blur(3.5px) saturate(1.06);
+  -webkit-backdrop-filter: blur(3.5px) saturate(1.06);
+  mask-image: linear-gradient(to top, #000 0%, #000 28%, transparent 56%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 28%, transparent 56%);
 }
 .edge-blur--bottom .edge-blur__layer--3 {
-  backdrop-filter: blur(7px) saturate(1.1);
-  -webkit-backdrop-filter: blur(7px) saturate(1.1);
-  mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 56%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 56%);
+  backdrop-filter: blur(6px) saturate(1.08);
+  -webkit-backdrop-filter: blur(6px) saturate(1.08);
+  mask-image: linear-gradient(to top, #000 0%, #000 14%, transparent 38%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 14%, transparent 38%);
 }
 .edge-blur--bottom .edge-blur__layer--4 {
-  backdrop-filter: blur(11px) saturate(1.12);
-  -webkit-backdrop-filter: blur(11px) saturate(1.12);
-  mask-image: linear-gradient(to top, #000 0%, #000 16%, transparent 40%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 16%, transparent 40%);
-}
-.edge-blur--bottom .edge-blur__layer--5 {
-  backdrop-filter: blur(16px) saturate(1.14);
-  -webkit-backdrop-filter: blur(16px) saturate(1.14);
-  mask-image: linear-gradient(to top, #000 0%, transparent 24%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 24%);
+  backdrop-filter: blur(9.5px) saturate(1.1);
+  -webkit-backdrop-filter: blur(9.5px) saturate(1.1);
+  mask-image: linear-gradient(to top, #000 0%, transparent 22%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 22%);
 }
 
 /* ======================================================
@@ -457,9 +484,15 @@ button {
 
 .projects-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   padding: 0 8px;
+}
+
+@media (max-width: 1120px) {
+  .projects-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .project-card {
@@ -484,6 +517,11 @@ button {
   object-position: center top;
   display: block;
   transition: transform 0.7s var(--ease-expo);
+}
+
+.project-card__img--contain {
+  object-fit: contain;
+  object-position: center center;
 }
 
 .project-card:hover .project-card__img {
@@ -557,27 +595,52 @@ button {
 /* ======================================================
    FLIP TILE-CLICK EXPANSION OVERLAY
    ====================================================== */
+.flip-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 880;
+  background: var(--bg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.36s var(--ease-smooth);
+}
+
+.flip-veil.is-opaque {
+  opacity: 1;
+}
+
+.flip-veil.is-gone {
+  opacity: 0;
+  transition-duration: 0.24s;
+}
+
 .flip-ghost {
   position: fixed;
-  z-index: 950;
+  z-index: 890;
   overflow: hidden;
   pointer-events: none;
   will-change: left, top, width, height, border-radius, opacity;
   transition:
-    left 0.48s var(--ease-expo),
-    top 0.48s var(--ease-expo),
-    width 0.48s var(--ease-expo),
-    height 0.48s var(--ease-expo),
-    border-radius 0.48s var(--ease-expo),
-    opacity 0.18s ease;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.14);
+    left 0.52s cubic-bezier(0.76, 0, 0.24, 1),
+    top 0.52s cubic-bezier(0.76, 0, 0.24, 1),
+    width 0.52s cubic-bezier(0.76, 0, 0.24, 1),
+    height 0.52s cubic-bezier(0.76, 0, 0.24, 1),
+    border-radius 0.52s cubic-bezier(0.76, 0, 0.24, 1),
+    opacity 0.24s ease;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.12);
+}
+
+.flip-ghost.is-fading {
+  opacity: 0;
 }
 
 .flip-ghost img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: top center;
+  object-position: center top;
+  transform: scale(1.022);
+  transform-origin: center top;
   display: block;
 }
 
@@ -592,24 +655,21 @@ button {
   background: var(--bg);
 }
 
-.detail-top-left {
+.detail-back-btn {
   position: absolute;
   top: 8px;
   left: 8px;
-  z-index: 850;
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-}
-
-.detail-back-btn {
+  z-index: 860;
   width: var(--ctrl-h);
   padding: 0;
   flex-shrink: 0;
 }
 
 .project-info-wrap {
-  position: relative;
+  position: absolute;
+  top: 8px;
+  left: calc(8px + var(--ctrl-h) + 4px);
+  z-index: 850;
   width: 96px;
   height: var(--ctrl-h);
   border-radius: var(--radius-pill);
@@ -857,6 +917,64 @@ button {
   gap: 4px;
 }
 
+.detail-sub-num {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-50);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 4px;
+}
+
+.detail-diptych--annotated {
+  align-items: stretch;
+}
+
+.detail-annotated-card {
+  position: relative;
+  background: var(--mat-default);
+  padding: clamp(24px, 4vw, 56px) clamp(18px, 3.6vw, 48px) clamp(24px, 3.6vw, 44px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.detail-mat-frame--clickable {
+  cursor: zoom-in;
+  transition: transform 0.55s var(--ease-expo), box-shadow 0.4s ease;
+}
+
+.detail-mat-frame--clickable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 24px 68px rgba(24, 28, 48, 0.13);
+}
+
+.detail-annotated-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.detail-annotated-title {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.detail-annotated-desc {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.44;
+  color: var(--ink-70);
+  max-width: 60ch;
+}
+
 /* Detail Footer / Next Project */
 .editorial-footer {
   padding: 96px 24px 48px;
@@ -928,9 +1046,29 @@ button {
 .lightbox__bar {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 18px;
+  max-width: min(920px, 92vw);
+}
+
+.lightbox__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+}
+
+.lightbox__title {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.lightbox__desc {
   font-family: var(--font-serif);
   font-size: 14px;
+  line-height: 1.4;
   color: var(--ink-70);
 }
 
@@ -938,6 +1076,7 @@ button {
   padding: 0 12px;
   font-family: var(--font-serif);
   font-size: 14px;
+  flex-shrink: 0;
 }
 
 /* ======================================================
@@ -1142,32 +1281,76 @@ button {
    RESPONSIVE
    ====================================================== */
 @media (max-width: 900px) {
+  :root {
+    --ctrl-h: 36px;
+  }
+
   .top-nav {
-    gap: 4px;
+    top: 10px;
+    gap: 5px;
   }
 
   .brand-mark {
-    font-size: 13px;
-    padding: 0 7px;
+    font-size: 14.5px;
+    padding: 0 11px;
   }
 
   .nav-pill {
-    padding: 0 7px;
+    padding: 0 10px;
   }
 
   .nav-pill__label {
-    font-size: 14px;
+    font-size: 15.5px;
   }
 
-  .detail-top-left {
-    top: 44px;
+  .nav-pill__num {
+    font-size: 10.5px;
+  }
+
+  /* Keep Back arrow pinned top-left cleanly beside header */
+  .detail-back-btn {
+    top: 10px;
     left: 8px;
+    width: var(--ctrl-h);
+    height: var(--ctrl-h);
+    z-index: 910;
+  }
+
+  /* Anchor Project Info at bottom middle on mobile & expand upward */
+  .project-info-wrap {
+    top: auto;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 910;
+    width: 112px;
+    height: var(--ctrl-h);
+    flex-direction: column-reverse;
+    align-items: center;
+  }
+
+  .project-info-trigger {
+    width: 100%;
+    justify-content: center;
+    font-size: 15.5px;
+    padding: 0 14px;
   }
 
   .project-info-wrap.is-open {
-    width: calc(100vw - 49px);
-    height: min(440px, calc(100dvh - 54px));
+    width: calc(100vw - 24px);
+    height: min(440px, calc(100dvh - 88px));
+    align-items: stretch;
     z-index: 920;
+  }
+
+  .project-info-wrap.is-open .project-info-trigger {
+    border-top: 1px solid var(--ink-10);
+  }
+
+  .project-info-body {
+    padding: 20px 18px 16px;
+    flex: 1;
+    min-height: 0;
   }
 
   .projects-intro {
@@ -1195,6 +1378,22 @@ button {
   .detail-mat-cell {
     min-height: 44vh;
     padding: 28px 18px;
+  }
+
+  .detail-annotated-card {
+    padding: 22px 16px 24px;
+    gap: 14px;
+  }
+
+  .lightbox__bar {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+  }
+
+  .lightbox__text {
+    text-align: center;
   }
 
   .space-side-caption {

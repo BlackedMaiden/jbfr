@@ -37,27 +37,28 @@ function routeOrder(route: ActiveRoute): number {
   return 3;
 }
 
-interface FlipGhostState {
+interface FlipExpansionState {
   src: string;
+  outgoing: ActiveRoute;
   left: number;
   top: number;
   width: number;
   height: number;
   borderRadius: number;
-  opacity: number;
+  phase: 'init' | 'expanding' | 'revealing';
 }
 
 interface SlideState {
   outgoing: ActiveRoute;
   direction: 'forward' | 'backward';
-  active: boolean; // false on first paint (prep offsets), true on next rAF (animate)
+  active: boolean;
 }
 
 export function App() {
   const [route, setRoute] = useState<ActiveRoute>(() => parseHash());
   const [slide, setSlide] = useState<SlideState | null>(null);
   const [introDone, setIntroDone] = useState(() => parseHash().type !== 'home');
-  const [flipGhost, setFlipGhost] = useState<FlipGhostState | null>(null);
+  const [flip, setFlip] = useState<FlipExpansionState | null>(null);
 
   const flipTimersRef = useRef<number[]>([]);
   const slideTimerRef = useRef<number | null>(null);
@@ -77,7 +78,6 @@ export function App() {
     }
   };
 
-  // Simultaneous horizontal sibling slide — incoming panel keeps stable React key & NEVER remounts!
   const navigate = useCallback(
     (next: ActiveRoute, mode?: 'flip' | 'instant', fromHashEvent = false) => {
       const prev = routeRef.current;
@@ -105,11 +105,8 @@ export function App() {
         return;
       }
 
-      if (prev.type === 'home' || prev.type === 'projects') {
-        if (next.type === 'project') {
-          returnTabRef.current = prev.type;
-        }
-      }
+      clearFlipTimers();
+      setFlip(null);
 
       const direction =
         routeOrder(next) >= routeOrder(prev) ? 'forward' : 'backward';
@@ -131,20 +128,26 @@ export function App() {
     [],
   );
 
-  // Shared-element FLIP tile expansion animation into Project Detail hero
+  // Cinematic FLIP Card -> Full-Screen Monograph Expansion (zero abrupt pop-out)
   const handleTileFlipToProject = useCallback(
     (payload: TileFlipPayload) => {
+      const outgoing = routeRef.current;
       clearFlipTimers();
-      setFlipGhost({
+      clearSlideTimer();
+      setSlide(null);
+
+      setFlip({
         src: payload.imageSrc,
+        outgoing,
         left: payload.rect.left,
         top: payload.rect.top,
         width: payload.rect.width,
         height: payload.rect.height,
-        borderRadius: 6,
-        opacity: 1,
+        borderRadius: outgoing.type === 'home' ? 10 : 0,
+        phase: 'init',
       });
 
+      // Mount destination ProjectDetail hidden underneath veil so we measure exact hero rect
       navigate({ type: 'project', slug: payload.slug }, 'flip');
 
       requestAnimationFrame(() => {
@@ -154,12 +157,12 @@ export function App() {
             ? dest.getBoundingClientRect()
             : {
                 left: 0,
-                top: 295,
+                top: 310,
                 width: window.innerWidth,
                 height: (window.innerWidth * 10) / 16,
               };
 
-          setFlipGhost((prev) =>
+          setFlip((prev) =>
             prev
               ? {
                   ...prev,
@@ -168,19 +171,21 @@ export function App() {
                   width: targetRect.width,
                   height: targetRect.height,
                   borderRadius: 0,
+                  phase: 'expanding',
                 }
               : null,
           );
 
-          const fadeId = window.setTimeout(() => {
-            setFlipGhost((prev) => (prev ? { ...prev, opacity: 0 } : null));
-          }, 440);
+          // Once expansion lands cleanly, reveal ProjectDetail & dissolve ghost seamlessly
+          const revealId = window.setTimeout(() => {
+            setFlip((prev) => (prev ? { ...prev, phase: 'revealing' } : null));
+          }, 500);
 
           const clearId = window.setTimeout(() => {
-            setFlipGhost(null);
-          }, 640);
+            setFlip(null);
+          }, 760);
 
-          flipTimersRef.current.push(fadeId, clearId);
+          flipTimersRef.current.push(revealId, clearId);
         });
       });
     },
@@ -188,14 +193,14 @@ export function App() {
   );
 
   useEffect(() => {
-    if (!flipGhost) return;
+    if (!flip) return;
     const onScrollAttempt = () => {
       clearFlipTimers();
-      setFlipGhost(null);
+      setFlip(null);
     };
     window.addEventListener('wheel', onScrollAttempt, { passive: true, once: true });
     return () => window.removeEventListener('wheel', onScrollAttempt);
-  }, [flipGhost]);
+  }, [flip]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -245,7 +250,6 @@ export function App() {
     );
   };
 
-  // Compute simultaneous slide transforms for outgoing & incoming sibling layers
   const slideEase = 'transform 0.76s cubic-bezier(0.76, 0, 0.24, 1)';
   const incomingStyle = slide
     ? {
@@ -255,6 +259,7 @@ export function App() {
             ? 'translate3d(100vw, 0, 0)'
             : 'translate3d(-100vw, 0, 0)',
         transition: slide.active ? slideEase : 'none',
+        willChange: 'transform' as const,
       }
     : undefined;
 
@@ -266,8 +271,12 @@ export function App() {
             : 'translate3d(100vw, 0, 0)'
           : 'translate3d(0, 0, 0)',
         transition: slide.active ? slideEase : 'none',
+        willChange: 'transform' as const,
       }
     : undefined;
+
+  // Hide newly mounted ProjectDetail until the expanding tile reaches its destination
+  const isFlipHidingDest = flip && flip.phase !== 'revealing';
 
   return (
     <>
@@ -278,6 +287,18 @@ export function App() {
       />
 
       <main className="route-viewport">
+        {/* Keep outgoing page visible behind white veil during FLIP expansion */}
+        {flip && flip.phase !== 'revealing' && (
+          <div
+            key={`flip-out-${routeKeyOf(flip.outgoing)}`}
+            className="route-layer route-layer--flip-bg"
+            aria-hidden="true"
+          >
+            {renderPage(flip.outgoing, true)}
+          </div>
+        )}
+
+        {/* Simultaneous horizontal outgoing slide during tab switches */}
         {slide && routeKeyOf(slide.outgoing) !== routeKeyOf(route) && (
           <div
             key={routeKeyOf(slide.outgoing)}
@@ -289,31 +310,37 @@ export function App() {
           </div>
         )}
 
+        {/* Active route layer (stable React key — never remounts on transition end) */}
         <div
           key={routeKeyOf(route)}
-          className="route-layer"
+          className={`route-layer ${isFlipHidingDest ? 'route-layer--flip-hidden' : ''} ${flip?.phase === 'revealing' ? 'route-layer--flip-reveal' : ''}`}
           style={incomingStyle}
         >
           {renderPage(route)}
         </div>
       </main>
 
-      {/* FLIP Shared-Element Tile Expansion Ghost */}
-      {flipGhost && (
-        <div
-          className="flip-ghost"
-          style={{
-            left: flipGhost.left,
-            top: flipGhost.top,
-            width: flipGhost.width,
-            height: flipGhost.height,
-            borderRadius: flipGhost.borderRadius,
-            opacity: flipGhost.opacity,
-          }}
-          aria-hidden="true"
-        >
-          <img src={flipGhost.src} alt="" />
-        </div>
+      {/* Smooth Gallery-White Veil + Expanding Shared-Element Image */}
+      {flip && (
+        <>
+          <div
+            className={`flip-veil ${flip.phase === 'expanding' ? 'is-opaque' : ''} ${flip.phase === 'revealing' ? 'is-gone' : ''}`}
+            aria-hidden="true"
+          />
+          <div
+            className={`flip-ghost ${flip.phase === 'revealing' ? 'is-fading' : ''}`}
+            style={{
+              left: flip.left,
+              top: flip.top,
+              width: flip.width,
+              height: flip.height,
+              borderRadius: flip.borderRadius,
+            }}
+            aria-hidden="true"
+          >
+            <img src={flip.src} alt="" />
+          </div>
+        </>
       )}
     </>
   );

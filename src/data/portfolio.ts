@@ -2,6 +2,13 @@ export interface ProjectImage {
   src: string;
   alt: string;
   caption: string;
+  description?: string;
+}
+
+export interface ProjectSection {
+  title: string;
+  subtitle: string;
+  items: ProjectImage[];
 }
 
 export interface Project {
@@ -20,8 +27,10 @@ export interface Project {
   summary: string;
   credits: Array<{ name: string; role: string }>;
   cover: string;
+  coverFit?: 'cover' | 'contain';
+  coverBg?: string;
   images: ProjectImage[];
-  adminImages?: ProjectImage[];
+  sections?: ProjectSection[];
 }
 
 export const SITE_CONFIG = {
@@ -167,16 +176,27 @@ export const PROJECTS: Project[] = [
         caption: 'Editorial Navigation & Audio Toggle',
       },
     ],
-    adminImages: [
+    sections: [
       {
-        src: '/projects/sbe-store/admin-01.webp',
-        alt: 'USC SBE Store Admin Portal — Sales & Profit Analytics (Redacted)',
-        caption: 'Admin Portal — Sales & Profit Analytics (Figures Blurred for Privacy)',
-      },
-      {
-        src: '/projects/sbe-store/admin-02.webp',
-        alt: 'USC SBE Store Admin Portal — Catalog & Inventory Management',
-        caption: 'Admin Portal — Live Catalog & Visibility Controls',
+        title: 'Admin Portal',
+        subtitle:
+          'Order Fulfillment, Inventory & Treasury Operations (Figures Redacted)',
+        items: [
+          {
+            src: '/projects/sbe-store/admin-01.webp',
+            alt: 'USC SBE Store Admin Portal — Sales & Profit Analytics',
+            caption: 'Analytics Overview',
+            description:
+              'Store-wide gross revenue, net profit, order volume, and per-SKU margin tracking with private figures blurred.',
+          },
+          {
+            src: '/projects/sbe-store/admin-02.webp',
+            alt: 'USC SBE Store Admin Portal — Catalog Management',
+            caption: 'Catalog & Live Visibility',
+            description:
+              'Real-time merch inventory controls, photo galleries, editions, promo toggles, and open/offline stock states.',
+          },
+        ],
       },
     ],
   },
@@ -233,10 +253,98 @@ export const PROJECTS: Project[] = [
     ],
   },
   {
+    id: 'crosscourt',
+    slug: 'crosscourt',
+    title: 'CROSSCOURT',
+    discipline: 'Booking Platform, CMS & Cashier',
+    badge: 'Live Site',
+    year: '2026',
+    liveUrl: 'https://crosscourtpickleball-tanjay.vercel.app/',
+    matColor: '#f3f3ec',
+    logo: '/logos/crosscourt.svg',
+    logoBg: '#0a1c14',
+    summary:
+      'A three-portal outdoor pickleball facility platform built for CROSSCOURT in Tanjay City. Combines a refined customer booking storefront (morning, afternoon, and night tier pricing across three courts plus private event inquiries) with a manager CMS for reservations, court locks, and dynamic rates, and a live front-desk Cashier portal for check-ins, walk-ins, GCash proof verification, and paddle rental POS.',
+    credits: [
+      { name: 'John Bryan F. Racoma', role: 'Design & Full-Stack Engineering' },
+      { name: 'CROSSCOURT Tanjay', role: 'Outdoor Recreational Services' },
+      { name: 'Storefront · CMS · Cashier', role: 'Three-Portal Architecture' },
+    ],
+    cover: '/projects/crosscourt/01-hero.webp',
+    coverFit: 'contain',
+    coverBg: '#f9f8f4',
+    images: [
+      {
+        src: '/projects/crosscourt/01-hero.webp',
+        alt: 'CROSSCOURT — Outdoor Pickleball Hero',
+        caption: 'Landing Hero — Tanjay City Outdoor Courts',
+      },
+      {
+        src: '/projects/crosscourt/02-booking.webp',
+        alt: 'CROSSCOURT — Interactive Court Schedule & Reservation Summary',
+        caption: 'Interactive Court Ledger & Multi-Hour Booking',
+      },
+      {
+        src: '/projects/crosscourt/03-rates.webp',
+        alt: 'CROSSCOURT — Morning, Afternoon & Night Court Rates',
+        caption: 'Dynamic Tiered Court Rates (₱150–₱250/hr)',
+      },
+      {
+        src: '/projects/crosscourt/04-details.webp',
+        alt: 'CROSSCOURT — Location, Private Events & Venue Details',
+        caption: 'Parties, Private Events & Venue Directory',
+      },
+    ],
+    sections: [
+      {
+        title: 'CMS Portal',
+        subtitle:
+          'Reservation Approvals, Dynamic Pricing & Court Controls (Player Info Redacted)',
+        items: [
+          {
+            src: '/projects/crosscourt/05-cms-reservations.webp',
+            alt: 'CROSSCOURT CMS — Reservations Dashboard',
+            caption: 'Reservations & Revenue Ledger',
+            description:
+              'Daily revenue KPIs, pending booking review queue, court/status filters, GCash payment proof inspection, and CSV export.',
+          },
+          {
+            src: '/projects/crosscourt/06-cms-rates.webp',
+            alt: 'CROSSCOURT CMS — Rates & Products Management',
+            caption: 'Rates, Court Locks & POS Catalog',
+            description:
+              'Configure morning/afternoon/night hourly rates, trigger maintenance court closures, and manage rental/merch POS items.',
+          },
+        ],
+      },
+      {
+        title: 'Cashier Desk',
+        subtitle:
+          'Live Court Timeline, Check-Ins & Front-Desk Collection (Player Info Redacted)',
+        items: [
+          {
+            src: '/projects/crosscourt/07-cashier-manifest.webp',
+            alt: 'CROSSCOURT Cashier — Daily Player Manifest',
+            caption: 'Master Daily Player Manifest',
+            description:
+              'Real-time daily schedule check-in queue with one-tap GCash proof verification, walk-in creation, and cash collection.',
+          },
+          {
+            src: '/projects/crosscourt/08-cashier-timeline.webp',
+            alt: 'CROSSCOURT Cashier — Live 3-Court Timeline',
+            caption: 'Live 3-Court Timeline Grid',
+            description:
+              'Hour-by-hour occupancy timeline across Courts 1–3 highlighting active NOW slots, unpaid holds, and open slots.',
+          },
+        ],
+      },
+    ],
+  },
+  {
     id: 'hoot-pos',
     slug: 'hoot-pos',
     title: 'Hoot POS',
-    discipline: 'Product Design, Retail Systems',
+    discipline: 'Product Design, Retail & BIR ERP',
     badge: 'Windows & Android',
     year: '2026',
     liveUrl:
@@ -247,43 +355,251 @@ export const PROJECTS: Project[] = [
     logo: '/logos/hoot-pos.webp',
     logoBg: '#ffffff',
     summary:
-      'An offline-first point-of-sale register and back-office ERP engineered for real retail floors. Unifies high-speed barcode checkout, multi-pack inventory control, financial analytics & BIR tax readiness, detailed receipt history, and customer credit (utang) ledgers. Available for Windows & Android with a 30-day free trial.',
+      'An offline-first point-of-sale register and full double-entry retail ERP engineered for Philippine businesses. Unifies retail, F&B, rentals, e-load, multi-unit inventory, BIR tax readiness, financial statements, and complete bookkeeping across Windows and Android—available with a 30-day free trial.',
     credits: [
       { name: 'John Bryan F. Racoma', role: 'Product Design & Engineering' },
-      { name: 'Electron, Capacitor, SQLite', role: 'Desktop & Android' },
-      { name: 'React, TypeScript, Supabase', role: 'Stack' },
+      { name: 'Electron, Capacitor, SQLite', role: 'Windows & Android' },
+      { name: 'React, TypeScript, Supabase', role: 'Full-Stack Architecture' },
     ],
-    cover: '/projects/hoot-pos/01-register.webp',
+    cover: '/projects/hoot-pos/01-pos-register.webp',
     images: [
       {
-        src: '/projects/hoot-pos/01-register.webp',
+        src: '/projects/hoot-pos/01-pos-register.webp',
         alt: 'Hoot POS — Main Point of Sale Register',
-        caption: 'POS Checkout Register & Split Payments',
+        caption: 'Point of Sale Register — Hybrid Checkout Workspace',
+      },
+    ],
+    sections: [
+      {
+        title: 'Operations',
+        subtitle:
+          'Front-of-House Checkout, Shifts, Credit, E-Load, F&B & Rentals',
+        items: [
+          {
+            src: '/projects/hoot-pos/01-pos-register.webp',
+            alt: 'Hoot POS — Register',
+            caption: 'Register',
+            description:
+              'High-speed checkout supporting retail items, F&B menu dishes, and services with multi-pack/weight variants, barcode scan, held tickets, promos, and split payments.',
+          },
+          {
+            src: '/projects/hoot-pos/02-cash-shift.webp',
+            alt: 'Hoot POS — Cash Shift',
+            caption: 'Cash Shift',
+            description:
+              'Shift opening and closing drawer control with denomination-by-denomination bill/coin counting, cash-in/safe drops, and mid-shift X-reading.',
+          },
+          {
+            src: '/projects/hoot-pos/03-customer-credit.webp',
+            alt: 'Hoot POS — Customer Credit (Utang)',
+            caption: 'Customer Credit (Utang)',
+            description:
+              'Tracks customer credit balances, credit limits, overdue day badges, partial settlements, and running payment histories.',
+          },
+          {
+            src: '/projects/hoot-pos/04-eload-wallet.webp',
+            alt: 'Hoot POS — E-Load & Wallet',
+            caption: 'E-Load & Wallet',
+            description:
+              'Manages prepaid telco load sales and GCash/Maya cash-in/cash-out wallet float with automatic service fee and commission logging.',
+          },
+          {
+            src: '/projects/hoot-pos/05-tables.webp',
+            alt: 'Hoot POS — Tables & Seating',
+            caption: 'Tables',
+            description:
+              'Live floor-plan table occupancy management with seat capacities, active dine-in tabs, and printable table QR code menus.',
+          },
+          {
+            src: '/projects/hoot-pos/06-kitchen-kds.webp',
+            alt: 'Hoot POS — Kitchen Display System',
+            caption: 'Kitchen (KDS)',
+            description:
+              'Station-filtered Kitchen Display System (Hot Kitchen, Espresso & Bar, Pastry) tracking pending, cooking, and ready order tickets in real time.',
+          },
+          {
+            src: '/projects/hoot-pos/07-rentals.webp',
+            alt: 'Hoot POS — Rentals & Fleet',
+            caption: 'Rentals',
+            description:
+              'Equipment and fleet rental ledger tracking active units out, security deposits held, return schedules, and overdue fees.',
+          },
+        ],
       },
       {
-        src: '/projects/hoot-pos/02-inventory.webp',
-        alt: 'Hoot POS — Multi-Unit Inventory Management',
-        caption: 'Inventory & Multi-Pack Stock Control',
+        title: 'Management',
+        subtitle:
+          'Multi-Unit Inventory, Cost Valuation, Directory & Store Calendar',
+        items: [
+          {
+            src: '/projects/hoot-pos/08-inv-items.webp',
+            alt: 'Hoot POS — Inventory: Stock Items',
+            caption: 'Inventory · Stock Items',
+            description:
+              'Central SKU catalog with average cost, selling price, low-stock alerts, barcode label printing, Excel import/export, and raw materials/recipes.',
+          },
+          {
+            src: '/projects/hoot-pos/09-inv-valuation.webp',
+            alt: 'Hoot POS — Inventory: Stock Value',
+            caption: 'Inventory · Stock Value',
+            description:
+              'Real-time inventory valuation comparing stock value at cost, projected retail value, expected gross profit, and markup percentage.',
+          },
+          {
+            src: '/projects/hoot-pos/10-inv-stock-in.webp',
+            alt: 'Hoot POS — Inventory: Stock In & Restock',
+            caption: 'Inventory · Stock In / Restock',
+            description:
+              'Supplier purchase orders, delivery receiving workflows, and unpaid supplier credit invoice tracking.',
+          },
+          {
+            src: '/projects/hoot-pos/11-inv-count.webp',
+            alt: 'Hoot POS — Inventory: Stock Count',
+            caption: 'Inventory · Stock Count',
+            description:
+              'Physical cycle-count worksheet reconciling system-on-hand quantities against actual shelf counts to catch shrinkage.',
+          },
+          {
+            src: '/projects/hoot-pos/12-dir-customers.webp',
+            alt: 'Hoot POS — Directory: Customers',
+            caption: 'Directory · Customers',
+            description:
+              'Customer CRM profiles tracking loyalty points, prepaid wallet balances, credit limits, and lifetime purchase history.',
+          },
+          {
+            src: '/projects/hoot-pos/13-dir-suppliers.webp',
+            alt: 'Hoot POS — Directory: Suppliers',
+            caption: 'Directory · Suppliers',
+            description:
+              'Commercial vendor directory storing TINs, payment terms, purchase order counts, and outstanding accounts payable balances.',
+          },
+          {
+            src: '/projects/hoot-pos/14-dir-staff.webp',
+            alt: 'Hoot POS — Directory: Staff & Cashiers',
+            caption: 'Directory · Staff',
+            description:
+              'Operator accounts for owners, managers, and cashiers with base pay rates, statutory coverage, and role-based PIN locks.',
+          },
+          {
+            src: '/projects/hoot-pos/15-calendar.webp',
+            alt: 'Hoot POS — Calendar',
+            caption: 'Calendar',
+            description:
+              'Monthly store schedule surfacing BIR tax filing deadlines, unpaid supplier PO due dates, table reservations, and daily notes.',
+          },
+        ],
       },
       {
-        src: '/projects/hoot-pos/03-analytics.webp',
-        alt: 'Hoot POS — Financial Health & Sales Analytics',
-        caption: 'Sales Statistics & BIR Readiness',
-      },
-      {
-        src: '/projects/hoot-pos/04-transactions.webp',
-        alt: 'Hoot POS — Transactions & Receipt Log',
-        caption: 'Order Reports & Receipt Archive',
-      },
-      {
-        src: '/projects/hoot-pos/05-credit-ledger.webp',
-        alt: 'Hoot POS — Customer Credit Utang Ledger',
-        caption: 'Customer Credit (Utang) Account Ledger',
-      },
-      {
-        src: '/projects/hoot-pos/06-settings.webp',
-        alt: 'Hoot POS — Store & Display Settings',
-        caption: 'Modular Store & Accounting Configuration',
+        title: 'Administration',
+        subtitle:
+          'Analytics, Financial Statements, BIR Tax, Double-Entry Bookkeeping & Settings',
+        items: [
+          {
+            src: '/projects/hoot-pos/16-rep-overview.webp',
+            alt: 'Hoot POS — Reports: Overview',
+            caption: 'Reports · Overview',
+            description:
+              'Executive financial health dashboard tracking gross revenue, net profit, available cash, Profit-to-Cash Bridge, and BIR readiness score.',
+          },
+          {
+            src: '/projects/hoot-pos/17-rep-sales.webp',
+            alt: 'Hoot POS — Reports: Sales',
+            caption: 'Reports · Sales',
+            description:
+              'Searchable transaction and receipt archive with net completed sales KPIs, average ticket size, reprints, voids, and refunds.',
+          },
+          {
+            src: '/projects/hoot-pos/18-rep-expenses.webp',
+            alt: 'Hoot POS — Reports: Expenses',
+            caption: 'Reports · Expenses',
+            description:
+              'Store operating expense, payroll, and cash-advance ledger calculating deductible BIR tax shield impact.',
+          },
+          {
+            src: '/projects/hoot-pos/19-acc-statements.webp',
+            alt: 'Hoot POS — Statements & Tax: Financial Statements',
+            caption: 'Statements & Tax · Financial Statements',
+            description:
+              'Auto-generated Income Statement (P&L), Balance Sheet, Cash Flow Statement, and Trial Balance updated live from POS transactions.',
+          },
+          {
+            src: '/projects/hoot-pos/20-acc-tax.webp',
+            alt: 'Hoot POS — Statements & Tax: Tax & Compliance',
+            caption: 'Statements & Tax · Tax & Compliance',
+            description:
+              'Philippine BIR compliance cockpit monitoring 12% VAT registration, ₱3M VAT threshold progress, and Forms 2550Q, 2307, 1601-C, and 1701.',
+          },
+          {
+            src: '/projects/hoot-pos/21-bk-aging.webp',
+            alt: 'Hoot POS — Bookkeeping: Aging',
+            caption: 'Bookkeeping · Aging',
+            description:
+              'Accounts Receivable (AR) and Accounts Payable (AP) aging buckets (Current, 30d, 60d, 90d+) with bad debt provisioning.',
+          },
+          {
+            src: '/projects/hoot-pos/22-bk-assets.webp',
+            alt: 'Hoot POS — Bookkeeping: Fixed Assets',
+            caption: 'Bookkeeping · Fixed Assets',
+            description:
+              'Capitalized store equipment register tracking acquisition cost, automated accumulated depreciation, and net book value.',
+          },
+          {
+            src: '/projects/hoot-pos/23-bk-ledger.webp',
+            alt: 'Hoot POS — Bookkeeping: General Ledger',
+            caption: 'Bookkeeping · General Ledger',
+            description:
+              'Searchable 62-account general ledger displaying opening balances, chronological postings, and running closing balances.',
+          },
+          {
+            src: '/projects/hoot-pos/24-bk-journal.webp',
+            alt: 'Hoot POS — Bookkeeping: General Journal',
+            caption: 'Bookkeeping · General Journal',
+            description:
+              'Balanced double-entry journal vouchers across sales, inventory, payroll, and manual adjusting entries.',
+          },
+          {
+            src: '/projects/hoot-pos/25-bk-coa.webp',
+            alt: 'Hoot POS — Bookkeeping: Chart of Accounts',
+            caption: 'Bookkeeping · Chart of Accounts',
+            description:
+              'Structured 62-account hierarchy spanning Assets (1000), Liabilities (2000), Equity (3000), Revenue (4000), COGS (5000), and Expenses (6000).',
+          },
+          {
+            src: '/projects/hoot-pos/26-set-store.webp',
+            alt: 'Hoot POS — Settings: Store & Display',
+            caption: 'Settings · Store & Display',
+            description:
+              'Business identity, Simple vs. Advanced ERP view toggle, and modular capability switches (Retail, F&B, Rentals, E-Load).',
+          },
+          {
+            src: '/projects/hoot-pos/27-set-pos.webp',
+            alt: 'Hoot POS — Settings: POS, Receipts & Staff',
+            caption: 'Settings · POS, Receipts & Staff',
+            description:
+              'Stock protection rules, manager PINs, thermal printer and receipt customization, loyalty rules, and keyboard shortcuts.',
+          },
+          {
+            src: '/projects/hoot-pos/28-set-tax.webp',
+            alt: 'Hoot POS — Settings: Tax & Accounting',
+            caption: 'Settings · Tax & Accounting',
+            description:
+              'VAT/Non-VAT tax regime setup, GL posting rules, linked bank accounts, fiscal period lock, and audit log controls.',
+          },
+          {
+            src: '/projects/hoot-pos/29-set-sync.webp',
+            alt: 'Hoot POS — Settings: Sync & Branches',
+            caption: 'Settings · Sync & Branches',
+            description:
+              'Same-store local Wi-Fi synchronization and multi-branch cloud sync configuration.',
+          },
+          {
+            src: '/projects/hoot-pos/30-set-system.webp',
+            alt: 'Hoot POS — Settings: Data, License & System',
+            caption: 'Settings · Data, License & System',
+            description:
+              'SQLite database integrity checks, encrypted local backup/restore, 30-day trial & license activation, and demo dataset controls.',
+          },
+        ],
       },
     ],
   },

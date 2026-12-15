@@ -22,13 +22,15 @@ Minimalist Swiss-editorial gallery monograph on pure white (`#FFFFFF`) with shar
 
 ## 4. Unified Control Geometry
 All header-level interactive controls share identical proportions and optical glass styling:
-- Height: `29px` (`--ctrl-h`)
+- Height: `29px` desktop / `36px` mobile (`<= 900px`) (`--ctrl-h`)
 - Border radius: `4px` (`--radius-pill`)
 - Surface: `--pill-bg` + `backdrop-filter: blur(40px)` (no hard outer stroke)
-- Gap between sibling pills: `4px`
-- Icon-only controls (e.g. `←` Back): `29px × 29px` square pill
+- Gap between sibling pills: `4px` desktop / `5px` mobile
+- Icon-only controls (e.g. `<` Back): square `--ctrl-h × --ctrl-h` pill pinned top-left across desktop & mobile
+- Mobile `Project Info`: anchored bottom-center (`bottom: max(16px, env(safe-area-inset-bottom))`) and expands upward cleanly
 
 ## 5. Motion Principles
-- **Scroll**: Continuous `requestAnimationFrame` inertia (`0.088` damping) paired with transparent 6-layer viewport-edge progressive blur (`76px` top/bottom, subtly boosted via `--blur-boost`).
+- **Scroll**: Continuous `requestAnimationFrame` inertia (`0.095` desktop damping, 1:1 finger tracking + fling momentum on mobile) with per-route scroll memory on Back navigation, paired with transparent viewport-edge GPU SVG optical glass light-bending refraction + 5-layer progressive blur (`86px` top/bottom, subtly boosted via `--blur-boost`).
 - **Route Transitions**: Simultaneous sibling horizontal slide (`0.76s cubic-bezier(0.76, 0, 0.24, 1)`) keeping incoming route keys stable (zero remounting).
-- **Tile Opening**: FLIP shared-element expansion (`0.48s cubic-bezier(0.19, 1, 0.22, 1)`) from clicked logo or card directly into the monograph hero.
+- **Tile Opening**: Veil-backed FLIP shared-element expansion (`0.52s cubic-bezier(0.76, 0, 0.24, 1)`) from clicked logo or card directly into the monograph hero with zero abrupt pop-out.
+- **Creative Space**: Orthonormal 3×3 trackball matrix enabling infinite 2D drag rotation across both axes.
