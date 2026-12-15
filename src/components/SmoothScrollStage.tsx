@@ -10,45 +10,39 @@ interface SmoothScrollStageProps {
 // Persistent per-view scroll memory so Back restores the exact previous scroll offset
 const scrollMemory = new Map<string, number>();
 
-const BLUR_LAYERS = [0, 1, 2, 3, 4, 5, 6];
-
-// Generate a PNG cylindrical glass lens displacement map (sag(t) = 1 - sqrt(1 - t^2))
-// PNG data URIs rasterize reliably inside Chromium's Skia backdrop-filter: url(#...) pipeline.
-function buildCylindricalLensPngUri(isTop: boolean): string {
+// Generate a 28x28px PNG tile representing one vertical cylindrical glass flute rib.
+// R channel = horizontal cylindrical refraction (-1..+1), G channel = subtle vertical stretch.
+function buildFluteTilePngUri(): string {
   if (typeof document === 'undefined') return '';
-  const width = 4;
-  const height = 256;
+  const size = 28;
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
 
-  const img = ctx.createImageData(width, height);
+  const img = ctx.createImageData(size, size);
   const data = img.data;
-  for (let y = 0; y < height; y++) {
-    // t = 1 at outer viewport border, 0 at inner ~8% boundary (dsag/dt = 0 at seam)
-    const u = y / (height - 1);
-    const t = isTop ? 1 - u : u;
-    const sag = 1 - Math.sqrt(Math.max(0, 1 - t * t));
-    // Encode vertical displacement in Green channel (128 = neutral in sRGB)
-    const g = isTop
-      ? Math.min(255, Math.round(128 + sag * 127))
-      : Math.max(0, Math.round(128 - sag * 127));
-    for (let x = 0; x < width; x++) {
-      const idx = (y * width + x) * 4;
-      data[idx] = 128; // R: neutral X
-      data[idx + 1] = g; // G: smooth cylindrical Y refraction
-      data[idx + 2] = 128; // B: neutral
-      data[idx + 3] = 255; // A: opaque
+  for (let x = 0; x < size; x++) {
+    const phase = x / (size - 1); // 0..1 across one 28px rib
+    // Smooth cylindrical rod curve: +1 at left rib edge, 0 at center, -1 at right rib edge
+    const normalX = Math.cos(phase * Math.PI);
+    const r = Math.max(0, Math.min(255, Math.round(128 + normalX * 127)));
+    // Subtle vertical glass stretch along rib crests
+    const g = Math.max(0, Math.min(255, Math.round(128 + Math.abs(normalX) * 28)));
+    for (let y = 0; y < size; y++) {
+      const idx = (y * size + x) * 4;
+      data[idx] = r;
+      data[idx + 1] = g;
+      data[idx + 2] = 128;
+      data[idx + 3] = 255;
     }
   }
   ctx.putImageData(img, 0, 0);
   return canvas.toDataURL('image/png');
 }
 
-const TOP_LENS_URI = buildCylindricalLensPngUri(true);
-const BOTTOM_LENS_URI = buildCylindricalLensPngUri(false);
+const FLUTE_TILE_URI = buildFluteTilePngUri();
 // Chromium-based browsers (Chrome, Arc, Edge, Brave) render SVG backdrop-filter: url(#...)
 const SUPPORTS_SVG_BACKDROP =
   typeof window !== 'undefined' &&
@@ -64,8 +58,7 @@ export function SmoothScrollStage({
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const uid = useId().replace(/:/g, '');
-  const topFilterId = `lens-top-${uid}`;
-  const bottomFilterId = `lens-bottom-${uid}`;
+  const flutedFilterId = `fluted-glass-${uid}`;
 
   const initialY = rememberScroll ? (scrollMemory.get(resetKey) ?? 0) : 0;
 
@@ -278,84 +271,81 @@ export function SmoothScrollStage({
 
   return (
     <div ref={viewportRef} className="smooth-viewport">
-      {/* Physical Cylindrical Glass Lens + 3-Channel Snell/Cauchy RGB Dispersion */}
+      {/* Viewport-Edge Fluted (Reeded) Glass Filter — 28px Vertical Ribs + Subtle Prismatic Fringe */}
       <svg className="refract-svg-defs" aria-hidden="true">
         <defs>
-          {[
-            { id: topFilterId, href: TOP_LENS_URI },
-            { id: bottomFilterId, href: BOTTOM_LENS_URI },
-          ].map(({ id, href }) => (
-            <filter
-              key={id}
-              id={id}
-              filterUnits="objectBoundingBox"
-              primitiveUnits="objectBoundingBox"
+          <filter
+            id={flutedFilterId}
+            x="0%"
+            y="0%"
+            width="100%"
+            height="100%"
+            colorInterpolationFilters="sRGB"
+          >
+            {/* Single 28px vertical glass rod tile repeated horizontally across the viewport */}
+            <feImage
+              href={FLUTE_TILE_URI}
               x="0"
               y="0"
-              width="1"
-              height="1"
-              colorInterpolationFilters="sRGB"
-            >
-              <feImage
-                href={href}
-                result="sagMap"
-                preserveAspectRatio="none"
-                x="0"
-                y="0"
-                width="1"
-                height="1"
-              />
-              {/* Red wavelength (lowest refractive index — bends least) */}
-              <feDisplacementMap
-                in="SourceGraphic"
-                in2="sagMap"
-                scale="0.048"
-                xChannelSelector="R"
-                yChannelSelector="G"
-                result="dispR"
-              />
-              <feColorMatrix
-                in="dispR"
-                type="matrix"
-                values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
-                result="rChan"
-              />
-              {/* Green wavelength (medium refractive index) */}
-              <feDisplacementMap
-                in="SourceGraphic"
-                in2="sagMap"
-                scale="0.068"
-                xChannelSelector="R"
-                yChannelSelector="G"
-                result="dispG"
-              />
-              <feColorMatrix
-                in="dispG"
-                type="matrix"
-                values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
-                result="gChan"
-              />
-              {/* Blue wavelength (highest refractive index — bends most, ripping RGB apart) */}
-              <feDisplacementMap
-                in="SourceGraphic"
-                in2="sagMap"
-                scale="0.092"
-                xChannelSelector="R"
-                yChannelSelector="G"
-                result="dispB"
-              />
-              <feColorMatrix
-                in="dispB"
-                type="matrix"
-                values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
-                result="bChan"
-              />
-              <feBlend in="rChan" in2="gChan" mode="screen" result="rg" />
-              <feBlend in="rg" in2="bChan" mode="screen" result="prism" />
-              <feColorMatrix in="prism" type="saturate" values="1.16" result="vivid" />
-              <feGaussianBlur in="vivid" stdDeviation="0.0005 0.015" />
-            </filter>
-          ))}
+              width="28"
+              height="28"
+              preserveAspectRatio="none"
+              result="fluteTile"
+            />
+            <feTile in="fluteTile" result="tiledFlutes" />
+            {/* Asymmetric vertical softness like frosted architectural fluted glass */}
+            <feGaussianBlur
+              in="SourceGraphic"
+              stdDeviation="0.8 2.2"
+              edgeMode="duplicate"
+              result="soft"
+            />
+            {/* Whisper-subtle RGB dispersion across each 28px rib crest (23 / 26 / 29) */}
+            <feDisplacementMap
+              in="soft"
+              in2="tiledFlutes"
+              scale="23"
+              xChannelSelector="R"
+              yChannelSelector="G"
+              result="dispR"
+            />
+            <feColorMatrix
+              in="dispR"
+              type="matrix"
+              values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
+              result="rChan"
+            />
+            <feDisplacementMap
+              in="soft"
+              in2="tiledFlutes"
+              scale="26"
+              xChannelSelector="R"
+              yChannelSelector="G"
+              result="dispG"
+            />
+            <feColorMatrix
+              in="dispG"
+              type="matrix"
+              values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
+              result="gChan"
+            />
+            <feDisplacementMap
+              in="soft"
+              in2="tiledFlutes"
+              scale="29"
+              xChannelSelector="R"
+              yChannelSelector="G"
+              result="dispB"
+            />
+            <feColorMatrix
+              in="dispB"
+              type="matrix"
+              values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
+              result="bChan"
+            />
+            <feBlend in="rChan" in2="gChan" mode="screen" result="rg" />
+            <feBlend in="rg" in2="bChan" mode="screen" />
+          </filter>
         </defs>
       </svg>
 
@@ -363,40 +353,33 @@ export function SmoothScrollStage({
         {children}
       </div>
 
-      {/* Viewport-Level Top & Bottom Optical Prism Glass Bevel (Chromium SVG Lens + Safari/Mobile Fallback) */}
+      {/* Fixed Top & Bottom Fluted Glass Edges (Chromium SVG Refraction + Safari/Firefox Frosted Fallback) */}
       {!disabled && (
         <>
-          <div className="edge-blur edge-blur--top" aria-hidden="true">
-            {SUPPORTS_SVG_BACKDROP ? (
-              <div
-                className="edge-blur__refract edge-blur__refract--top"
-                style={{
-                  backdropFilter: `url(#${topFilterId})`,
-                  WebkitBackdropFilter: `url(#${topFilterId})`,
-                }}
-              />
-            ) : (
-              BLUR_LAYERS.map((i) => (
-                <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
-              ))
-            )}
-          </div>
-
-          <div className="edge-blur edge-blur--bottom" aria-hidden="true">
-            {SUPPORTS_SVG_BACKDROP ? (
-              <div
-                className="edge-blur__refract edge-blur__refract--bottom"
-                style={{
-                  backdropFilter: `url(#${bottomFilterId})`,
-                  WebkitBackdropFilter: `url(#${bottomFilterId})`,
-                }}
-              />
-            ) : (
-              BLUR_LAYERS.map((i) => (
-                <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
-              ))
-            )}
-          </div>
+          <div
+            className="edge-blur edge-blur--top"
+            aria-hidden="true"
+            style={
+              SUPPORTS_SVG_BACKDROP
+                ? {
+                    backdropFilter: `url(#${flutedFilterId})`,
+                    WebkitBackdropFilter: `url(#${flutedFilterId})`,
+                  }
+                : undefined
+            }
+          />
+          <div
+            className="edge-blur edge-blur--bottom"
+            aria-hidden="true"
+            style={
+              SUPPORTS_SVG_BACKDROP
+                ? {
+                    backdropFilter: `url(#${flutedFilterId})`,
+                    WebkitBackdropFilter: `url(#${flutedFilterId})`,
+                  }
+                : undefined
+            }
+          />
         </>
       )}
     </div>

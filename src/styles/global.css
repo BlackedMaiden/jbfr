@@ -488,126 +488,37 @@ button,
   pointer-events: none;
 }
 
-/* Top & bottom 8% viewport optical glass lens (NO opacity < 1 so backdrop-filter never isolates on desktop!) */
+/* Top & bottom viewport-edge fluted (reeded) glass strips (NO opacity < 1 so backdrop-filter never isolates) */
 .edge-blur {
   position: absolute;
-  left: 0;
-  right: 0;
-  height: clamp(64px, 8.5dvh, 92px);
+  left: -16px;
+  right: -16px;
   pointer-events: none;
   z-index: 600;
+  /* Safari/Firefox graceful fallback (overridden inline on Chromium with SVG fluted refraction) */
+  backdrop-filter: blur(10px) saturate(1.08);
+  -webkit-backdrop-filter: blur(10px) saturate(1.08);
+  /* Subtle vertical glass rib sheen to sell the reeded texture across all browsers */
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.08) 0px,
+    rgba(255, 255, 255, 0) 14px,
+    rgba(0, 0, 0, 0.03) 28px
+  );
 }
 
 .edge-blur--top {
-  top: 0;
+  top: -6px;
+  height: clamp(78px, 10dvh, 102px);
+  mask-image: linear-gradient(to bottom, #000 28%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 28%, transparent 100%);
 }
 
 .edge-blur--bottom {
-  bottom: 0;
-}
-
-.edge-blur__layer,
-.edge-blur__refract {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-/* Cylindrical sag(t) light-bending lens (Chromium GPU — gentle feather at inner seam) */
-.edge-blur__refract--top {
-  mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 100%);
-}
-
-.edge-blur__refract--bottom {
-  mask-image: linear-gradient(to top, #000 0%, #000 76%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 76%, transparent 100%);
-}
-
-.edge-blur--top .edge-blur__layer--0 {
-  backdrop-filter: blur(0.8px) saturate(1.04);
-  -webkit-backdrop-filter: blur(0.8px) saturate(1.04);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
-}
-.edge-blur--top .edge-blur__layer--1 {
-  backdrop-filter: blur(1.6px) saturate(1.05);
-  -webkit-backdrop-filter: blur(1.6px) saturate(1.05);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 86%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 86%);
-}
-.edge-blur--top .edge-blur__layer--2 {
-  backdrop-filter: blur(3px) saturate(1.06);
-  -webkit-backdrop-filter: blur(3px) saturate(1.06);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 44%, transparent 70%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 44%, transparent 70%);
-}
-.edge-blur--top .edge-blur__layer--3 {
-  backdrop-filter: blur(5.2px) saturate(1.08);
-  -webkit-backdrop-filter: blur(5.2px) saturate(1.08);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 54%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 54%);
-}
-.edge-blur--top .edge-blur__layer--4 {
-  backdrop-filter: blur(8.5px) saturate(1.1);
-  -webkit-backdrop-filter: blur(8.5px) saturate(1.1);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 18%, transparent 38%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 18%, transparent 38%);
-}
-.edge-blur--top .edge-blur__layer--5 {
-  backdrop-filter: blur(13px) saturate(1.12);
-  -webkit-backdrop-filter: blur(13px) saturate(1.12);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 8%, transparent 24%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 8%, transparent 24%);
-}
-.edge-blur--top .edge-blur__layer--6 {
-  backdrop-filter: blur(18px) saturate(1.14);
-  -webkit-backdrop-filter: blur(18px) saturate(1.14);
-  mask-image: linear-gradient(to bottom, #000 0%, transparent 14%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 14%);
-}
-
-.edge-blur--bottom .edge-blur__layer--0 {
-  backdrop-filter: blur(0.8px) saturate(1.04);
-  -webkit-backdrop-filter: blur(0.8px) saturate(1.04);
-  mask-image: linear-gradient(to top, #000 0%, #000 72%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 72%, transparent 100%);
-}
-.edge-blur--bottom .edge-blur__layer--1 {
-  backdrop-filter: blur(1.6px) saturate(1.05);
-  -webkit-backdrop-filter: blur(1.6px) saturate(1.05);
-  mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 86%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 86%);
-}
-.edge-blur--bottom .edge-blur__layer--2 {
-  backdrop-filter: blur(3px) saturate(1.06);
-  -webkit-backdrop-filter: blur(3px) saturate(1.06);
-  mask-image: linear-gradient(to top, #000 0%, #000 44%, transparent 70%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 44%, transparent 70%);
-}
-.edge-blur--bottom .edge-blur__layer--3 {
-  backdrop-filter: blur(5.2px) saturate(1.08);
-  -webkit-backdrop-filter: blur(5.2px) saturate(1.08);
-  mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 54%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 54%);
-}
-.edge-blur--bottom .edge-blur__layer--4 {
-  backdrop-filter: blur(8.5px) saturate(1.1);
-  -webkit-backdrop-filter: blur(8.5px) saturate(1.1);
-  mask-image: linear-gradient(to top, #000 0%, #000 18%, transparent 38%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 18%, transparent 38%);
-}
-.edge-blur--bottom .edge-blur__layer--5 {
-  backdrop-filter: blur(13px) saturate(1.12);
-  -webkit-backdrop-filter: blur(13px) saturate(1.12);
-  mask-image: linear-gradient(to top, #000 0%, #000 8%, transparent 24%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 8%, transparent 24%);
-}
-.edge-blur--bottom .edge-blur__layer--6 {
-  backdrop-filter: blur(18px) saturate(1.14);
-  -webkit-backdrop-filter: blur(18px) saturate(1.14);
-  mask-image: linear-gradient(to top, #000 0%, transparent 14%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 14%);
+  bottom: -6px;
+  height: clamp(102px, 14dvh, 146px);
+  mask-image: linear-gradient(to top, #000 32%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, #000 32%, transparent 100%);
 }
 
 /* ======================================================
