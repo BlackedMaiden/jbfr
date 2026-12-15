@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Project, ProjectImage, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
@@ -17,27 +17,67 @@ export function ProjectDetail({
   onSelectProject,
 }: ProjectDetailProps) {
   const [infoOpen, setInfoOpen] = useState(false);
-  const [lightbox, setLightbox] = useState<ProjectImage | null>(null);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState<number | 'all'>(0);
   const drawerRef = useRef<HTMLElement | null>(null);
+  const tabsWrapRef = useRef<HTMLDivElement | null>(null);
+
+  const selectTabFromBottom = (tab: number | 'all') => {
+    setActiveTab(tab);
+    if (tabsWrapRef.current) {
+      window.dispatchEvent(
+        new CustomEvent('smooth-scroll-to', {
+          detail: Math.max(0, tabsWrapRef.current.offsetTop - 52),
+        }),
+      );
+    }
+  };
 
   const currentIdx = projects.findIndex((p) => p.slug === project.slug);
   const nextProject = projects[(currentIdx + 1) % projects.length];
+  const sections = project.sections ?? [];
+  const hasTabs = Boolean(project.sectionTabs && sections.length > 1);
+
+  const allImages = useMemo<ProjectImage[]>(
+    () => [...project.images, ...sections.flatMap((s) => s.items)],
+    [project.images, sections],
+  );
+
+  const openLightbox = (img: ProjectImage) => {
+    const idx = allImages.findIndex((item) => item.src === img.src);
+    setLightboxIdx(idx >= 0 ? idx : 0);
+  };
+
+  const lightbox = lightboxIdx !== null ? (allImages[lightboxIdx] ?? null) : null;
 
   useEffect(() => {
     setInfoOpen(false);
-    setLightbox(null);
+    setLightboxIdx(null);
+    setActiveTab(0);
   }, [project.slug]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (lightbox) setLightbox(null);
+        if (lightboxIdx !== null) setLightboxIdx(null);
         else if (infoOpen) setInfoOpen(false);
+      } else if (lightboxIdx !== null && allImages.length > 1) {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          setLightboxIdx((i) =>
+            i === null ? null : (i + 1) % allImages.length,
+          );
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          setLightboxIdx((i) =>
+            i === null ? null : (i - 1 + allImages.length) % allImages.length,
+          );
+        }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [lightbox, infoOpen]);
+  }, [lightboxIdx, infoOpen, allImages.length]);
 
   useEffect(() => {
     if (!infoOpen) return;
@@ -52,8 +92,16 @@ export function ProjectDetail({
 
   const leadImage = project.images[0];
   const restImages = project.images.slice(1);
-  const sections = project.sections ?? [];
   const ctaLabel = project.liveLabel ?? 'Visit Live Site ↗';
+  const totalSectionItems = sections.reduce((sum, s) => sum + s.items.length, 0);
+
+  const visibleSections = hasTabs
+    ? activeTab === 'all'
+      ? sections.map((section, idx) => ({ section, idx }))
+      : sections[activeTab]
+        ? [{ section: sections[activeTab], idx: activeTab }]
+        : []
+    : sections.map((section, idx) => ({ section, idx }));
 
   // Group remaining standard images into alternating diptychs (2) and full-bleed (1)
   const galleryBlocks: Array<{ type: 'diptych' | 'full'; items: ProjectImage[] }> = [];
@@ -181,14 +229,26 @@ export function ProjectDetail({
           id="detail-hero-media"
           className="detail-full-media"
           style={{ background: project.matColor }}
-          onClick={() => setLightbox(leadImage)}
+          onClick={() => openLightbox(leadImage)}
           role="button"
           tabIndex={0}
           aria-label={`Inspect ${leadImage.caption}`}
-          onKeyDown={(e) => e.key === 'Enter' && setLightbox(leadImage)}
+          onKeyDown={(e) => e.key === 'Enter' && openLightbox(leadImage)}
         >
           <img src={leadImage.src} alt={leadImage.alt} />
         </div>
+
+        {/* Quiet Swiss-Editorial Proof Strip (when configured on a project) */}
+        {project.highlights && project.highlights.length > 0 && (
+          <dl className="detail-proof-strip" aria-label="Product architecture overview">
+            {project.highlights.map((item) => (
+              <div key={item.value} className="detail-proof-item">
+                <dt className="detail-proof-value">{item.value}</dt>
+                <dd className="detail-proof-label">{item.label}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
 
         {/* Standard Editorial Gallery Blocks */}
         {galleryBlocks.map((block, bIdx) =>
@@ -199,11 +259,11 @@ export function ProjectDetail({
                   key={img.src}
                   className="detail-mat-cell"
                   style={{ background: project.matColor }}
-                  onClick={() => setLightbox(img)}
+                  onClick={() => openLightbox(img)}
                   role="button"
                   tabIndex={0}
                   aria-label={`Inspect ${img.caption}`}
-                  onKeyDown={(e) => e.key === 'Enter' && setLightbox(img)}
+                  onKeyDown={(e) => e.key === 'Enter' && openLightbox(img)}
                 >
                   <div className="detail-mat-frame">
                     <img src={img.src} alt={img.alt} loading="lazy" />
@@ -216,11 +276,11 @@ export function ProjectDetail({
               key={`block-${bIdx}`}
               className="detail-full-media"
               style={{ background: project.matColor }}
-              onClick={() => setLightbox(block.items[0])}
+              onClick={() => openLightbox(block.items[0])}
               role="button"
               tabIndex={0}
               aria-label={`Inspect ${block.items[0].caption}`}
-              onKeyDown={(e) => e.key === 'Enter' && setLightbox(block.items[0])}
+              onKeyDown={(e) => e.key === 'Enter' && openLightbox(block.items[0])}
             >
               <img
                 src={block.items[0].src}
@@ -231,49 +291,123 @@ export function ProjectDetail({
           ),
         )}
 
-        {/* Structured Module / Portal Sections (Hoot POS 30 Tabs & Subtabs, SBE Admin, CROSSCOURT CMS & Cashier) */}
-        {sections.map((section, sIdx) => (
-          <section
-            key={section.title}
-            className="detail-sub-section"
-            aria-label={section.title}
-          >
-            <div className="detail-sub-header">
-              <span className="detail-sub-num">
-                {String(sIdx + 1).padStart(2, '0')}
-              </span>
-              <h2 className="detail-hero__title">{section.title}</h2>
-              <p className="detail-hero__disc">{section.subtitle}</p>
-            </div>
-
-            <div className="detail-diptych detail-diptych--annotated">
-              {section.items.map((img) => (
-                <article
-                  key={img.src}
-                  className="detail-annotated-card"
-                  style={{ background: project.matColor }}
-                >
-                  <div
-                    className="detail-mat-frame detail-mat-frame--clickable"
-                    onClick={() => setLightbox(img)}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Inspect ${img.caption}`}
-                    onKeyDown={(e) => e.key === 'Enter' && setLightbox(img)}
+        {/* Unified .ui-pill Module Segmented Tabs (for deep multi-module suites like Hoot POS) */}
+        {hasTabs && (
+          <div ref={tabsWrapRef} className="detail-tabs-wrap">
+            <div
+              className="detail-section-tabs"
+              role="tablist"
+              aria-label={`${project.title} modules`}
+            >
+              {sections.map((section, idx) => {
+                const isActive = activeTab === idx;
+                return (
+                  <button
+                    key={section.title}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={`ui-pill detail-tab-pill ${isActive ? 'is-active' : ''}`}
+                    onClick={() => setActiveTab(idx)}
                   >
-                    <img src={img.src} alt={img.alt} loading="lazy" />
-                  </div>
-                  <div className="detail-annotated-meta">
-                    <h3 className="detail-annotated-title">{img.caption}</h3>
-                    {img.description && (
-                      <p className="detail-annotated-desc">{img.description}</p>
-                    )}
-                  </div>
-                </article>
-              ))}
+                    <span className="detail-tab-pill__label">{section.title}</span>
+                    <sup className="detail-tab-pill__count">
+                      {section.items.length}
+                    </sup>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'all'}
+                className={`ui-pill detail-tab-pill ${activeTab === 'all' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('all')}
+              >
+                <span className="detail-tab-pill__label">All</span>
+                <sup className="detail-tab-pill__count">{totalSectionItems}</sup>
+              </button>
             </div>
-          </section>
-        ))}
+          </div>
+        )}
+
+        {/* Structured Module / Portal Sections (Hoot POS Modules, SBE Admin, CROSSCOURT CMS & Cashier) */}
+        {visibleSections.map(({ section, idx: sIdx }) => {
+          const isCompact = section.layout === 'compact';
+          return (
+            <section
+              key={section.title}
+              className={`detail-sub-section ${hasTabs ? 'detail-sub-section--tabbed' : ''}`}
+              aria-label={section.title}
+            >
+              <div className="detail-sub-header">
+                <span className="detail-sub-num">
+                  {String(sIdx + 1).padStart(2, '0')}
+                </span>
+                <h2 className="detail-hero__title">{section.title}</h2>
+                <p className="detail-hero__disc">{section.subtitle}</p>
+              </div>
+
+              <div
+                className={
+                  isCompact
+                    ? 'detail-compact-grid'
+                    : 'detail-diptych detail-diptych--annotated'
+                }
+              >
+                {section.items.map((img, itemIdx) => {
+                  const isFeatured =
+                    !isCompact && Boolean(section.featuredFirst) && itemIdx === 0;
+                  return (
+                    <article
+                      key={img.src}
+                      className={`detail-annotated-card ${
+                        isFeatured ? 'detail-annotated-card--featured' : ''
+                      } ${isCompact ? 'detail-annotated-card--compact' : ''}`}
+                      style={{ background: project.matColor }}
+                    >
+                      <div
+                        className="detail-mat-frame detail-mat-frame--clickable"
+                        onClick={() => openLightbox(img)}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Inspect ${img.caption}`}
+                        onKeyDown={(e) => e.key === 'Enter' && openLightbox(img)}
+                      >
+                        <img src={img.src} alt={img.alt} loading="lazy" />
+                      </div>
+                      <div className="detail-annotated-meta">
+                        <h3 className="detail-annotated-title">{img.caption}</h3>
+                        {img.description && (
+                          <p className="detail-annotated-desc">
+                            {img.description}
+                          </p>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {/* Clean sequential module switcher at the foot of a single active tab */}
+              {hasTabs && activeTab !== 'all' && (
+                <div className="detail-tab-next-bar">
+                  {sections.map((sec, idx) => (
+                    <button
+                      key={sec.title}
+                      type="button"
+                      className={`ui-pill detail-tab-pill ${activeTab === idx ? 'is-active' : ''}`}
+                      onClick={() => selectTabFromBottom(idx)}
+                    >
+                      <span className="detail-tab-pill__label">{sec.title}</span>
+                      <sup className="detail-tab-pill__count">{sec.items.length}</sup>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+          );
+        })}
 
         <footer className="editorial-footer">
           <button
@@ -288,14 +422,16 @@ export function ProjectDetail({
         </footer>
       </SmoothScrollStage>
 
-      {/* Gallery-White Frosted Lightbox (portaled to body above TopNav) */}
+      {/* Gallery-White Frosted Lightbox with Keyboard + Pill Navigation */}
       {lightbox &&
+        lightboxIdx !== null &&
         createPortal(
           <div
             className="lightbox"
             role="dialog"
             aria-modal="true"
-            onClick={() => setLightbox(null)}
+            aria-label={lightbox.caption}
+            onClick={() => setLightboxIdx(null)}
           >
             <img
               src={lightbox.src}
@@ -303,16 +439,76 @@ export function ProjectDetail({
               onClick={(e) => e.stopPropagation()}
             />
             <div className="lightbox__bar" onClick={(e) => e.stopPropagation()}>
+              {allImages.length > 1 && (
+                <div className="lightbox__nav">
+                  <button
+                    type="button"
+                    className="ui-pill lightbox__arrow"
+                    aria-label="Previous screen"
+                    onClick={() =>
+                      setLightboxIdx(
+                        (lightboxIdx - 1 + allImages.length) % allImages.length,
+                      )
+                    }
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M10.25 3.5L5.75 8L10.25 12.5"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                  <span className="lightbox__counter">
+                    {String(lightboxIdx + 1).padStart(2, '0')} /{' '}
+                    {String(allImages.length).padStart(2, '0')}
+                  </span>
+                  <button
+                    type="button"
+                    className="ui-pill lightbox__arrow"
+                    aria-label="Next screen"
+                    onClick={() =>
+                      setLightboxIdx((lightboxIdx + 1) % allImages.length)
+                    }
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M5.75 3.5L10.25 8L5.75 12.5"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              )}
+
               <div className="lightbox__text">
                 <span className="lightbox__title">{lightbox.caption}</span>
                 {lightbox.description && (
                   <span className="lightbox__desc">{lightbox.description}</span>
                 )}
               </div>
+
               <button
                 type="button"
                 className="ui-pill lightbox__close"
-                onClick={() => setLightbox(null)}
+                onClick={() => setLightboxIdx(null)}
               >
                 Close
               </button>

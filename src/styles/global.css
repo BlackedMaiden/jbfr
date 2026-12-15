@@ -896,6 +896,97 @@ button {
   display: block;
 }
 
+/* Quiet Swiss-Editorial Proof Strip */
+.detail-proof-strip {
+  max-width: 1120px;
+  margin: 48px auto 0;
+  padding: 28px 24px;
+  border-top: 1px solid var(--ink-10);
+  border-bottom: 1px solid var(--ink-10);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.detail-proof-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+}
+
+.detail-proof-value {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.detail-proof-label {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--ink-70);
+}
+
+/* Unified .ui-pill Module Segmented Tabs */
+.detail-tabs-wrap {
+  padding: 56px 20px 8px;
+  display: flex;
+  justify-content: center;
+}
+
+.detail-section-tabs,
+.detail-tab-next-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.detail-tab-next-bar {
+  padding: 40px 20px 8px;
+}
+
+.detail-tab-pill {
+  padding: 0 10px;
+  gap: 3px;
+}
+
+.detail-tab-pill__label {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.detail-tab-pill__count {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  transform: translateY(-2px);
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-tab-pill.is-active {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.detail-tab-pill.is-active:hover {
+  background: var(--ink);
+  opacity: 0.9;
+}
+
+.detail-tab-pill.is-active .detail-tab-pill__count {
+  opacity: 0.8;
+}
+
 /* 2-Column Editorial Spreads (Erica Basile matted diptychs) */
 .detail-diptych {
   display: grid;
@@ -938,6 +1029,10 @@ button {
   margin-top: 24px;
 }
 
+.detail-sub-section--tabbed {
+  margin-top: 0;
+}
+
 .detail-sub-header {
   padding: 96px 24px 56px;
   text-align: center;
@@ -945,6 +1040,10 @@ button {
   flex-direction: column;
   align-items: center;
   gap: 4px;
+}
+
+.detail-sub-section--tabbed .detail-sub-header {
+  padding: 40px 24px 44px;
 }
 
 .detail-sub-num {
@@ -969,6 +1068,42 @@ button {
   flex-direction: column;
   justify-content: space-between;
   gap: 20px;
+}
+
+.detail-annotated-card--featured {
+  grid-column: 1 / -1;
+  padding: clamp(28px, 4.5vw, 64px) clamp(20px, 7vw, 120px) clamp(28px, 4vw, 52px);
+}
+
+.detail-annotated-card--featured .detail-mat-frame {
+  aspect-ratio: 16 / 10;
+}
+
+.detail-annotated-card--featured .detail-annotated-meta {
+  max-width: 72ch;
+}
+
+/* Balanced 6-column grid for compact 5-item Settings (3 on row 1, 2 on row 2 — zero orphan gap) */
+.detail-compact-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.detail-annotated-card--compact {
+  grid-column: span 2;
+  padding: clamp(18px, 2.4vw, 32px) clamp(16px, 2.2vw, 28px) clamp(20px, 2.4vw, 28px);
+  gap: 14px;
+}
+
+.detail-compact-grid .detail-annotated-card--compact:nth-child(4),
+.detail-compact-grid .detail-annotated-card--compact:nth-child(5) {
+  grid-column: span 3;
+}
+
+.detail-annotated-card--compact .detail-annotated-desc {
+  font-size: 13.5px;
 }
 
 .detail-mat-frame--clickable {
@@ -1078,7 +1213,30 @@ button {
   align-items: center;
   justify-content: center;
   gap: 18px;
-  max-width: min(920px, 92vw);
+  max-width: min(1040px, 92vw);
+}
+
+.lightbox__nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.lightbox__arrow {
+  width: var(--ctrl-h);
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.lightbox__counter {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-50);
+  font-variant-numeric: tabular-nums;
+  min-width: 44px;
+  text-align: center;
 }
 
 .lightbox__text {
@@ -1407,6 +1565,36 @@ button {
 
   .detail-diptych {
     grid-template-columns: 1fr;
+  }
+
+  .detail-proof-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 32px 16px 0;
+    padding: 22px 8px;
+    gap: 18px 14px;
+  }
+
+  .detail-tabs-wrap {
+    padding: 36px 12px 4px;
+  }
+
+  .detail-tab-pill {
+    padding: 0 11px;
+  }
+
+  .detail-annotated-card--featured {
+    padding: 22px 16px 24px;
+  }
+
+  .detail-compact-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-annotated-card--compact,
+  .detail-compact-grid .detail-annotated-card--compact:nth-child(4),
+  .detail-compact-grid .detail-annotated-card--compact:nth-child(5) {
+    grid-column: span 1;
+    padding: 20px 16px 22px;
   }
 
   .detail-mat-cell {

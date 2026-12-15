@@ -8,7 +8,14 @@ export interface ProjectImage {
 export interface ProjectSection {
   title: string;
   subtitle: string;
+  layout?: 'annotated' | 'compact';
+  featuredFirst?: boolean;
   items: ProjectImage[];
+}
+
+export interface ProjectHighlight {
+  value: string;
+  label: string;
 }
 
 export interface Project {
@@ -26,6 +33,8 @@ export interface Project {
   logoBg: string;
   summary: string;
   credits: Array<{ name: string; role: string }>;
+  highlights?: ProjectHighlight[];
+  sectionTabs?: boolean;
   cover: string;
   coverPosition?: string;
   images: ProjectImage[];
@@ -348,7 +357,7 @@ export const PROJECTS: Project[] = [
     liveUrl:
       'https://drive.google.com/drive/folders/1Ypx6de7m7t0sM-QXkCA4959A5f2aS45c',
     liveLabel: 'Try 30-Day Free Trial ↗',
-    availabilityNote: 'Windows & Android · 30-Day Free Trial',
+    availabilityNote: 'Windows (.exe) & Android (.apk) · 30-Day Free Trial · Offline-First',
     matColor: '#eff2f9',
     logo: '/logos/hoot-pos.webp',
     logoBg: '#ffffff',
@@ -359,13 +368,22 @@ export const PROJECTS: Project[] = [
       { name: 'Electron, Capacitor, SQLite', role: 'Windows & Android' },
       { name: 'React, TypeScript, Supabase', role: 'Full-Stack Architecture' },
     ],
+    highlights: [
+      { value: '30 Modules', label: 'Retail, F&B, Rentals & E-Load' },
+      { value: '62-Account GL', label: 'Live double-entry bookkeeping' },
+      { value: 'BIR Ready', label: '2550Q, 2307, 1601-C & 1701' },
+      { value: 'Offline-First', label: 'Windows .exe & Android .apk' },
+    ],
+    sectionTabs: true,
     cover: '/projects/hoot-pos/16-rep-overview.webp',
     coverPosition: '28% top',
     images: [
       {
         src: '/projects/hoot-pos/16-rep-overview.webp',
         alt: 'Hoot POS — Sales Statistics & Financial Health Dashboard',
-        caption: 'Financial Health & Executive ERP Overview',
+        caption: 'Reports · Financial Health Overview',
+        description:
+          'Executive financial health dashboard tracking gross revenue, net profit, available cash, Profit-to-Cash Bridge, and BIR readiness score.',
       },
     ],
     sections: [
@@ -373,6 +391,7 @@ export const PROJECTS: Project[] = [
         title: 'Operations',
         subtitle:
           'Front-of-House Checkout, Shifts, Credit, E-Load, F&B & Rentals',
+        featuredFirst: true,
         items: [
           {
             src: '/projects/hoot-pos/01-pos-register.webp',
@@ -489,16 +508,24 @@ export const PROJECTS: Project[] = [
         ],
       },
       {
-        title: 'Administration',
+        title: 'Finance & BIR',
         subtitle:
-          'Analytics, Financial Statements, BIR Tax, Double-Entry Bookkeeping & Settings',
+          'Financial Statements, BIR Tax Compliance, Sales Analytics & Double-Entry Bookkeeping',
+        featuredFirst: true,
         items: [
           {
-            src: '/projects/hoot-pos/16-rep-overview.webp',
-            alt: 'Hoot POS — Reports: Overview',
-            caption: 'Reports · Overview',
+            src: '/projects/hoot-pos/19-acc-statements.webp',
+            alt: 'Hoot POS — Statements & Tax: Financial Statements',
+            caption: 'Statements & Tax · Financial Statements',
             description:
-              'Executive financial health dashboard tracking gross revenue, net profit, available cash, Profit-to-Cash Bridge, and BIR readiness score.',
+              'Auto-generated Income Statement (P&L), Balance Sheet, Cash Flow Statement, and Trial Balance updated live from POS transactions.',
+          },
+          {
+            src: '/projects/hoot-pos/20-acc-tax.webp',
+            alt: 'Hoot POS — Statements & Tax: Tax & Compliance',
+            caption: 'Statements & Tax · Tax & Compliance',
+            description:
+              'Philippine BIR compliance cockpit monitoring 12% VAT registration, ₱3M VAT threshold progress, and Forms 2550Q, 2307, 1601-C, and 1701.',
           },
           {
             src: '/projects/hoot-pos/17-rep-sales.webp',
@@ -513,20 +540,6 @@ export const PROJECTS: Project[] = [
             caption: 'Reports · Expenses',
             description:
               'Store operating expense, payroll, and cash-advance ledger calculating deductible BIR tax shield impact.',
-          },
-          {
-            src: '/projects/hoot-pos/19-acc-statements.webp',
-            alt: 'Hoot POS — Statements & Tax: Financial Statements',
-            caption: 'Statements & Tax · Financial Statements',
-            description:
-              'Auto-generated Income Statement (P&L), Balance Sheet, Cash Flow Statement, and Trial Balance updated live from POS transactions.',
-          },
-          {
-            src: '/projects/hoot-pos/20-acc-tax.webp',
-            alt: 'Hoot POS — Statements & Tax: Tax & Compliance',
-            caption: 'Statements & Tax · Tax & Compliance',
-            description:
-              'Philippine BIR compliance cockpit monitoring 12% VAT registration, ₱3M VAT threshold progress, and Forms 2550Q, 2307, 1601-C, and 1701.',
           },
           {
             src: '/projects/hoot-pos/21-bk-aging.webp',
@@ -563,6 +576,14 @@ export const PROJECTS: Project[] = [
             description:
               'Structured 62-account hierarchy spanning Assets (1000), Liabilities (2000), Equity (3000), Revenue (4000), COGS (5000), and Expenses (6000).',
           },
+        ],
+      },
+      {
+        title: 'Settings',
+        subtitle:
+          'Store Identity, POS Rules, Tax Setup, Multi-Branch Sync & SQLite Maintenance',
+        layout: 'compact',
+        items: [
           {
             src: '/projects/hoot-pos/26-set-store.webp',
             alt: 'Hoot POS — Settings: Store & Display',

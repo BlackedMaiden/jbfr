@@ -149,12 +149,21 @@ export function SmoothScrollStage({
       }
     };
 
+    const onScrollTo = (e: Event) => {
+      const y = (e as CustomEvent<number>).detail;
+      if (typeof y === 'number' && !Number.isNaN(y)) {
+        scrollState.current.targetY = y;
+        clampTarget();
+      }
+    };
+
     viewport.addEventListener('wheel', onWheel, { passive: false });
     viewport.addEventListener('touchstart', onTouchStart, { passive: true });
     viewport.addEventListener('touchmove', onTouchMove, { passive: true });
     viewport.addEventListener('touchend', onTouchEnd);
     viewport.addEventListener('touchcancel', onTouchEnd);
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('smooth-scroll-to', onScrollTo);
 
     const ro = new ResizeObserver(() => {
       clampTarget();
@@ -220,6 +229,7 @@ export function SmoothScrollStage({
       viewport.removeEventListener('touchend', onTouchEnd);
       viewport.removeEventListener('touchcancel', onTouchEnd);
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('smooth-scroll-to', onScrollTo);
     };
   }, [resetKey, rememberScroll]);
 
