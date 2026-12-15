@@ -222,7 +222,7 @@ export const PROJECTS: Project[] = [
     summary:
       'A quiet, gallery-grade digital monograph for original paintings by Col. Neil J. Patterson. Built around warm parchment surfaces, circular detail-loupe magnification, multi-year study progression viewers (2012–2026), dual USD/PHP pricing, and direct collector acquisition flows.',
     credits: [
-      { name: 'John Bryan F. Racoma', role: 'Design & Development' },
+      { name: 'John Bryan F. Racoma, NCB', role: 'Design & Development' },
       { name: 'Col. Neil J. Patterson', role: 'Original Paintings & Artist' },
       { name: 'Editorial Web & Lightbox', role: 'Interaction' },
     ],
@@ -245,8 +245,8 @@ export const PROJECTS: Project[] = [
       },
       {
         src: '/projects/col-paints/04.webp',
-        alt: 'Col Paints — Behind the Canvas Studio Process',
-        caption: 'In the Studio — Four-Phase Craftsmanship',
+        alt: 'Col Paints — Satisfied Collectors & Private Collections',
+        caption: 'Satisfied Collectors — Private Residences & Collections',
       },
       {
         src: '/projects/col-paints/05.webp',
