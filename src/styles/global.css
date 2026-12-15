@@ -203,17 +203,61 @@ button {
   z-index: 2;
 }
 
-@keyframes flipRevealIn {
+.route-layer--flip-hide-hero #detail-hero-media {
+  opacity: 0;
+}
+
+@keyframes detailTextGlide {
   from {
     opacity: 0;
+    translate: 0 16px;
   }
   to {
     opacity: 1;
+    translate: 0 0;
   }
 }
 
-.route-layer--flip-reveal {
-  animation: flipRevealIn 0.26s var(--ease-expo) both;
+@keyframes detailChromeGlide {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes detailChromeGlideUp {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.route-layer--flip-entering .detail-hero__title {
+  animation: detailTextGlide 0.72s var(--ease-expo) 0.04s both;
+}
+
+.route-layer--flip-entering .detail-hero__disc {
+  animation: detailTextGlide 0.72s var(--ease-expo) 0.12s both;
+}
+
+.route-layer--flip-entering .detail-hero__action {
+  animation: detailTextGlide 0.72s var(--ease-expo) 0.2s both;
+}
+
+.route-layer--flip-entering .detail-back-btn {
+  animation: detailChromeGlide 0.68s var(--ease-expo) 0.16s both;
+}
+
+.route-layer--flip-entering .project-info-wrap {
+  animation: detailChromeGlide 0.68s var(--ease-expo) 0.24s both;
 }
 
 .route-layer:not(.route-layer--outgoing):not(.route-layer--flip-bg) {
@@ -516,21 +560,16 @@ button {
   object-fit: cover;
   object-position: center top;
   display: block;
-  transition: transform 0.7s var(--ease-expo);
-}
-
-.project-card__img--contain {
-  object-fit: contain;
-  object-position: center center;
+  transition: transform 0.65s var(--ease-expo);
 }
 
 .project-card:hover .project-card__img {
-  transform: scale(1.03);
+  transform: scale(1.018);
 }
 
 .project-card__badge {
   position: absolute;
-  top: 10px;
+  bottom: 10px;
   left: 10px;
   z-index: 20;
   padding: 4px 8px;
@@ -602,16 +641,11 @@ button {
   background: var(--bg);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.36s var(--ease-smooth);
+  transition: opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .flip-veil.is-opaque {
   opacity: 1;
-}
-
-.flip-veil.is-gone {
-  opacity: 0;
-  transition-duration: 0.24s;
 }
 
 .flip-ghost {
@@ -619,29 +653,27 @@ button {
   z-index: 890;
   overflow: hidden;
   pointer-events: none;
-  will-change: left, top, width, height, border-radius, opacity;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+  will-change: left, top, width, height, border-radius;
   transition:
-    left 0.52s cubic-bezier(0.76, 0, 0.24, 1),
-    top 0.52s cubic-bezier(0.76, 0, 0.24, 1),
-    width 0.52s cubic-bezier(0.76, 0, 0.24, 1),
-    height 0.52s cubic-bezier(0.76, 0, 0.24, 1),
-    border-radius 0.52s cubic-bezier(0.76, 0, 0.24, 1),
-    opacity 0.24s ease;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.12);
+    left 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.68s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.flip-ghost.is-fading {
-  opacity: 0;
+.flip-ghost.is-expanded {
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
 }
 
 .flip-ghost img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center top;
-  transform: scale(1.022);
-  transform-origin: center top;
   display: block;
+  transition: object-position 0.72s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ======================================================
@@ -861,8 +893,6 @@ button {
   height: 100%;
   object-fit: cover;
   object-position: center top;
-  transform: scale(1.022);
-  transform-origin: center top;
   display: block;
 }
 
@@ -1327,6 +1357,10 @@ button {
     height: var(--ctrl-h);
     flex-direction: column-reverse;
     align-items: center;
+  }
+
+  .route-layer--flip-entering .project-info-wrap {
+    animation: detailChromeGlideUp 0.68s var(--ease-expo) 0.24s both;
   }
 
   .project-info-trigger {

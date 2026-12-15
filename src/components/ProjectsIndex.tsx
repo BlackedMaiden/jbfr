@@ -48,6 +48,7 @@ export function ProjectsIndex({ projects, onSelectProject }: ProjectsIndexProps)
       slug: project.slug,
       imageSrc: project.cover,
       rect,
+      objectPosition: project.coverPosition ?? 'center top',
     });
   };
 
@@ -82,7 +83,7 @@ export function ProjectsIndex({ projects, onSelectProject }: ProjectsIndexProps)
             >
               <div
                 className="project-card__media"
-                style={{ background: project.coverBg ?? project.matColor }}
+                style={{ background: project.matColor }}
               >
                 {project.badge && (
                   <span className="project-card__badge">{project.badge}</span>
@@ -90,7 +91,12 @@ export function ProjectsIndex({ projects, onSelectProject }: ProjectsIndexProps)
                 <img
                   src={project.cover}
                   alt={project.images[0].alt}
-                  className={`project-card__img ${project.coverFit === 'contain' ? 'project-card__img--contain' : ''}`}
+                  className="project-card__img"
+                  style={
+                    project.coverPosition
+                      ? { objectPosition: project.coverPosition }
+                      : undefined
+                  }
                 />
               </div>
 

@@ -45,7 +45,8 @@ interface FlipExpansionState {
   width: number;
   height: number;
   borderRadius: number;
-  phase: 'init' | 'expanding' | 'revealing';
+  objectPosition: string;
+  phase: 'init' | 'expanding' | 'choreograph' | 'landed' | 'settled';
 }
 
 interface SlideState {
@@ -128,7 +129,7 @@ export function App() {
     [],
   );
 
-  // Cinematic FLIP Card -> Full-Screen Monograph Expansion (zero abrupt pop-out)
+  // Zero-Pop FLIP Card -> Full-Screen Monograph Expansion with Staggered Text & Chrome
   const handleTileFlipToProject = useCallback(
     (payload: TileFlipPayload) => {
       const outgoing = routeRef.current;
@@ -144,6 +145,7 @@ export function App() {
         width: payload.rect.width,
         height: payload.rect.height,
         borderRadius: outgoing.type === 'home' ? 10 : 0,
+        objectPosition: payload.objectPosition ?? 'center top',
         phase: 'init',
       });
 
@@ -171,21 +173,33 @@ export function App() {
                   width: targetRect.width,
                   height: targetRect.height,
                   borderRadius: 0,
+                  objectPosition: 'center top',
                   phase: 'expanding',
                 }
               : null,
           );
 
-          // Once expansion lands cleanly, reveal ProjectDetail & dissolve ghost seamlessly
-          const revealId = window.setTimeout(() => {
-            setFlip((prev) => (prev ? { ...prev, phase: 'revealing' } : null));
-          }, 500);
+          // 1. Once white veil covers outgoing grid, reveal page canvas & start staggered text/button entrances
+          const choreographId = window.setTimeout(() => {
+            setFlip((prev) => (prev ? { ...prev, phase: 'choreograph' } : null));
+          }, 430);
 
-          const clearId = window.setTimeout(() => {
-            setFlip(null);
+          // 2. Once ghost glide finishes at exact hero coords, turn real #detail-hero-media opaque underneath
+          const landedId = window.setTimeout(() => {
+            setFlip((prev) => (prev ? { ...prev, phase: 'landed' } : null));
           }, 760);
 
-          flipTimersRef.current.push(revealId, clearId);
+          // 3. Remove ghost invisibly over identical opaque hero while text/buttons finish gliding in
+          const settledId = window.setTimeout(() => {
+            setFlip((prev) => (prev ? { ...prev, phase: 'settled' } : null));
+          }, 820);
+
+          // 4. Clean up flip state after all staggered entrances finish
+          const clearId = window.setTimeout(() => {
+            setFlip(null);
+          }, 1480);
+
+          flipTimersRef.current.push(choreographId, landedId, settledId, clearId);
         });
       });
     },
@@ -193,7 +207,7 @@ export function App() {
   );
 
   useEffect(() => {
-    if (!flip) return;
+    if (!flip || flip.phase === 'settled') return;
     const onScrollAttempt = () => {
       clearFlipTimers();
       setFlip(null);
@@ -275,8 +289,17 @@ export function App() {
       }
     : undefined;
 
-  // Hide newly mounted ProjectDetail until the expanding tile reaches its destination
-  const isFlipHidingDest = flip && flip.phase !== 'revealing';
+  const showFlipOutgoing =
+    flip && (flip.phase === 'init' || flip.phase === 'expanding');
+  const showFlipGhost = flip && flip.phase !== 'settled';
+
+  const activeFlipClass = !flip
+    ? ''
+    : flip.phase === 'init' || flip.phase === 'expanding'
+      ? 'route-layer--flip-hidden'
+      : flip.phase === 'choreograph'
+        ? 'route-layer--flip-entering route-layer--flip-hide-hero'
+        : 'route-layer--flip-entering';
 
   return (
     <>
@@ -288,7 +311,7 @@ export function App() {
 
       <main className="route-viewport">
         {/* Keep outgoing page visible behind white veil during FLIP expansion */}
-        {flip && flip.phase !== 'revealing' && (
+        {showFlipOutgoing && (
           <div
             key={`flip-out-${routeKeyOf(flip.outgoing)}`}
             className="route-layer route-layer--flip-bg"
@@ -313,34 +336,38 @@ export function App() {
         {/* Active route layer (stable React key — never remounts on transition end) */}
         <div
           key={routeKeyOf(route)}
-          className={`route-layer ${isFlipHidingDest ? 'route-layer--flip-hidden' : ''} ${flip?.phase === 'revealing' ? 'route-layer--flip-reveal' : ''}`}
+          className={`route-layer ${activeFlipClass}`}
           style={incomingStyle}
         >
           {renderPage(route)}
         </div>
       </main>
 
-      {/* Smooth Gallery-White Veil + Expanding Shared-Element Image */}
-      {flip && (
-        <>
-          <div
-            className={`flip-veil ${flip.phase === 'expanding' ? 'is-opaque' : ''} ${flip.phase === 'revealing' ? 'is-gone' : ''}`}
-            aria-hidden="true"
+      {/* Smooth Gallery-White Veil + Pixel-Matched Expanding Shared-Element Image */}
+      {showFlipOutgoing && (
+        <div
+          className={`flip-veil ${flip.phase === 'expanding' ? 'is-opaque' : ''}`}
+          aria-hidden="true"
+        />
+      )}
+      {showFlipGhost && (
+        <div
+          className={`flip-ghost ${flip.phase !== 'init' ? 'is-expanded' : ''}`}
+          style={{
+            left: flip.left,
+            top: flip.top,
+            width: flip.width,
+            height: flip.height,
+            borderRadius: flip.borderRadius,
+          }}
+          aria-hidden="true"
+        >
+          <img
+            src={flip.src}
+            alt=""
+            style={{ objectPosition: flip.objectPosition }}
           />
-          <div
-            className={`flip-ghost ${flip.phase === 'revealing' ? 'is-fading' : ''}`}
-            style={{
-              left: flip.left,
-              top: flip.top,
-              width: flip.width,
-              height: flip.height,
-              borderRadius: flip.borderRadius,
-            }}
-            aria-hidden="true"
-          >
-            <img src={flip.src} alt="" />
-          </div>
-        </>
+        </div>
       )}
     </>
   );

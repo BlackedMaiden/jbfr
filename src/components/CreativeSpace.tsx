@@ -5,6 +5,7 @@ export interface TileFlipPayload {
   slug: string;
   imageSrc: string;
   rect: DOMRect;
+  objectPosition?: string;
 }
 
 interface CreativeSpaceProps {

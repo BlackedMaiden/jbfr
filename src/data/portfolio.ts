@@ -27,8 +27,7 @@ export interface Project {
   summary: string;
   credits: Array<{ name: string; role: string }>;
   cover: string;
-  coverFit?: 'cover' | 'contain';
-  coverBg?: string;
+  coverPosition?: string;
   images: ProjectImage[];
   sections?: ProjectSection[];
 }
@@ -270,19 +269,18 @@ export const PROJECTS: Project[] = [
       { name: 'CROSSCOURT Tanjay', role: 'Outdoor Recreational Services' },
       { name: 'Storefront · CMS · Cashier', role: 'Three-Portal Architecture' },
     ],
-    cover: '/projects/crosscourt/01-hero.webp',
-    coverFit: 'contain',
-    coverBg: '#f9f8f4',
+    cover: '/projects/crosscourt/02-booking.webp',
+    coverPosition: '2% top',
     images: [
-      {
-        src: '/projects/crosscourt/01-hero.webp',
-        alt: 'CROSSCOURT — Outdoor Pickleball Hero',
-        caption: 'Landing Hero — Tanjay City Outdoor Courts',
-      },
       {
         src: '/projects/crosscourt/02-booking.webp',
         alt: 'CROSSCOURT — Interactive Court Schedule & Reservation Summary',
         caption: 'Interactive Court Ledger & Multi-Hour Booking',
+      },
+      {
+        src: '/projects/crosscourt/01-hero.webp',
+        alt: 'CROSSCOURT — Outdoor Pickleball Hero',
+        caption: 'Landing Hero — Tanjay City Outdoor Courts',
       },
       {
         src: '/projects/crosscourt/03-rates.webp',
@@ -361,12 +359,13 @@ export const PROJECTS: Project[] = [
       { name: 'Electron, Capacitor, SQLite', role: 'Windows & Android' },
       { name: 'React, TypeScript, Supabase', role: 'Full-Stack Architecture' },
     ],
-    cover: '/projects/hoot-pos/01-pos-register.webp',
+    cover: '/projects/hoot-pos/16-rep-overview.webp',
+    coverPosition: '28% top',
     images: [
       {
-        src: '/projects/hoot-pos/01-pos-register.webp',
-        alt: 'Hoot POS — Main Point of Sale Register',
-        caption: 'Point of Sale Register — Hybrid Checkout Workspace',
+        src: '/projects/hoot-pos/16-rep-overview.webp',
+        alt: 'Hoot POS — Sales Statistics & Financial Health Dashboard',
+        caption: 'Financial Health & Executive ERP Overview',
       },
     ],
     sections: [
