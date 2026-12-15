@@ -251,8 +251,13 @@ export function CreativeSpace({
 
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const radius = Math.min(vw * 0.31, vh * 0.34, 280);
-      const tileSize = Math.max(66, Math.min(92, radius * 0.34));
+      const isCompact = vw < 640;
+      const radius = isCompact
+        ? Math.min(vw * 0.39, vh * 0.3, 220)
+        : Math.min(vw * 0.31, vh * 0.34, 280);
+      const tileSize = isCompact
+        ? Math.max(44, Math.min(58, radius * 0.34))
+        : Math.max(66, Math.min(90, radius * 0.33));
       const fov = 1100;
       const m = st.rotMat;
 
@@ -273,9 +278,11 @@ export function CreativeSpace({
 
         const gather =
           st.bootProgress > 0.78 && !st.settled
-            ? Math.sin(((st.bootProgress - 0.78) / 0.22) * Math.PI * 0.5) * 0.12
+            ? Math.sin(((st.bootProgress - 0.78) / 0.22) * Math.PI * 0.5) * 0.1
             : 0;
-        const ringR = radius * (0.28 + enterEase * 0.48 - gather);
+        const ringR = isCompact
+          ? radius * (0.44 + enterEase * 0.56 - gather)
+          : radius * (0.34 + enterEase * 0.52 - gather);
         const rAng = n.ringAngle + st.ringPhase;
         const ringX = Math.cos(rAng) * ringR;
         const ringY = Math.sin(rAng) * ringR;
@@ -285,7 +292,7 @@ export function CreativeSpace({
           ? Math.max(0, Math.min(1, (bloomElapsed - bloomDelay) / 0.95))
           : 0;
         const s = easeOutQuint(bloomRaw);
-        const radialBreath = 1 + Math.sin(bloomRaw * Math.PI) * 0.1;
+        const radialBreath = 1 + Math.sin(bloomRaw * Math.PI) * 0.08;
 
         const rx = n.ux * radius * radialBreath;
         const ry = n.uy * radius * radialBreath;
@@ -304,25 +311,27 @@ export function CreativeSpace({
         const screenY = y * persp;
 
         const depthNorm = (z / Math.max(1, radius) + 1) * 0.5;
-        const sphereScale = (0.64 + depthNorm * 0.46) * persp;
-        const ringScale = 0.45 + enterEase * 0.38;
+        const sphereScale = (0.62 + depthNorm * 0.46) * persp;
+        const ringScale = isCompact
+          ? 0.44 + enterEase * 0.34
+          : 0.48 + enterEase * 0.38;
         const scale = ringScale + (sphereScale - ringScale) * s;
 
         const sphereOpacity =
-          0.16 + Math.pow(Math.max(0, Math.min(1, depthNorm)), 1.35) * 0.84;
-        const ringOpacity = enterEase * 0.92;
+          0.16 + Math.pow(Math.max(0, Math.min(1, depthNorm)), 1.4) * 0.84;
+        const ringOpacity = enterEase * 0.94;
         const opacity = ringOpacity + (sphereOpacity - ringOpacity) * s;
 
         const isFront = depthNorm > 0.38;
-        const tiltY = (x / Math.max(1, radius)) * 28 * s;
-        const tiltX = -(y / Math.max(1, radius)) * 28 * s;
+        const tiltY = (x / Math.max(1, radius)) * 22 * s;
+        const tiltX = -(y / Math.max(1, radius)) * 22 * s;
 
         el.style.width = `${tileSize}px`;
         el.style.height = `${tileSize}px`;
-        el.style.zIndex = String(Math.round(depthNorm * 100));
+        el.style.zIndex = String(1000 + Math.round(z * 10));
         el.style.opacity = String(opacity);
         el.style.pointerEvents = isFront && st.settled && bloomRaw > 0.7 ? 'auto' : 'none';
-        el.style.transform = `translate3d(calc(-50% + ${screenX.toFixed(1)}px), calc(-50% + ${screenY.toFixed(1)}px), 0) rotateY(${tiltY.toFixed(1)}deg) rotateX(${tiltX.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+        el.style.transform = `translate3d(calc(-50% + ${screenX.toFixed(1)}px), calc(-50% + ${screenY.toFixed(1)}px), 0) perspective(900px) rotateY(${tiltY.toFixed(1)}deg) rotateX(${tiltX.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
       }
     };
 
@@ -345,7 +354,7 @@ export function CreativeSpace({
   };
 
   return (
-    <section ref={rootRef} className="space-root" aria-label="Creative Space Globe">
+    <section ref={rootRef} className="space-root" aria-label="Favicons Globe">
       <div className={`space-side-caption space-side-caption--left ${settled ? 'is-settled' : ''}`}>
         {SITE_CONFIG.fullName}
       </div>

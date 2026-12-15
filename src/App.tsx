@@ -46,6 +46,7 @@ interface FlipExpansionState {
   height: number;
   borderRadius: number;
   objectPosition: string;
+  crossfadeOnLand: boolean;
   phase: 'init' | 'expanding' | 'choreograph' | 'landed' | 'settled';
 }
 
@@ -137,6 +138,10 @@ export function App() {
       clearSlideTimer();
       setSlide(null);
 
+      const targetProject = PROJECTS.find((p) => p.slug === payload.slug);
+      const crossfadeOnLand =
+        Boolean(targetProject) && targetProject!.images[0].src !== payload.imageSrc;
+
       setFlip({
         src: payload.imageSrc,
         outgoing,
@@ -146,6 +151,7 @@ export function App() {
         height: payload.rect.height,
         borderRadius: outgoing.type === 'home' ? 10 : 0,
         objectPosition: payload.objectPosition ?? 'center top',
+        crossfadeOnLand,
         phase: 'init',
       });
 
@@ -189,10 +195,13 @@ export function App() {
             setFlip((prev) => (prev ? { ...prev, phase: 'landed' } : null));
           }, 760);
 
-          // 3. Remove ghost invisibly over identical opaque hero while text/buttons finish gliding in
-          const settledId = window.setTimeout(() => {
-            setFlip((prev) => (prev ? { ...prev, phase: 'settled' } : null));
-          }, 820);
+          // 3. Remove ghost invisibly over identical opaque hero (or after smooth crossfade if cover !== hero)
+          const settledId = window.setTimeout(
+            () => {
+              setFlip((prev) => (prev ? { ...prev, phase: 'settled' } : null));
+            },
+            crossfadeOnLand ? 1060 : 820,
+          );
 
           // 4. Clean up flip state after all staggered entrances finish
           const clearId = window.setTimeout(() => {
@@ -352,7 +361,9 @@ export function App() {
       )}
       {showFlipGhost && (
         <div
-          className={`flip-ghost ${flip.phase !== 'init' ? 'is-expanded' : ''}`}
+          className={`flip-ghost ${flip.phase !== 'init' ? 'is-expanded' : ''} ${
+            flip.phase === 'landed' && flip.crossfadeOnLand ? 'is-crossfading' : ''
+          }`}
           style={{
             left: flip.left,
             top: flip.top,

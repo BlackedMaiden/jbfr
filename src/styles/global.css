@@ -333,8 +333,7 @@ button {
   position: absolute;
   inset: 0;
   z-index: 10;
-  perspective: 1100px;
-  transform-style: preserve-3d;
+  transform-style: flat;
 }
 
 .space-card {
@@ -347,6 +346,8 @@ button {
   border: 1px solid rgba(0, 0, 0, 0.07);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.09);
   cursor: pointer;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   will-change: transform, opacity;
   transition: box-shadow 0.3s var(--ease-expo), border-color 0.3s ease;
 }
@@ -405,15 +406,14 @@ button {
   pointer-events: none;
 }
 
-/* Top & bottom viewport optical glass light-bending refraction + progressive blur */
+/* Top & bottom 8% viewport optical glass lens (NO opacity < 1 so backdrop-filter never isolates on desktop!) */
 .edge-blur {
   position: absolute;
   left: 0;
   right: 0;
-  height: calc(86px + var(--blur-boost, 0) * 38px);
+  height: clamp(64px, 8.5dvh, 92px);
   pointer-events: none;
   z-index: 600;
-  opacity: calc(0.92 + var(--blur-boost, 0) * 0.08);
 }
 
 .edge-blur--top {
@@ -431,77 +431,101 @@ button {
   pointer-events: none;
 }
 
-/* Optical light-bending layer runs underneath softer progressive blur so refracted lines remain crisp & glassy */
+/* Cylindrical sag(t) light-bending lens (Chromium GPU) + 7-step universal progressive blur (Chrome/Safari/Firefox/Mobile) */
 .edge-blur__refract--top {
-  mask-image: linear-gradient(to bottom, #000 0%, #000 54%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 54%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
 }
 
 .edge-blur--top .edge-blur__layer--0 {
   backdrop-filter: blur(0.8px) saturate(1.04);
   -webkit-backdrop-filter: blur(0.8px) saturate(1.04);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 98%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 98%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
 }
 .edge-blur--top .edge-blur__layer--1 {
-  backdrop-filter: blur(1.8px) saturate(1.05);
-  -webkit-backdrop-filter: blur(1.8px) saturate(1.05);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 44%, transparent 78%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 44%, transparent 78%);
+  backdrop-filter: blur(1.6px) saturate(1.05);
+  -webkit-backdrop-filter: blur(1.6px) saturate(1.05);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 86%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 86%);
 }
 .edge-blur--top .edge-blur__layer--2 {
-  backdrop-filter: blur(3.5px) saturate(1.06);
-  -webkit-backdrop-filter: blur(3.5px) saturate(1.06);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 28%, transparent 56%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 28%, transparent 56%);
+  backdrop-filter: blur(3px) saturate(1.06);
+  -webkit-backdrop-filter: blur(3px) saturate(1.06);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 44%, transparent 70%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 44%, transparent 70%);
 }
 .edge-blur--top .edge-blur__layer--3 {
-  backdrop-filter: blur(6px) saturate(1.08);
-  -webkit-backdrop-filter: blur(6px) saturate(1.08);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 14%, transparent 38%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 14%, transparent 38%);
+  backdrop-filter: blur(5.2px) saturate(1.08);
+  -webkit-backdrop-filter: blur(5.2px) saturate(1.08);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 54%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 54%);
 }
 .edge-blur--top .edge-blur__layer--4 {
-  backdrop-filter: blur(9.5px) saturate(1.1);
-  -webkit-backdrop-filter: blur(9.5px) saturate(1.1);
-  mask-image: linear-gradient(to bottom, #000 0%, transparent 22%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 22%);
+  backdrop-filter: blur(8.5px) saturate(1.1);
+  -webkit-backdrop-filter: blur(8.5px) saturate(1.1);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 18%, transparent 38%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 18%, transparent 38%);
+}
+.edge-blur--top .edge-blur__layer--5 {
+  backdrop-filter: blur(13px) saturate(1.12);
+  -webkit-backdrop-filter: blur(13px) saturate(1.12);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 8%, transparent 24%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 8%, transparent 24%);
+}
+.edge-blur--top .edge-blur__layer--6 {
+  backdrop-filter: blur(18px) saturate(1.14);
+  -webkit-backdrop-filter: blur(18px) saturate(1.14);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 14%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 14%);
 }
 
 .edge-blur__refract--bottom {
-  mask-image: linear-gradient(to top, #000 0%, #000 54%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 54%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 100%);
 }
 
 .edge-blur--bottom .edge-blur__layer--0 {
   backdrop-filter: blur(0.8px) saturate(1.04);
   -webkit-backdrop-filter: blur(0.8px) saturate(1.04);
-  mask-image: linear-gradient(to top, #000 0%, #000 62%, transparent 98%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 62%, transparent 98%);
+  mask-image: linear-gradient(to top, #000 0%, #000 72%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 72%, transparent 100%);
 }
 .edge-blur--bottom .edge-blur__layer--1 {
-  backdrop-filter: blur(1.8px) saturate(1.05);
-  -webkit-backdrop-filter: blur(1.8px) saturate(1.05);
-  mask-image: linear-gradient(to top, #000 0%, #000 44%, transparent 78%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 44%, transparent 78%);
+  backdrop-filter: blur(1.6px) saturate(1.05);
+  -webkit-backdrop-filter: blur(1.6px) saturate(1.05);
+  mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 86%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 86%);
 }
 .edge-blur--bottom .edge-blur__layer--2 {
-  backdrop-filter: blur(3.5px) saturate(1.06);
-  -webkit-backdrop-filter: blur(3.5px) saturate(1.06);
-  mask-image: linear-gradient(to top, #000 0%, #000 28%, transparent 56%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 28%, transparent 56%);
+  backdrop-filter: blur(3px) saturate(1.06);
+  -webkit-backdrop-filter: blur(3px) saturate(1.06);
+  mask-image: linear-gradient(to top, #000 0%, #000 44%, transparent 70%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 44%, transparent 70%);
 }
 .edge-blur--bottom .edge-blur__layer--3 {
-  backdrop-filter: blur(6px) saturate(1.08);
-  -webkit-backdrop-filter: blur(6px) saturate(1.08);
-  mask-image: linear-gradient(to top, #000 0%, #000 14%, transparent 38%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 14%, transparent 38%);
+  backdrop-filter: blur(5.2px) saturate(1.08);
+  -webkit-backdrop-filter: blur(5.2px) saturate(1.08);
+  mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 54%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 54%);
 }
 .edge-blur--bottom .edge-blur__layer--4 {
-  backdrop-filter: blur(9.5px) saturate(1.1);
-  -webkit-backdrop-filter: blur(9.5px) saturate(1.1);
-  mask-image: linear-gradient(to top, #000 0%, transparent 22%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 22%);
+  backdrop-filter: blur(8.5px) saturate(1.1);
+  -webkit-backdrop-filter: blur(8.5px) saturate(1.1);
+  mask-image: linear-gradient(to top, #000 0%, #000 18%, transparent 38%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 18%, transparent 38%);
+}
+.edge-blur--bottom .edge-blur__layer--5 {
+  backdrop-filter: blur(13px) saturate(1.12);
+  -webkit-backdrop-filter: blur(13px) saturate(1.12);
+  mask-image: linear-gradient(to top, #000 0%, #000 8%, transparent 24%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 8%, transparent 24%);
+}
+.edge-blur--bottom .edge-blur__layer--6 {
+  backdrop-filter: blur(18px) saturate(1.14);
+  -webkit-backdrop-filter: blur(18px) saturate(1.14);
+  mask-image: linear-gradient(to top, #000 0%, transparent 14%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 14%);
 }
 
 /* ======================================================
@@ -552,6 +576,7 @@ button {
   aspect-ratio: 4 / 5;
   overflow: hidden;
   background: var(--mat-default);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.055);
 }
 
 .project-card__img {
@@ -654,18 +679,23 @@ button {
   overflow: hidden;
   pointer-events: none;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
-  will-change: left, top, width, height, border-radius;
+  will-change: left, top, width, height, border-radius, opacity;
   transition:
     left 0.72s cubic-bezier(0.22, 1, 0.36, 1),
     top 0.72s cubic-bezier(0.22, 1, 0.36, 1),
     width 0.72s cubic-bezier(0.22, 1, 0.36, 1),
     height 0.72s cubic-bezier(0.22, 1, 0.36, 1),
     border-radius 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
 }
 
 .flip-ghost.is-expanded {
   box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+.flip-ghost.is-crossfading {
+  opacity: 0;
 }
 
 .flip-ghost img {
@@ -851,8 +881,14 @@ button {
 
 .detail-hero__link {
   padding: 0 12px;
+  gap: 5px;
   font-family: var(--font-serif);
   font-size: 14px;
+}
+
+.ext-icon {
+  display: inline-block;
+  flex-shrink: 0;
 }
 
 .detail-hero__note {
@@ -1453,6 +1489,9 @@ button {
 }
 
 .ed-contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-family: var(--font-serif);
   font-size: clamp(20px, 2vw, 24px);
   font-weight: 300;

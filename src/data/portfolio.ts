@@ -43,7 +43,7 @@ export interface Project {
 
 export const SITE_CONFIG = {
   brandMark: 'jbfr',
-  fullName: 'John Bryan F. Racoma',
+  fullName: 'John Bryan F. Racoma, NCB',
   location: 'Naga City, Cebu',
   tagline: 'sacré bleu',
   roleLabel: 'BS Accountancy · Automation & Systems',
@@ -147,7 +147,7 @@ export const PROJECTS: Project[] = [
     summary:
       'Designed as an editorial digital flagship and operations suite for the University of San Carlos — School of Business & Economics. Pairs an interactive 3D collection carousel, multi-angle garment customization, and 4-step campus pickup flow with a dedicated Admin Portal for live inventory control, order fulfillment, and sales & profit analytics.',
     credits: [
-      { name: 'John Bryan F. Racoma', role: 'Design & Full-Stack Development' },
+      { name: 'John Bryan F. Racoma, NCB', role: 'Design & Full-Stack Development' },
       { name: 'USC SBE Student Council', role: 'Client & Merchandising' },
       { name: 'Storefront + Admin Portal', role: 'Architecture' },
     ],
@@ -274,22 +274,22 @@ export const PROJECTS: Project[] = [
     summary:
       'A three-portal outdoor pickleball facility platform built for CROSSCOURT in Tanjay City. Combines a refined customer booking storefront (morning, afternoon, and night tier pricing across three courts plus private event inquiries) with a manager CMS for reservations, court locks, and dynamic rates, and a live front-desk Cashier portal for check-ins, walk-ins, GCash proof verification, and paddle rental POS.',
     credits: [
-      { name: 'John Bryan F. Racoma', role: 'Design & Full-Stack Engineering' },
+      { name: 'John Bryan F. Racoma, NCB', role: 'Design & Full-Stack Engineering' },
       { name: 'CROSSCOURT Tanjay', role: 'Outdoor Recreational Services' },
       { name: 'Storefront · CMS · Cashier', role: 'Three-Portal Architecture' },
     ],
-    cover: '/projects/crosscourt/02-booking.webp',
-    coverPosition: '2% top',
+    cover: '/projects/crosscourt/cover.webp',
+    coverPosition: 'center center',
     images: [
-      {
-        src: '/projects/crosscourt/02-booking.webp',
-        alt: 'CROSSCOURT — Interactive Court Schedule & Reservation Summary',
-        caption: 'Interactive Court Ledger & Multi-Hour Booking',
-      },
       {
         src: '/projects/crosscourt/01-hero.webp',
         alt: 'CROSSCOURT — Outdoor Pickleball Hero',
         caption: 'Landing Hero — Tanjay City Outdoor Courts',
+      },
+      {
+        src: '/projects/crosscourt/02-booking.webp',
+        alt: 'CROSSCOURT — Interactive Court Schedule & Reservation Summary',
+        caption: 'Interactive Court Ledger & Multi-Hour Booking',
       },
       {
         src: '/projects/crosscourt/03-rates.webp',
@@ -356,7 +356,7 @@ export const PROJECTS: Project[] = [
     year: '2026',
     liveUrl:
       'https://drive.google.com/drive/folders/1Ypx6de7m7t0sM-QXkCA4959A5f2aS45c',
-    liveLabel: 'Try 30-Day Free Trial ↗',
+    liveLabel: 'Try 30-Day Free Trial',
     availabilityNote: 'Windows (.exe) & Android (.apk) · 30-Day Free Trial · Offline-First',
     matColor: '#eff2f9',
     logo: '/logos/hoot-pos.webp',
@@ -364,7 +364,7 @@ export const PROJECTS: Project[] = [
     summary:
       'An offline-first point-of-sale register and full double-entry retail ERP engineered for Philippine businesses. Unifies retail, F&B, rentals, e-load, multi-unit inventory, BIR tax readiness, financial statements, and complete bookkeeping across Windows and Android—available with a 30-day free trial.',
     credits: [
-      { name: 'John Bryan F. Racoma', role: 'Product Design & Engineering' },
+      { name: 'John Bryan F. Racoma, NCB', role: 'Product Design & Engineering' },
       { name: 'Electron, Capacitor, SQLite', role: 'Windows & Android' },
       { name: 'React, TypeScript, Supabase', role: 'Full-Stack Architecture' },
     ],
@@ -375,8 +375,8 @@ export const PROJECTS: Project[] = [
       { value: 'Offline-First', label: 'Windows .exe & Android .apk' },
     ],
     sectionTabs: true,
-    cover: '/projects/hoot-pos/16-rep-overview.webp',
-    coverPosition: '28% top',
+    cover: '/projects/hoot-pos/cover.webp',
+    coverPosition: 'center center',
     images: [
       {
         src: '/projects/hoot-pos/16-rep-overview.webp',

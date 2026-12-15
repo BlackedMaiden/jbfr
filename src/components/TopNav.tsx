@@ -86,7 +86,7 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
           aria-current={isHome ? 'page' : undefined}
         >
           <span className="nav-pill__label-wrap">
-            <span className="nav-pill__label">Creative Space</span>
+            <span className="nav-pill__label">Favicons</span>
           </span>
           <span className="nav-pill__num">1</span>
         </button>

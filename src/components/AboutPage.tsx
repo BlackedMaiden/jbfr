@@ -123,7 +123,23 @@ export function AboutPage() {
                   rel="noreferrer"
                   className="ed-contact-link"
                 >
-                  Facebook ↗
+                  <span>Facebook</span>
+                  <svg
+                    className="ext-icon"
+                    width="15"
+                    height="15"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
+                      stroke="currentColor"
+                      strokeWidth="1.25"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                 </a>
               </nav>
             </div>

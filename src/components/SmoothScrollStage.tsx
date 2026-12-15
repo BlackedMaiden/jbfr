@@ -10,7 +10,30 @@ interface SmoothScrollStageProps {
 // Persistent per-view scroll memory so Back restores the exact previous scroll offset
 const scrollMemory = new Map<string, number>();
 
-const BLUR_LAYERS = [0, 1, 2, 3, 4];
+const BLUR_LAYERS = [0, 1, 2, 3, 4, 5, 6];
+
+// Generate an exact Gionatan Nese circular cylindrical lens displacement map:
+// sag(t) = 1 - sqrt(1 - t^2), smooth dsag/dt = 0 at the inner 8% seam, steepest at the screen edge.
+function buildCylindricalSagSvgUri(isTop: boolean): string {
+  const stops: string[] = [];
+  const steps = 16;
+  for (let i = 0; i <= steps; i++) {
+    const pct = (i / steps) * 100;
+    // t = 1 at outer viewport border, 0 at inner 8% boundary
+    const t = isTop ? 1 - i / steps : i / steps;
+    const sag = 1 - Math.sqrt(Math.max(0, 1 - t * t));
+    // Encode vertical displacement in Green channel (128 = neutral, pull inward toward viewport center)
+    const g = isTop
+      ? Math.min(255, Math.round(128 + sag * 127))
+      : Math.max(0, Math.round(128 - sag * 127));
+    stops.push(`<stop offset="${pct.toFixed(1)}%" stop-color="rgb(128,${g},128)"/>`);
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="128" viewBox="0 0 4 128"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">${stops.join('')}</linearGradient></defs><rect width="4" height="128" fill="url(#g)"/></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+const TOP_LENS_URI = buildCylindricalSagSvgUri(true);
+const BOTTOM_LENS_URI = buildCylindricalSagSvgUri(false);
 
 export function SmoothScrollStage({
   children,
@@ -235,40 +258,42 @@ export function SmoothScrollStage({
 
   return (
     <div ref={viewportRef} className="smooth-viewport">
-      {/* GPU-Native SVG Optical Light-Bending Glass Filters (Cylindrical Refraction + Prism Dispersion) */}
+      {/* Gionatan Nese Optical Cylindrical Glass Lens (sag(t) = 1 - sqrt(1 - t^2)) + Vertical Spectral Dispersion */}
       <svg className="refract-svg-defs" aria-hidden="true">
         <defs>
           <filter
             id={topFilterId}
-            x="-8%"
-            y="-18%"
-            width="116%"
-            height="136%"
+            x="0%"
+            y="-25%"
+            width="100%"
+            height="150%"
             colorInterpolationFilters="sRGB"
           >
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.0045 0.032"
-              numOctaves="2"
-              seed="7"
-              result="glassWave"
+            <feImage
+              href={TOP_LENS_URI}
+              result="sagMap"
+              preserveAspectRatio="none"
+              x="0"
+              y="0"
+              width="100%"
+              height="100%"
             />
             <feDisplacementMap
               in="SourceGraphic"
-              in2="glassWave"
-              scale="28"
+              in2="sagMap"
+              scale="64"
               xChannelSelector="R"
               yChannelSelector="G"
               result="bent"
             />
-            {/* Subtle optical glass chromatic dispersion along top lens rim */}
+            {/* Vertical spectral dispersion (prism chromatic separation along cylindrical lens axis) */}
             <feColorMatrix
               in="bent"
               type="matrix"
               values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
               result="rChan"
             />
-            <feOffset in="rChan" dx="-1.2" dy="-2.2" result="rShift" />
+            <feOffset in="rChan" dx="0" dy="-3.2" result="rShift" />
             <feColorMatrix
               in="bent"
               type="matrix"
@@ -281,7 +306,7 @@ export function SmoothScrollStage({
               values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
               result="bChan"
             />
-            <feOffset in="bChan" dx="1.2" dy="1.8" result="bShift" />
+            <feOffset in="bChan" dx="0" dy="3.2" result="bShift" />
             <feComposite
               in="rShift"
               in2="gChan"
@@ -302,41 +327,42 @@ export function SmoothScrollStage({
               k4="0"
               result="prism"
             />
-            <feGaussianBlur in="prism" stdDeviation="0.9" result="glassSoft" />
-            <feColorMatrix in="glassSoft" type="saturate" values="1.15" />
+            <feGaussianBlur in="prism" stdDeviation="0 2.4" />
           </filter>
 
           <filter
             id={bottomFilterId}
-            x="-8%"
-            y="-18%"
-            width="116%"
-            height="136%"
+            x="0%"
+            y="-25%"
+            width="100%"
+            height="150%"
             colorInterpolationFilters="sRGB"
           >
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.0045 0.032"
-              numOctaves="2"
-              seed="13"
-              result="glassWave"
+            <feImage
+              href={BOTTOM_LENS_URI}
+              result="sagMap"
+              preserveAspectRatio="none"
+              x="0"
+              y="0"
+              width="100%"
+              height="100%"
             />
             <feDisplacementMap
               in="SourceGraphic"
-              in2="glassWave"
-              scale="28"
+              in2="sagMap"
+              scale="64"
               xChannelSelector="R"
               yChannelSelector="G"
               result="bent"
             />
-            {/* Subtle optical glass chromatic dispersion along bottom lens rim */}
+            {/* Vertical spectral dispersion (prism chromatic separation along cylindrical lens axis) */}
             <feColorMatrix
               in="bent"
               type="matrix"
               values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
               result="rChan"
             />
-            <feOffset in="rChan" dx="1.2" dy="2.2" result="rShift" />
+            <feOffset in="rChan" dx="0" dy="3.2" result="rShift" />
             <feColorMatrix
               in="bent"
               type="matrix"
@@ -349,7 +375,7 @@ export function SmoothScrollStage({
               values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
               result="bChan"
             />
-            <feOffset in="bChan" dx="-1.2" dy="-1.8" result="bShift" />
+            <feOffset in="bChan" dx="0" dy="-3.2" result="bShift" />
             <feComposite
               in="rShift"
               in2="gChan"
@@ -370,8 +396,7 @@ export function SmoothScrollStage({
               k4="0"
               result="prism"
             />
-            <feGaussianBlur in="prism" stdDeviation="0.9" result="glassSoft" />
-            <feColorMatrix in="glassSoft" type="saturate" values="1.15" />
+            <feGaussianBlur in="prism" stdDeviation="0 2.4" />
           </filter>
         </defs>
       </svg>
@@ -380,7 +405,7 @@ export function SmoothScrollStage({
         {children}
       </div>
 
-      {/* Viewport-Level Top & Bottom Optical Glass Refraction (First) + Progressive Blur */}
+      {/* Viewport-Level Top & Bottom 8% Optical Glass Refraction + Universal Progressive Blur */}
       {!disabled && (
         <>
           <div className="edge-blur edge-blur--top" aria-hidden="true">

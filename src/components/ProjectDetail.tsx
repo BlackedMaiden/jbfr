@@ -92,7 +92,7 @@ export function ProjectDetail({
 
   const leadImage = project.images[0];
   const restImages = project.images.slice(1);
-  const ctaLabel = project.liveLabel ?? 'Visit Live Site ↗';
+  const ctaLabel = project.liveLabel ?? 'Visit Live Site';
   const totalSectionItems = sections.reduce((sum, s) => sum + s.items.length, 0);
 
   const visibleSections = hasTabs
@@ -185,7 +185,23 @@ export function ProjectDetail({
                 rel="noreferrer"
                 className="project-info__live"
               >
-                {ctaLabel}
+                <span>{ctaLabel}</span>
+                <svg
+                  className="ext-icon"
+                  width="12"
+                  height="12"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </a>
               {project.availabilityNote && (
                 <span className="project-info__note">
@@ -213,7 +229,23 @@ export function ProjectDetail({
                 rel="noreferrer"
                 className="ui-pill detail-hero__link"
               >
-                {ctaLabel}
+                <span>{ctaLabel}</span>
+                <svg
+                  className="ext-icon"
+                  width="12"
+                  height="12"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
+                    stroke="currentColor"
+                    strokeWidth="1.35"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </a>
               {project.availabilityNote && (
                 <span className="detail-hero__note">
