@@ -99,11 +99,11 @@ export function ProjectsIndex({
                 )}
                 <picture>
                   <source
-                    srcSet={project.cover.replace(/\.webp$/, '.avif')}
+                    srcSet={`${project.cover.replace(/\.webp$/, '.avif')}?v=2`}
                     type="image/avif"
                   />
                   <img
-                    src={project.cover}
+                    src={`${project.cover}?v=2`}
                     alt={project.images[0].alt}
                     className="project-card__img"
                     style={

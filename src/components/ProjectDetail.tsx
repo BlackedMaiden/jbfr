@@ -322,11 +322,11 @@ export function ProjectDetail({
         >
           <picture>
             <source
-              srcSet={leadImage.src.replace(/\.webp$/, '.avif')}
+              srcSet={`${leadImage.src.replace(/\.webp$/, '.avif')}?v=2`}
               type="image/avif"
             />
             <img
-              src={leadImage.src}
+              src={`${leadImage.src}?v=2`}
               alt={leadImage.alt}
               style={
                 project.coverPosition && leadImage.src === project.cover
@@ -355,10 +355,10 @@ export function ProjectDetail({
                   <div className="detail-mat-frame">
                     <picture>
                       <source
-                        srcSet={img.src.replace(/\.webp$/, '.avif')}
+                        srcSet={`${img.src.replace(/\.webp$/, '.avif')}?v=2`}
                         type="image/avif"
                       />
-                      <img src={img.src} alt={img.alt} loading="lazy" />
+                      <img src={`${img.src}?v=2`} alt={img.alt} loading="lazy" />
                     </picture>
                   </div>
                 </div>
@@ -377,11 +377,11 @@ export function ProjectDetail({
             >
               <picture>
                 <source
-                  srcSet={block.items[0].src.replace(/\.webp$/, '.avif')}
+                  srcSet={`${block.items[0].src.replace(/\.webp$/, '.avif')}?v=2`}
                   type="image/avif"
                 />
                 <img
-                  src={block.items[0].src}
+                  src={`${block.items[0].src}?v=2`}
                   alt={block.items[0].alt}
                   loading="lazy"
                 />
@@ -427,10 +427,10 @@ export function ProjectDetail({
                         <div className="detail-mat-frame detail-mat-frame--clickable">
                           <picture>
                             <source
-                              srcSet={img.src.replace(/\.webp$/, '.avif')}
+                              srcSet={`${img.src.replace(/\.webp$/, '.avif')}?v=2`}
                               type="image/avif"
                             />
-                            <img src={img.src} alt={img.alt} loading="lazy" />
+                            <img src={`${img.src}?v=2`} alt={img.alt} loading="lazy" />
                           </picture>
                         </div>
                       </div>
@@ -451,11 +451,11 @@ export function ProjectDetail({
                   >
                     <picture>
                       <source
-                        srcSet={block.items[0].src.replace(/\.webp$/, '.avif')}
+                        srcSet={`${block.items[0].src.replace(/\.webp$/, '.avif')}?v=2`}
                         type="image/avif"
                       />
                       <img
-                        src={block.items[0].src}
+                        src={`${block.items[0].src}?v=2`}
                         alt={block.items[0].alt}
                         loading="lazy"
                       />
@@ -519,10 +519,10 @@ export function ProjectDetail({
               >
                 <picture>
                   <source
-                    srcSet={lightbox.src.replace(/\.webp$/, '.avif')}
+                    srcSet={`${lightbox.src.replace(/\.webp$/, '.avif')}?v=2`}
                     type="image/avif"
                   />
-                  <img src={lightbox.src} alt={lightbox.alt} />
+                  <img src={`${lightbox.src}?v=2`} alt={lightbox.alt} />
                 </picture>
                 <figcaption className="lightbox__text">
                   <span className="lightbox__title">{lightbox.caption}</span>

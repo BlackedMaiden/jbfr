@@ -439,11 +439,11 @@ export function App() {
         >
           <picture>
             <source
-              srcSet={flip.src.replace(/\.webp$/, '.avif')}
+              srcSet={`${flip.src.replace(/\.webp$/, '.avif')}?v=2`}
               type="image/avif"
             />
             <img
-              src={flip.src}
+              src={`${flip.src}?v=2`}
               alt=""
               style={{ objectPosition: flip.objectPosition }}
             />
