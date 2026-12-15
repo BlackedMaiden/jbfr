@@ -297,7 +297,11 @@ export function App() {
       );
     }
     if (r.type === 'about') {
-      return <AboutPage />;
+      return (
+        <AboutPage
+          onSelectProject={(slug) => navigate({ type: 'project', slug })}
+        />
+      );
     }
     const proj = PROJECTS.find((p) => p.slug === r.slug) ?? PROJECTS[0];
     return (

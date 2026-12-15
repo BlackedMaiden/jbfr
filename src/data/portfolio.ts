@@ -60,14 +60,32 @@ export const ABOUT_CV = {
   statementEnd: 'systems',
   summary:
     'BS Accountancy student at the University of San Carlos pairing analytical rigor and financial statement preparation with hands-on automation using Google Apps Script, AI tools, and custom web & retail software. Experienced in leading teams and preserving accuracy under high-volume processing demands.',
-  skills: [
-    'MS Excel',
-    'Financial Statement Preparation',
-    'Analytical Reasoning',
-    'AI Automation',
-    'Google Apps Script',
-    'React & TypeScript',
-    'E-Commerce & POS Systems',
+  highlights: [
+    { value: 'NCB', label: 'National Certified Bookkeeper' },
+    { value: '692 / wk', label: 'Automated STP document throughput' },
+    { value: '4 Systems', label: 'Shipped live web, commerce & ERP' },
+    { value: 'Dean’s List', label: 'Consistent · Batch 10 Naga Scholar' },
+  ],
+  pillars: [
+    {
+      title: 'Accountancy & Audit',
+      items: [
+        'Financial Statement Preparation',
+        'BIR Tax Schedules',
+        'On-Site Audit Fieldwork',
+        'Double-Entry Bookkeeping',
+        'MS Excel',
+      ],
+    },
+    {
+      title: 'Systems & Automation',
+      items: [
+        'React & TypeScript',
+        'Google Apps Script',
+        'AI Workflow Automation',
+        'E-Commerce & Retail ERP',
+      ],
+    },
   ],
   experience: [
     {
@@ -115,6 +133,11 @@ export const ABOUT_CV = {
   ],
   certifications: [
     {
+      title: 'National Certified Bookkeeper (NCB)',
+      issuer: 'Accounting Certification and Training Institute, Inc. (ACTI)',
+      date: 'Certified',
+    },
+    {
       title: 'SMART SHEETS: Excel in Business Workshop',
       issuer: 'USC School of Business and Economics',
       date: 'Jan 2026',
@@ -130,6 +153,8 @@ export const ABOUT_CV = {
       date: 'May 2025',
     },
   ],
+  availability:
+    'Open for freelance web systems, workflow automation & accounting projects',
 };
 
 export const PROJECTS: Project[] = [
