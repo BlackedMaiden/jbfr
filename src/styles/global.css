@@ -473,7 +473,6 @@ button,
   overflow: hidden;
   background: var(--bg);
   touch-action: none;
-  --blur-boost: 0;
 }
 
 .smooth-content {
@@ -481,21 +480,12 @@ button,
   will-change: transform;
 }
 
-/* Hidden SVG filter definitions for optical glass light bending */
-.refract-svg-defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-/* Top & bottom ~6.8% Erica Basile cylindrical glass lens (NO opacity < 1 so backdrop-filter never isolates) */
+/* Universal 7-step progressive top & bottom edge blur (identical across Zen, Chrome, Safari & Mobile) */
 .edge-blur {
   position: absolute;
   left: 0;
   right: 0;
-  height: clamp(52px, 6.8dvh, 68px);
+  height: clamp(64px, 8.5dvh, 92px);
   pointer-events: none;
   z-index: 600;
 }
@@ -508,111 +498,94 @@ button,
   bottom: 0;
 }
 
-.edge-blur__refract,
-.edge-blur__layer,
-.edge-blur__webgl {
+.edge-blur__layer {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
   pointer-events: none;
 }
 
-/* Gentle feather right at the inner 8% seam (C1 curve already hits 0px at seam) */
-.edge-blur__refract--top {
-  mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
-}
-
-.edge-blur__refract--bottom {
-  mask-image: linear-gradient(to top, #000 0%, #000 84%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 84%, transparent 100%);
-}
-
-/* Safari / Firefox / iOS subtle progressive blur for text & empty margins behind WebGL lens */
 .edge-blur--top .edge-blur__layer--0 {
-  backdrop-filter: blur(0.4px);
-  -webkit-backdrop-filter: blur(0.4px);
+  backdrop-filter: blur(0.8px) saturate(1.04);
+  -webkit-backdrop-filter: blur(0.8px) saturate(1.04);
   mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
 }
 .edge-blur--top .edge-blur__layer--1 {
-  backdrop-filter: blur(0.9px);
-  -webkit-backdrop-filter: blur(0.9px);
+  backdrop-filter: blur(1.6px) saturate(1.05);
+  -webkit-backdrop-filter: blur(1.6px) saturate(1.05);
   mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 86%);
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 86%);
 }
 .edge-blur--top .edge-blur__layer--2 {
-  backdrop-filter: blur(1.6px);
-  -webkit-backdrop-filter: blur(1.6px);
+  backdrop-filter: blur(3px) saturate(1.06);
+  -webkit-backdrop-filter: blur(3px) saturate(1.06);
   mask-image: linear-gradient(to bottom, #000 0%, #000 44%, transparent 70%);
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 44%, transparent 70%);
 }
 .edge-blur--top .edge-blur__layer--3 {
-  backdrop-filter: blur(2.6px);
-  -webkit-backdrop-filter: blur(2.6px);
+  backdrop-filter: blur(5.2px) saturate(1.08);
+  -webkit-backdrop-filter: blur(5.2px) saturate(1.08);
   mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 54%);
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 54%);
 }
 .edge-blur--top .edge-blur__layer--4 {
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(8.5px) saturate(1.1);
+  -webkit-backdrop-filter: blur(8.5px) saturate(1.1);
   mask-image: linear-gradient(to bottom, #000 0%, #000 18%, transparent 38%);
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 18%, transparent 38%);
 }
 .edge-blur--top .edge-blur__layer--5 {
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(13px) saturate(1.12);
+  -webkit-backdrop-filter: blur(13px) saturate(1.12);
   mask-image: linear-gradient(to bottom, #000 0%, #000 8%, transparent 24%);
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 8%, transparent 24%);
 }
 .edge-blur--top .edge-blur__layer--6 {
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(18px) saturate(1.14);
+  -webkit-backdrop-filter: blur(18px) saturate(1.14);
   mask-image: linear-gradient(to bottom, #000 0%, transparent 14%);
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 14%);
 }
 
 .edge-blur--bottom .edge-blur__layer--0 {
-  backdrop-filter: blur(0.4px);
-  -webkit-backdrop-filter: blur(0.4px);
+  backdrop-filter: blur(0.8px) saturate(1.04);
+  -webkit-backdrop-filter: blur(0.8px) saturate(1.04);
   mask-image: linear-gradient(to top, #000 0%, #000 72%, transparent 100%);
   -webkit-mask-image: linear-gradient(to top, #000 0%, #000 72%, transparent 100%);
 }
 .edge-blur--bottom .edge-blur__layer--1 {
-  backdrop-filter: blur(0.9px);
-  -webkit-backdrop-filter: blur(0.9px);
+  backdrop-filter: blur(1.6px) saturate(1.05);
+  -webkit-backdrop-filter: blur(1.6px) saturate(1.05);
   mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 86%);
   -webkit-mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 86%);
 }
 .edge-blur--bottom .edge-blur__layer--2 {
-  backdrop-filter: blur(1.6px);
-  -webkit-backdrop-filter: blur(1.6px);
+  backdrop-filter: blur(3px) saturate(1.06);
+  -webkit-backdrop-filter: blur(3px) saturate(1.06);
   mask-image: linear-gradient(to top, #000 0%, #000 44%, transparent 70%);
   -webkit-mask-image: linear-gradient(to top, #000 0%, #000 44%, transparent 70%);
 }
 .edge-blur--bottom .edge-blur__layer--3 {
-  backdrop-filter: blur(2.6px);
-  -webkit-backdrop-filter: blur(2.6px);
+  backdrop-filter: blur(5.2px) saturate(1.08);
+  -webkit-backdrop-filter: blur(5.2px) saturate(1.08);
   mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 54%);
   -webkit-mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 54%);
 }
 .edge-blur--bottom .edge-blur__layer--4 {
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(8.5px) saturate(1.1);
+  -webkit-backdrop-filter: blur(8.5px) saturate(1.1);
   mask-image: linear-gradient(to top, #000 0%, #000 18%, transparent 38%);
   -webkit-mask-image: linear-gradient(to top, #000 0%, #000 18%, transparent 38%);
 }
 .edge-blur--bottom .edge-blur__layer--5 {
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(13px) saturate(1.12);
+  -webkit-backdrop-filter: blur(13px) saturate(1.12);
   mask-image: linear-gradient(to top, #000 0%, #000 8%, transparent 24%);
   -webkit-mask-image: linear-gradient(to top, #000 0%, #000 8%, transparent 24%);
 }
 .edge-blur--bottom .edge-blur__layer--6 {
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(18px) saturate(1.14);
+  -webkit-backdrop-filter: blur(18px) saturate(1.14);
   mask-image: linear-gradient(to top, #000 0%, transparent 14%);
   -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 14%);
 }
@@ -1091,69 +1064,6 @@ button,
   object-fit: cover;
   object-position: center top;
   display: block;
-}
-
-/* Unified .ui-pill Module Segmented Tabs */
-.detail-tabs-wrap {
-  padding: 56px 20px 8px;
-  display: flex;
-  justify-content: center;
-}
-
-.detail-section-tabs,
-.detail-tab-next-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-}
-
-.detail-tab-next-bar {
-  padding: 40px 20px 8px;
-}
-
-.detail-tab-pill {
-  padding: 0 10px;
-  gap: 3px;
-  transition:
-    background 0.2s var(--ease-expo),
-    color 0.2s ease,
-    opacity 0.22s ease,
-    transform 0.14s cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-.detail-tab-pill__label {
-  font-family: var(--font-serif);
-  font-size: 15px;
-  font-weight: 400;
-  line-height: 1.1;
-}
-
-.detail-tab-pill__count {
-  font-family: var(--font-sans);
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 1;
-  transform: translateY(-2px);
-  opacity: 0.72;
-  font-variant-numeric: tabular-nums;
-}
-
-.detail-tab-pill.is-active {
-  background: var(--ink);
-  color: var(--bg);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .detail-tab-pill.is-active:hover {
-    background: var(--ink);
-    opacity: 0.9;
-  }
-}
-
-.detail-tab-pill.is-active .detail-tab-pill__count {
-  opacity: 0.8;
 }
 
 /* 2-Column Editorial Spreads (Erica Basile matted diptychs) */

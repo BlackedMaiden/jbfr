@@ -26,7 +26,6 @@ export interface Project {
   logoBg: string;
   summary: string;
   credits: Array<{ name: string; role: string }>;
-  sectionTabs?: boolean;
   cover: string;
   coverPosition?: string;
   images: ProjectImage[];
@@ -387,7 +386,6 @@ export const PROJECTS: Project[] = [
       { name: 'Electron, Capacitor, SQLite', role: 'Windows & Android' },
       { name: 'React, TypeScript, Supabase', role: 'Full-Stack Architecture' },
     ],
-    sectionTabs: true,
     cover: '/projects/hoot-pos/cover.webp',
     coverPosition: 'center center',
     images: [
@@ -398,245 +396,47 @@ export const PROJECTS: Project[] = [
         description:
           'Offline-first point-of-sale and 62-account double-entry ERP built for Philippine businesses on Windows and Android.',
       },
-    ],
-    sections: [
       {
-        title: 'Operations',
-        subtitle:
-          'Front-of-House Checkout, Shifts, Credit, E-Load, F&B & Rentals',
-        items: [
-          {
-            src: '/projects/hoot-pos/01-pos-register.webp',
-            alt: 'Hoot POS — Register',
-            caption: 'Register',
-            description:
-              'Fast checkout for retail items, F&B dishes, and services with pack and weight variants, barcode scanning, held tickets, promos, and split payments.',
-          },
-          {
-            src: '/projects/hoot-pos/02-cash-shift.webp',
-            alt: 'Hoot POS — Cash Shift',
-            caption: 'Cash Shift',
-            description:
-              'Opening and closing drawer counts by bill and coin denomination, cash-ins, safe drops, and mid-shift X-readings.',
-          },
-          {
-            src: '/projects/hoot-pos/03-customer-credit.webp',
-            alt: 'Hoot POS — Customer Credit (Utang)',
-            caption: 'Customer Credit (Utang)',
-            description:
-              'Tracks customer credit balances, credit limits, overdue day counts, partial payments, and full settlement history.',
-          },
-          {
-            src: '/projects/hoot-pos/04-eload-wallet.webp',
-            alt: 'Hoot POS — E-Load & Wallet',
-            caption: 'E-Load & Wallet',
-            description:
-              'Handles prepaid load sales and GCash or Maya cash-in and cash-out float, logging service fees and commissions automatically.',
-          },
-          {
-            src: '/projects/hoot-pos/05-tables.webp',
-            alt: 'Hoot POS — Tables & Seating',
-            caption: 'Tables',
-            description:
-              'Floor-plan table view with seat counts, open dine-in tabs, and printable QR code menus.',
-          },
-          {
-            src: '/projects/hoot-pos/06-kitchen-kds.webp',
-            alt: 'Hoot POS — Kitchen Display System',
-            caption: 'Kitchen (KDS)',
-            description:
-              'Live kitchen display split by station (Hot Kitchen, Espresso & Bar, Pastry) to track pending, cooking, and ready tickets.',
-          },
-          {
-            src: '/projects/hoot-pos/07-rentals.webp',
-            alt: 'Hoot POS — Rentals & Fleet',
-            caption: 'Rentals',
-            description:
-              'Tracks rented units out on the floor, security deposits held, return dates, and overdue fees.',
-          },
-        ],
+        src: '/projects/hoot-pos/01-register.webp',
+        alt: 'Hoot POS — Register (Sell faster. Online or offline.)',
+        caption: 'Register — Online or Offline Checkout',
+        description:
+          'Ring up retail, cafe, salon, and rental orders with pack pricing, auto promos, held baskets, and instant receipts.',
       },
       {
-        title: 'Management',
-        subtitle:
-          'Multi-Unit Inventory, Cost Valuation, Directory & Store Calendar',
-        items: [
-          {
-            src: '/projects/hoot-pos/08-inv-items.webp',
-            alt: 'Hoot POS — Inventory: Stock Items',
-            caption: 'Inventory · Stock Items',
-            description:
-              'SKU catalog with average cost, selling price, low-stock alerts, barcode labels, Excel import and export, and raw material recipes.',
-          },
-          {
-            src: '/projects/hoot-pos/09-inv-valuation.webp',
-            alt: 'Hoot POS — Inventory: Stock Value',
-            caption: 'Inventory · Stock Value',
-            description:
-              'Compares current stock value at cost against expected retail value, gross profit, and markup.',
-          },
-          {
-            src: '/projects/hoot-pos/10-inv-stock-in.webp',
-            alt: 'Hoot POS — Inventory: Stock In & Restock',
-            caption: 'Inventory · Stock In / Restock',
-            description:
-              'Manages supplier purchase orders, delivery receiving, and unpaid supplier credit invoices.',
-          },
-          {
-            src: '/projects/hoot-pos/11-inv-count.webp',
-            alt: 'Hoot POS — Inventory: Stock Count',
-            caption: 'Inventory · Stock Count',
-            description:
-              'Physical count sheet that compares system stock against shelf counts to spot shrinkage.',
-          },
-          {
-            src: '/projects/hoot-pos/12-dir-customers.webp',
-            alt: 'Hoot POS — Directory: Customers',
-            caption: 'Directory · Customers',
-            description:
-              'Customer profiles with loyalty points, prepaid wallet balances, credit limits, and purchase history.',
-          },
-          {
-            src: '/projects/hoot-pos/13-dir-suppliers.webp',
-            alt: 'Hoot POS — Directory: Suppliers',
-            caption: 'Directory · Suppliers',
-            description:
-              'Vendor directory with TINs, payment terms, purchase order counts, and open payables.',
-          },
-          {
-            src: '/projects/hoot-pos/14-dir-staff.webp',
-            alt: 'Hoot POS — Directory: Staff & Cashiers',
-            caption: 'Directory · Staff',
-            description:
-              'Accounts for owners, managers, and cashiers with base pay, statutory coverage, and PIN locks by role.',
-          },
-          {
-            src: '/projects/hoot-pos/15-calendar.webp',
-            alt: 'Hoot POS — Calendar',
-            caption: 'Calendar',
-            description:
-              'Monthly store calendar showing BIR filing deadlines, supplier PO due dates, table reservations, and daily notes.',
-          },
-        ],
+        src: '/projects/hoot-pos/02-credit.webp',
+        alt: 'Hoot POS — Customer Credit (Track customer credit without notebooks.)',
+        caption: 'Customer Credit — Utang & Receivables Ledger',
+        description:
+          'Set per-customer credit limits, spot overdue balances instantly, and record cash, GCash, Maya, or partial payments cleanly.',
       },
       {
-        title: 'Finance & BIR',
-        subtitle:
-          'Financial Overview, Statements, BIR Tax Compliance, Sales & Double-Entry Bookkeeping',
-        items: [
-          {
-            src: '/projects/hoot-pos/16-rep-overview.webp',
-            alt: 'Hoot POS — Reports: Overview',
-            caption: 'Reports · Financial Health Overview',
-            description:
-              'Dashboard showing gross revenue, net profit, available cash, a profit-to-cash bridge, and a BIR readiness score.',
-          },
-          {
-            src: '/projects/hoot-pos/19-acc-statements.webp',
-            alt: 'Hoot POS — Statements & Tax: Financial Statements',
-            caption: 'Statements & Tax · Financial Statements',
-            description:
-              'Income Statement, Balance Sheet, Cash Flow Statement, and Trial Balance generated directly from POS entries.',
-          },
-          {
-            src: '/projects/hoot-pos/20-acc-tax.webp',
-            alt: 'Hoot POS — Statements & Tax: Tax & Compliance',
-            caption: 'Statements & Tax · Tax & Compliance',
-            description:
-              'Philippine BIR tracker monitoring 12% VAT status, the ₱3M VAT threshold, and Forms 2550Q, 2307, 1601-C, and 1701.',
-          },
-          {
-            src: '/projects/hoot-pos/17-rep-sales.webp',
-            alt: 'Hoot POS — Reports: Sales',
-            caption: 'Reports · Sales',
-            description:
-              'Searchable receipt archive with net sales totals, average ticket size, reprints, voids, and refunds.',
-          },
-          {
-            src: '/projects/hoot-pos/18-rep-expenses.webp',
-            alt: 'Hoot POS — Reports: Expenses',
-            caption: 'Reports · Expenses',
-            description:
-              'Operating expenses, payroll, and cash advances, with deductible BIR tax shield totals calculated automatically.',
-          },
-          {
-            src: '/projects/hoot-pos/21-bk-aging.webp',
-            alt: 'Hoot POS — Bookkeeping: Aging',
-            caption: 'Bookkeeping · Aging',
-            description:
-              'Receivables and payables grouped into Current, 30d, 60d, and 90d+ buckets with bad debt provisioning.',
-          },
-          {
-            src: '/projects/hoot-pos/22-bk-assets.webp',
-            alt: 'Hoot POS — Bookkeeping: Fixed Assets',
-            caption: 'Bookkeeping · Fixed Assets',
-            description:
-              'Store equipment register tracking purchase cost, accumulated depreciation, and net book value.',
-          },
-          {
-            src: '/projects/hoot-pos/23-bk-ledger.webp',
-            alt: 'Hoot POS — Bookkeeping: General Ledger',
-            caption: 'Bookkeeping · General Ledger',
-            description:
-              'Searchable 62-account general ledger with opening balances, chronological postings, and closing balances.',
-          },
-          {
-            src: '/projects/hoot-pos/24-bk-journal.webp',
-            alt: 'Hoot POS — Bookkeeping: General Journal',
-            caption: 'Bookkeeping · General Journal',
-            description:
-              'Balanced double-entry journal vouchers for sales, inventory, payroll, and manual adjusting entries.',
-          },
-          {
-            src: '/projects/hoot-pos/25-bk-coa.webp',
-            alt: 'Hoot POS — Bookkeeping: Chart of Accounts',
-            caption: 'Bookkeeping · Chart of Accounts',
-            description:
-              '62-account chart spanning Assets (1000), Liabilities (2000), Equity (3000), Revenue (4000), COGS (5000), and Expenses (6000).',
-          },
-        ],
+        src: '/projects/hoot-pos/03-inventory.webp',
+        alt: 'Hoot POS — Inventory & Stock Items (Track every piece, pack, and bulk sack.)',
+        caption: 'Inventory — Pieces, Packs & Bulk Sacks',
+        description:
+          'Perpetual inventory valuation with strip-and-sack splitting, moving average cost, barcode labels, and low-stock reorder alerts.',
       },
       {
-        title: 'Settings',
-        subtitle:
-          'Store Identity, POS Rules, Tax Setup, Multi-Branch Sync & SQLite Maintenance',
-        items: [
-          {
-            src: '/projects/hoot-pos/26-set-store.webp',
-            alt: 'Hoot POS — Settings: Store & Display',
-            caption: 'Settings · Store & Display',
-            description:
-              'Store details, Simple or Advanced ERP view switch, and toggles for Retail, F&B, Rentals, and E-Load.',
-          },
-          {
-            src: '/projects/hoot-pos/27-set-pos.webp',
-            alt: 'Hoot POS — Settings: POS, Receipts & Staff',
-            caption: 'Settings · POS, Receipts & Staff',
-            description:
-              'Stock protection rules, manager PINs, thermal receipt layout, loyalty rules, and keyboard shortcuts.',
-          },
-          {
-            src: '/projects/hoot-pos/28-set-tax.webp',
-            alt: 'Hoot POS — Settings: Tax & Accounting',
-            caption: 'Settings · Tax & Accounting',
-            description:
-              'VAT or Non-VAT setup, GL posting rules, linked bank accounts, fiscal period lock, and audit log.',
-          },
-          {
-            src: '/projects/hoot-pos/29-set-sync.webp',
-            alt: 'Hoot POS — Settings: Sync & Branches',
-            caption: 'Settings · Sync & Branches',
-            description:
-              'Local Wi-Fi sync for registers in the same store and cloud sync across branches.',
-          },
-          {
-            src: '/projects/hoot-pos/30-set-system.webp',
-            alt: 'Hoot POS — Settings: Data, License & System',
-            caption: 'Settings · Data, License & System',
-            description:
-              'SQLite integrity checks, encrypted local backup and restore, 30-day trial or license activation, and demo data controls.',
-          },
-        ],
+        src: '/projects/hoot-pos/04-journal.webp',
+        alt: 'Hoot POS — General Journal (Every sale books itself automatically.)',
+        caption: 'General Journal — Automated Double-Entry',
+        description:
+          'Balanced debit-and-credit journal vouchers with plain-English explanations generated automatically from every store transaction.',
+      },
+      {
+        src: '/projects/hoot-pos/05-statements.webp',
+        alt: 'Hoot POS — Financial Statements (Live Profit & Loss. Zero spreadsheets.)',
+        caption: 'Financial Statements — Live PFRS Reports',
+        description:
+          'Every sale, cost of goods, and expense updates your Income Statement, Balance Sheet, Cash Flow, and Trial Balance automatically.',
+      },
+      {
+        src: '/projects/hoot-pos/06-tax.webp',
+        alt: 'Hoot POS — Tax & BIR Compliance (Stay tax-ready every single quarter.)',
+        caption: 'Tax & BIR Compliance — Quarterly Working Papers',
+        description:
+          'Automated ₱3M VAT threshold monitoring, filing deadline alerts, and printable working papers for Forms 2550Q, 2307, 1601-C, and 1604.',
       },
     ],
   },

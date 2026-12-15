@@ -49,34 +49,13 @@ export function ProjectDetail({
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [lightboxClosing, setLightboxClosing] = useState(false);
   const [lightboxDir, setLightboxDir] = useState<'open' | 'next' | 'prev' | 'instant'>('open');
-  const [activeTab, setActiveTab] = useState<number | 'all'>(0);
-  const [tabSwitchTick, setTabSwitchTick] = useState(0);
   const drawerRef = useRef<HTMLElement | null>(null);
-  const tabsWrapRef = useRef<HTMLDivElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
-
-  const selectTab = (tab: number | 'all') => {
-    if (tab === activeTab) return;
-    setActiveTab(tab);
-    setTabSwitchTick((t) => t + 1);
-  };
-
-  const selectTabFromBottom = (tab: number | 'all') => {
-    selectTab(tab);
-    if (tabsWrapRef.current) {
-      window.dispatchEvent(
-        new CustomEvent('smooth-scroll-to', {
-          detail: Math.max(0, tabsWrapRef.current.offsetTop - 52),
-        }),
-      );
-    }
-  };
 
   const currentIdx = projects.findIndex((p) => p.slug === project.slug);
   const nextProject = projects[(currentIdx + 1) % projects.length];
   const sections = project.sections ?? [];
-  const hasTabs = Boolean(project.sectionTabs && sections.length > 1);
 
   const allImages = useMemo<ProjectImage[]>(
     () => [...project.images, ...sections.flatMap((s) => s.items)],
@@ -122,8 +101,6 @@ export function ProjectDetail({
     setInfoOpen(false);
     setLightboxClosing(false);
     setLightboxIdx(null);
-    setActiveTab(0);
-    setTabSwitchTick(0);
   }, [project.slug]);
 
   useEffect(() => {
@@ -184,15 +161,6 @@ export function ProjectDetail({
   const leadImage = project.images[0];
   const restImages = project.images.slice(1);
   const ctaLabel = project.liveLabel ?? 'Visit Live Site';
-  const totalSectionItems = sections.reduce((sum, s) => sum + s.items.length, 0);
-
-  const visibleSections = hasTabs
-    ? activeTab === 'all'
-      ? sections.map((section, idx) => ({ section, idx }))
-      : sections[activeTab]
-        ? [{ section: sections[activeTab], idx: activeTab }]
-        : []
-    : sections.map((section, idx) => ({ section, idx }));
 
   // Group remaining standard images into alternating diptychs (2) and full-bleed (1)
   const galleryBlocks = groupAlternatingBlocks(restImages, false);
@@ -404,58 +372,16 @@ export function ProjectDetail({
           ),
         )}
 
-        {/* Unified .ui-pill Module Segmented Tabs (for deep multi-module suites like Hoot POS) */}
-        {hasTabs && (
-          <div ref={tabsWrapRef} className="detail-tabs-wrap">
-            <div
-              className="detail-section-tabs"
-              role="tablist"
-              aria-label={`${project.title} modules`}
-            >
-              {sections.map((section, idx) => {
-                const isActive = activeTab === idx;
-                return (
-                  <button
-                    key={section.title}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    className={`ui-pill detail-tab-pill ${isActive ? 'is-active' : ''}`}
-                    onClick={() => selectTab(idx)}
-                  >
-                    <span className="detail-tab-pill__label">{section.title}</span>
-                    <sup className="detail-tab-pill__count">
-                      {section.items.length}
-                    </sup>
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'all'}
-                className={`ui-pill detail-tab-pill ${activeTab === 'all' ? 'is-active' : ''}`}
-                onClick={() => selectTab('all')}
-              >
-                <span className="detail-tab-pill__label">All</span>
-                <sup className="detail-tab-pill__count">{totalSectionItems}</sup>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Structured Module / Portal Sections (Hoot POS Modules, SBE Admin, CROSSCOURT CMS & Cashier) */}
-        {visibleSections.map(({ section, idx: sIdx }) => {
+        {/* Structured Portal Sections (SBE Admin, CROSSCOURT CMS & Cashier) */}
+        {sections.map((section, sIdx) => {
           const sectionBlocks = groupAlternatingBlocks(
             section.items,
             section.items.length > 2,
           );
           return (
             <section
-              key={`${section.title}-${tabSwitchTick}`}
-              className={`detail-sub-section ${hasTabs ? 'detail-sub-section--tabbed' : ''} ${
-                hasTabs && tabSwitchTick > 0 ? 'detail-sub-section--enter' : ''
-              }`}
+              key={section.title}
+              className="detail-sub-section"
               aria-label={section.title}
             >
               <div className="detail-sub-header">
@@ -506,23 +432,6 @@ export function ProjectDetail({
                     />
                   </div>
                 ),
-              )}
-
-              {/* Clean sequential module switcher at the foot of a single active tab */}
-              {hasTabs && activeTab !== 'all' && (
-                <div className="detail-tab-next-bar">
-                  {sections.map((sec, idx) => (
-                    <button
-                      key={sec.title}
-                      type="button"
-                      className={`ui-pill detail-tab-pill ${activeTab === idx ? 'is-active' : ''}`}
-                      onClick={() => selectTabFromBottom(idx)}
-                    >
-                      <span className="detail-tab-pill__label">{sec.title}</span>
-                      <sup className="detail-tab-pill__count">{sec.items.length}</sup>
-                    </button>
-                  ))}
-                </div>
               )}
             </section>
           );
