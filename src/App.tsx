@@ -52,7 +52,7 @@ interface FlipExpansionState {
 
 interface SlideState {
   outgoing: ActiveRoute;
-  direction: 'forward' | 'backward' | 'up';
+  direction: 'forward' | 'backward' | 'favicon-rise';
   active: boolean;
 }
 
@@ -82,7 +82,7 @@ export function App() {
   const navigate = useCallback(
     (
       next: ActiveRoute,
-      mode?: 'flip' | 'instant' | 'slide-up',
+      mode?: 'flip' | 'instant' | 'favicon-rise',
       fromHashEvent = false,
     ) => {
       const prev = routeRef.current;
@@ -108,8 +108,8 @@ export function App() {
       setFlip(null);
 
       const direction: SlideState['direction'] =
-        mode === 'slide-up'
-          ? 'up'
+        mode === 'favicon-rise'
+          ? 'favicon-rise'
           : routeOrder(next) >= routeOrder(prev)
             ? 'forward'
             : 'backward';
@@ -128,7 +128,7 @@ export function App() {
           setSlide(null);
           slideTimerRef.current = null;
         },
-        direction === 'up' ? 760 : 800,
+        direction === 'favicon-rise' ? 1120 : 800,
       );
     },
     [],
@@ -254,7 +254,9 @@ export function App() {
         <CreativeSpace
           skipIntro={isOutgoing || introDone}
           onIntroComplete={handleIntroComplete}
-          onSelectFavicon={(slug) => navigate({ type: 'project', slug }, 'slide-up')}
+          onSelectFavicon={(slug) =>
+            navigate({ type: 'project', slug }, 'favicon-rise')
+          }
         />
       );
     }
@@ -281,21 +283,14 @@ export function App() {
   };
 
   const slideEase = 'transform 0.76s cubic-bezier(0.76, 0, 0.24, 1)';
-  const sheetEase = 'transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)';
-  const recedeEase =
-    'transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.56s ease';
+  const sphereExitEase =
+    'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease';
 
-  const incomingStyle = slide
-    ? slide.direction === 'up'
+  const isFaviconRise = slide?.direction === 'favicon-rise';
+
+  const incomingStyle =
+    slide && !isFaviconRise
       ? {
-          transform: slide.active
-            ? 'translate3d(0, 0, 0)'
-            : 'translate3d(0, 100dvh, 0)',
-          transition: slide.active ? sheetEase : 'none',
-          boxShadow: '0 -18px 48px rgba(0, 0, 0, 0.08)',
-          willChange: 'transform' as const,
-        }
-      : {
           transform: slide.active
             ? 'translate3d(0, 0, 0)'
             : slide.direction === 'forward'
@@ -304,16 +299,14 @@ export function App() {
           transition: slide.active ? slideEase : 'none',
           willChange: 'transform' as const,
         }
-    : undefined;
+      : undefined;
 
   const outgoingStyle = slide
-    ? slide.direction === 'up'
+    ? isFaviconRise
       ? {
-          transform: slide.active
-            ? 'translate3d(0, -32px, 0) scale(0.95)'
-            : 'translate3d(0, 0, 0) scale(1)',
-          opacity: slide.active ? 0.32 : 1,
-          transition: slide.active ? recedeEase : 'none',
+          transform: slide.active ? 'scale(0.96)' : 'scale(1)',
+          opacity: slide.active ? 0 : 1,
+          transition: slide.active ? sphereExitEase : 'none',
           willChange: 'transform, opacity' as const,
         }
       : {
@@ -374,7 +367,9 @@ export function App() {
         {/* Active route layer (stable React key — never remounts on transition end) */}
         <div
           key={routeKeyOf(route)}
-          className={`route-layer ${activeFlipClass}`}
+          className={`route-layer ${activeFlipClass} ${
+            isFaviconRise ? 'route-layer--favicon-rise' : ''
+          }`}
           style={incomingStyle}
         >
           {renderPage(route)}

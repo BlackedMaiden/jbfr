@@ -255,24 +255,76 @@ button {
   }
 }
 
-.route-layer--flip-entering .detail-hero__title {
+@keyframes detailHeroRise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 120px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.route-layer--flip-entering .detail-hero__title,
+.route-layer--favicon-rise .detail-hero__title {
   animation: detailTextGlide 0.72s var(--ease-expo) 0.04s both;
 }
 
-.route-layer--flip-entering .detail-hero__disc {
+.route-layer--flip-entering .detail-hero__disc,
+.route-layer--favicon-rise .detail-hero__disc {
   animation: detailTextGlide 0.72s var(--ease-expo) 0.12s both;
 }
 
-.route-layer--flip-entering .detail-hero__action {
+.route-layer--flip-entering .detail-hero__action,
+.route-layer--favicon-rise .detail-hero__action {
   animation: detailTextGlide 0.72s var(--ease-expo) 0.2s both;
 }
 
-.route-layer--flip-entering .detail-back-btn {
+.route-layer--flip-entering .detail-back-btn,
+.route-layer--favicon-rise .detail-back-btn {
   animation: detailChromeGlide 0.68s var(--ease-expo) 0.16s both;
 }
 
-.route-layer--flip-entering .project-info-wrap {
+.route-layer--flip-entering .project-info-wrap,
+.route-layer--favicon-rise .project-info-wrap {
   animation: detailChromeGlide 0.68s var(--ease-expo) 0.24s both;
+}
+
+/* Favicon click: let receding sphere show cleanly behind transparent canvas while hero image gently rises 120px */
+.route-layer--favicon-rise,
+.route-layer--favicon-rise .detail-root,
+.route-layer--favicon-rise .smooth-viewport {
+  background: transparent;
+}
+
+.route-layer--favicon-rise .detail-hero__title {
+  animation-delay: 0.16s;
+}
+
+.route-layer--favicon-rise .detail-hero__disc {
+  animation-delay: 0.23s;
+}
+
+.route-layer--favicon-rise .detail-hero__action {
+  animation-delay: 0.3s;
+}
+
+.route-layer--favicon-rise .detail-back-btn {
+  animation-delay: 0.26s;
+}
+
+.route-layer--favicon-rise .project-info-wrap {
+  animation-delay: 0.32s;
+}
+
+.route-layer--favicon-rise #detail-hero-media {
+  animation: detailHeroRise 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+  will-change: transform, opacity;
+}
+
+.route-layer--favicon-rise #detail-hero-media ~ * {
+  animation: detailHeroRise 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
 }
 
 .route-layer:not(.route-layer--outgoing):not(.route-layer--flip-bg) {
@@ -1691,8 +1743,13 @@ button {
     align-items: center;
   }
 
-  .route-layer--flip-entering .project-info-wrap {
+  .route-layer--flip-entering .project-info-wrap,
+  .route-layer--favicon-rise .project-info-wrap {
     animation: detailChromeGlideUp 0.68s var(--ease-expo) 0.24s both;
+  }
+
+  .route-layer--favicon-rise .project-info-wrap {
+    animation-delay: 0.32s;
   }
 
   .project-info-trigger {
@@ -1832,6 +1889,7 @@ button {
   }
 
   .detail-sub-section--enter,
+  .route-layer--favicon-rise #detail-hero-media,
   .lightbox__figure--open,
   .lightbox__figure--next,
   .lightbox__figure--prev {
