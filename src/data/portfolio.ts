@@ -379,11 +379,11 @@ export const PROJECTS: Project[] = [
     coverPosition: 'center center',
     images: [
       {
-        src: '/projects/hoot-pos/16-rep-overview.webp',
-        alt: 'Hoot POS — Sales Statistics & Financial Health Dashboard',
-        caption: 'Reports · Financial Health Overview',
+        src: '/projects/hoot-pos/cover.webp',
+        alt: 'Hoot POS — Brand Mark',
+        caption: 'Hoot POS — Offline-First Retail & BIR ERP',
         description:
-          'Executive financial health dashboard tracking gross revenue, net profit, available cash, Profit-to-Cash Bridge, and BIR readiness score.',
+          'Offline-first point-of-sale register and full 62-account double-entry ERP engineered for Philippine businesses on Windows and Android.',
       },
     ],
     sections: [
@@ -510,9 +510,15 @@ export const PROJECTS: Project[] = [
       {
         title: 'Finance & BIR',
         subtitle:
-          'Financial Statements, BIR Tax Compliance, Sales Analytics & Double-Entry Bookkeeping',
-        featuredFirst: true,
+          'Financial Overview, Statements, BIR Tax Compliance, Sales & Double-Entry Bookkeeping',
         items: [
+          {
+            src: '/projects/hoot-pos/16-rep-overview.webp',
+            alt: 'Hoot POS — Reports: Overview',
+            caption: 'Reports · Financial Health Overview',
+            description:
+              'Executive financial health dashboard tracking gross revenue, net profit, available cash, Profit-to-Cash Bridge, and BIR readiness score.',
+          },
           {
             src: '/projects/hoot-pos/19-acc-statements.webp',
             alt: 'Hoot POS — Statements & Tax: Financial Statements',

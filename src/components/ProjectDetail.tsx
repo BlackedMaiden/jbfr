@@ -260,14 +260,22 @@ export function ProjectDetail({
         <div
           id="detail-hero-media"
           className="detail-full-media"
-          style={{ background: project.matColor }}
+          style={{ background: project.slug === 'hoot-pos' ? '#ffffff' : project.matColor }}
           onClick={() => openLightbox(leadImage)}
           role="button"
           tabIndex={0}
           aria-label={`Inspect ${leadImage.caption}`}
           onKeyDown={(e) => e.key === 'Enter' && openLightbox(leadImage)}
         >
-          <img src={leadImage.src} alt={leadImage.alt} />
+          <img
+            src={leadImage.src}
+            alt={leadImage.alt}
+            style={
+              project.coverPosition && leadImage.src === project.cover
+                ? { objectPosition: project.coverPosition }
+                : undefined
+            }
+          />
         </div>
 
         {/* Quiet Swiss-Editorial Proof Strip (when configured on a project) */}

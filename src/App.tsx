@@ -179,7 +179,10 @@ export function App() {
                   width: targetRect.width,
                   height: targetRect.height,
                   borderRadius: 0,
-                  objectPosition: 'center top',
+                  objectPosition:
+                    !crossfadeOnLand && targetProject?.coverPosition
+                      ? targetProject.coverPosition
+                      : 'center top',
                   phase: 'expanding',
                 }
               : null,
