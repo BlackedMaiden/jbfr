@@ -112,9 +112,7 @@ export function AboutPage({ onSelectProject }: AboutPageProps) {
           <h1 className="about-statement">
             {ABOUT_CV.statementLead}
             <br />
-            {ABOUT_CV.statementMid}
-            <br />
-            {ABOUT_CV.statementEnd} — <em>{SITE_CONFIG.tagline}.</em>
+            {ABOUT_CV.statementMid} — <em>{SITE_CONFIG.tagline}.</em>
           </h1>
 
           <div className="about-byline">

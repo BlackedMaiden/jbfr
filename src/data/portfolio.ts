@@ -55,9 +55,8 @@ export const SITE_CONFIG = {
 };
 
 export const ABOUT_CV = {
-  statementLead: 'BS Accountancy student turning',
-  statementMid: 'complex workflows into sharp',
-  statementEnd: 'systems',
+  statementLead: 'Accountant by training,',
+  statementMid: 'builder by habit',
   summary:
     'BS Accountancy student at the University of San Carlos pairing analytical rigor and financial statement preparation with hands-on automation using Google Apps Script, AI tools, and custom web & retail software. Experienced in leading teams and preserving accuracy under high-volume processing demands.',
   pillars: [
