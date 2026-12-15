@@ -1,7 +1,40 @@
+import { useEffect, useRef, useState } from 'react';
 import { ABOUT_CV, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
 
 export function AboutPage() {
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(SITE_CONFIG.email);
+    } catch {
+      const el = document.createElement('textarea');
+      el.value = SITE_CONFIG.email;
+      el.style.position = 'fixed';
+      el.style.opacity = '0';
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+    }
+    setCopied(true);
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      copyTimerRef.current = null;
+    }, 1800);
+  };
+
   return (
     <SmoothScrollStage resetKey="about-page">
       <div className="about-monograph">
@@ -111,9 +144,43 @@ export function AboutPage() {
 
             <div className="ed-section__content">
               <nav className="ed-contacts" aria-label="Contact links">
-                <a href={`mailto:${SITE_CONFIG.email}`} className="ed-contact-link">
-                  {SITE_CONFIG.email}
-                </a>
+                <div className="ed-contact-row">
+                  <a
+                    href={`mailto:${SITE_CONFIG.email}`}
+                    className="ed-contact-link"
+                  >
+                    {SITE_CONFIG.email}
+                  </a>
+                  <button
+                    type="button"
+                    className={`ui-pill ed-copy-btn ${copied ? 'is-copied' : ''}`}
+                    onClick={handleCopyEmail}
+                    aria-live="polite"
+                  >
+                    {copied ? (
+                      <>
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M3.25 8.5L6.5 11.75L12.75 4.75"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <span>Copy</span>
+                    )}
+                  </button>
+                </div>
                 <a href={SITE_CONFIG.phoneHref} className="ed-contact-link">
                   {SITE_CONFIG.phone}
                 </a>

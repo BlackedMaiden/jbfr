@@ -25,6 +25,7 @@ export function ProjectDetail({
   const drawerRef = useRef<HTMLElement | null>(null);
   const tabsWrapRef = useRef<HTMLDivElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const selectTab = (tab: number | 'all') => {
     if (tab === activeTab) return;
@@ -122,6 +123,22 @@ export function ProjectDetail({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [lightboxIdx, lightboxClosing, infoOpen, allImages.length]);
+
+  // Preload 1-ahead and 1-behind lightbox screenshots so flipping feels instantaneous
+  useEffect(() => {
+    if (lightboxIdx === null || allImages.length <= 1) return;
+    const nextSrc = allImages[(lightboxIdx + 1) % allImages.length]?.src;
+    const prevSrc =
+      allImages[(lightboxIdx - 1 + allImages.length) % allImages.length]?.src;
+    if (nextSrc) {
+      const img = new Image();
+      img.src = nextSrc;
+    }
+    if (prevSrc && prevSrc !== nextSrc) {
+      const img = new Image();
+      img.src = prevSrc;
+    }
+  }, [lightboxIdx, allImages]);
 
   useEffect(() => {
     if (!infoOpen) return;
@@ -515,6 +532,26 @@ export function ProjectDetail({
             aria-modal="true"
             aria-label={lightbox.caption}
             onClick={closeLightbox}
+            onTouchStart={(e) => {
+              if (e.touches.length === 1) {
+                touchStartRef.current = {
+                  x: e.touches[0].clientX,
+                  y: e.touches[0].clientY,
+                };
+              }
+            }}
+            onTouchEnd={(e) => {
+              const start = touchStartRef.current;
+              touchStartRef.current = null;
+              if (!start || e.changedTouches.length === 0) return;
+              const dx = e.changedTouches[0].clientX - start.x;
+              const dy = e.changedTouches[0].clientY - start.y;
+              if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+                stepLightbox(dx < 0 ? 1 : -1);
+              } else if (dy > 72 && dy > Math.abs(dx) * 1.35) {
+                closeLightbox();
+              }
+            }}
           >
             <div className="lightbox__stage">
               <figure

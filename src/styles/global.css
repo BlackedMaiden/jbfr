@@ -1673,6 +1673,26 @@ button {
   gap: 10px;
 }
 
+.ed-contact-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.ed-copy-btn {
+  gap: 5px;
+  padding: 0 11px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ed-copy-btn.is-copied {
+  background: var(--ink);
+  color: var(--bg);
+}
+
 .ed-contact-link {
   display: inline-flex;
   align-items: center;

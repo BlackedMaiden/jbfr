@@ -6,12 +6,18 @@ import { ProjectsIndex } from './components/ProjectsIndex';
 import { ProjectDetail } from './components/ProjectDetail';
 import { AboutPage } from './components/AboutPage';
 
-function parseHash(): ActiveRoute {
-  const hash = window.location.hash.replace(/^#/, '');
-  if (hash === '/projects') return { type: 'projects' };
-  if (hash === '/about') return { type: 'about' };
-  if (hash.startsWith('/projects/')) {
-    const slug = hash.slice('/projects/'.length);
+function parseRouteFromLocation(): ActiveRoute {
+  // Support legacy /#/... links seamlessly as well as clean History API paths
+  const rawHash = window.location.hash.replace(/^#/, '');
+  const path = (rawHash.startsWith('/') ? rawHash : window.location.pathname).replace(
+    /\/+$/,
+    '',
+  ) || '/';
+
+  if (path === '/projects') return { type: 'projects' };
+  if (path === '/about') return { type: 'about' };
+  if (path.startsWith('/projects/')) {
+    const slug = path.slice('/projects/'.length);
     if (PROJECTS.some((p) => p.slug === slug)) {
       return { type: 'project', slug };
     }
@@ -19,11 +25,21 @@ function parseHash(): ActiveRoute {
   return { type: 'home' };
 }
 
-function toHash(route: ActiveRoute): string {
-  if (route.type === 'projects') return '#/projects';
-  if (route.type === 'about') return '#/about';
-  if (route.type === 'project') return `#/projects/${route.slug}`;
-  return '#/';
+function toPath(route: ActiveRoute): string {
+  if (route.type === 'projects') return '/projects';
+  if (route.type === 'about') return '/about';
+  if (route.type === 'project') return `/projects/${route.slug}`;
+  return '/';
+}
+
+function titleForRoute(route: ActiveRoute): string {
+  if (route.type === 'projects') return 'Projects — jbfr';
+  if (route.type === 'about') return 'About — jbfr';
+  if (route.type === 'project') {
+    const proj = PROJECTS.find((p) => p.slug === route.slug);
+    return proj ? `${proj.title} — jbfr` : 'jbfr — sacré bleu';
+  }
+  return 'jbfr — sacré bleu';
 }
 
 function routeKeyOf(route: ActiveRoute): string {
@@ -57,9 +73,11 @@ interface SlideState {
 }
 
 export function App() {
-  const [route, setRoute] = useState<ActiveRoute>(() => parseHash());
+  const [route, setRoute] = useState<ActiveRoute>(() => parseRouteFromLocation());
   const [slide, setSlide] = useState<SlideState | null>(null);
-  const [introDone, setIntroDone] = useState(() => parseHash().type !== 'home');
+  const [introDone, setIntroDone] = useState(
+    () => parseRouteFromLocation().type !== 'home',
+  );
   const [flip, setFlip] = useState<FlipExpansionState | null>(null);
 
   const flipTimersRef = useRef<number[]>([]);
@@ -90,9 +108,9 @@ export function App() {
 
       setIntroDone(true);
       if (!fromHashEvent) {
-        const targetHash = toHash(next);
-        if (window.location.hash !== targetHash) {
-          window.history.pushState(null, '', targetHash);
+        const targetPath = toPath(next);
+        if (window.location.pathname !== targetPath || window.location.hash) {
+          window.history.pushState(null, '', targetPath);
         }
       }
 
@@ -232,13 +250,23 @@ export function App() {
     return () => window.removeEventListener('wheel', onScrollAttempt);
   }, [flip]);
 
+  // Keep document.title synced and upgrade legacy /#/... URLs to clean paths on load
   useEffect(() => {
-    const onHashChange = () => {
-      navigate(parseHash(), undefined, true);
+    document.title = titleForRoute(route);
+    if (window.location.hash.startsWith('#/')) {
+      window.history.replaceState(null, '', toPath(route));
+    }
+  }, [route]);
+
+  useEffect(() => {
+    const onLocationChange = () => {
+      navigate(parseRouteFromLocation(), undefined, true);
     };
-    window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onLocationChange);
+    window.addEventListener('hashchange', onLocationChange);
     return () => {
-      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('popstate', onLocationChange);
+      window.removeEventListener('hashchange', onLocationChange);
       clearFlipTimers();
       clearSlideTimer();
     };
