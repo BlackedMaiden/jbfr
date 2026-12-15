@@ -282,7 +282,7 @@ export const PROJECTS: Project[] = [
     coverPosition: 'center center',
     images: [
       {
-        src: '/projects/crosscourt/01-hero.webp',
+        src: '/projects/crosscourt/cover.webp',
         alt: 'CROSSCOURT — Outdoor Pickleball Hero',
         caption: 'Landing Hero — Tanjay City Outdoor Courts',
       },

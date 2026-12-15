@@ -14,6 +14,7 @@ interface TopNavProps {
 }
 
 export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
+  const navRef = useRef<HTMLElement | null>(null);
   const brandRef = useRef<HTMLButtonElement | null>(null);
   const wasIntroRef = useRef(isIntro);
 
@@ -21,25 +22,49 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
   const isProjects = route.type === 'projects' || route.type === 'project';
   const isAbout = route.type === 'about';
 
-  // Physically glide "jbfr works" from viewport center into its exact top-nav slot when 001->100 finishes
+  // Physically center "jbfr" inside the intro Favicons ring using pure layout geometry
+  // (immune to iOS WKWebView/Messenger stale getBoundingClientRect & late font-load shifts)
   useLayoutEffect(() => {
+    const nav = navRef.current;
     const el = brandRef.current;
-    if (!el) return;
+    if (!nav || !el) return;
 
     const placeAtCenter = () => {
       el.style.transition = 'none';
-      el.style.transform = 'none';
-      const rect = el.getBoundingClientRect();
-      const dx = window.innerWidth / 2 - (rect.left + rect.width / 2);
-      const dy = window.innerHeight / 2 - (rect.top + rect.height / 2);
-      el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+      const stage = document.querySelector<HTMLElement>('.space-root');
+      const stageRect = stage?.getBoundingClientRect();
+      const targetX = stageRect
+        ? stageRect.left + stageRect.width / 2
+        : nav.offsetWidth / 2;
+      const targetY = stageRect
+        ? stageRect.top + stageRect.height / 2
+        : (window.visualViewport?.height ?? window.innerHeight) / 2;
+
+      const elCenterX = el.offsetLeft + el.offsetWidth / 2;
+      const elCenterY = nav.offsetTop + el.offsetTop + el.offsetHeight / 2;
+      const dx = targetX - elCenterX;
+      const dy = targetY - elCenterY;
+
+      el.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)`;
     };
 
     if (isIntro) {
       placeAtCenter();
       wasIntroRef.current = true;
+
+      const ro = new ResizeObserver(placeAtCenter);
+      ro.observe(nav);
       window.addEventListener('resize', placeAtCenter);
-      return () => window.removeEventListener('resize', placeAtCenter);
+      window.visualViewport?.addEventListener('resize', placeAtCenter);
+      document.fonts?.ready.then(() => {
+        if (wasIntroRef.current) placeAtCenter();
+      });
+
+      return () => {
+        ro.disconnect();
+        window.removeEventListener('resize', placeAtCenter);
+        window.visualViewport?.removeEventListener('resize', placeAtCenter);
+      };
     }
 
     if (wasIntroRef.current) {
@@ -68,7 +93,7 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
   }, [isIntro]);
 
   return (
-    <nav className="top-nav" aria-label="Main">
+    <nav ref={navRef} className="top-nav" aria-label="Main">
       <button
         ref={brandRef}
         type="button"

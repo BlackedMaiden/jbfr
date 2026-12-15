@@ -260,7 +260,14 @@ export function ProjectDetail({
         <div
           id="detail-hero-media"
           className="detail-full-media"
-          style={{ background: project.slug === 'hoot-pos' ? '#ffffff' : project.matColor }}
+          style={{
+            background:
+              project.slug === 'hoot-pos'
+                ? '#ffffff'
+                : project.slug === 'crosscourt'
+                  ? '#fbf9f5'
+                  : project.matColor,
+          }}
           onClick={() => openLightbox(leadImage)}
           role="button"
           tabIndex={0}

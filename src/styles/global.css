@@ -93,14 +93,18 @@ button {
 .top-nav {
   position: fixed;
   top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(100vw - 16px);
+  left: 0;
+  right: 0;
+  width: 100%;
   z-index: 900;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
+  pointer-events: none;
+}
+
+.top-nav > * {
   pointer-events: auto;
 }
 
