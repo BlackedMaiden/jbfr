@@ -199,6 +199,11 @@ button {
 .route-layer--flip-bg {
   pointer-events: none;
   z-index: 1;
+  transition: transform 0.54s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.route-layer--flip-sphere-recede {
+  transform: scale(0.94);
 }
 
 .route-layer--flip-hidden {
@@ -708,6 +713,63 @@ button {
   object-fit: cover;
   display: block;
   transition: object-position 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Favicon Sphere -> Monograph Hero Morph (zero snap on click, silky cross-bloom) */
+.flip-ghost--favicon {
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.12);
+  transition:
+    left 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
+}
+
+.flip-ghost--favicon .flip-ghost__hero {
+  opacity: 0;
+  transform: scale(1.06);
+  transition:
+    opacity 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.1s,
+    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+    object-position 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flip-ghost--favicon.is-expanded .flip-ghost__hero {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.flip-ghost__logo-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 0.36s cubic-bezier(0.4, 0, 0.2, 1) 0.04s,
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flip-ghost--favicon.is-expanded .flip-ghost__logo-layer {
+  opacity: 0;
+  transform: scale(1.08);
+}
+
+.flip-ghost__logo-layer img.logo-img--full {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.flip-ghost__logo-layer img.logo-img--padded {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
 }
 
 /* ======================================================

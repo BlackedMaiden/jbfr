@@ -47,6 +47,9 @@ interface FlipExpansionState {
   borderRadius: number;
   objectPosition: string;
   crossfadeOnLand: boolean;
+  logoSrc?: string;
+  logoBg?: string;
+  logoPadded?: boolean;
   phase: 'init' | 'expanding' | 'choreograph' | 'landed' | 'settled';
 }
 
@@ -139,8 +142,11 @@ export function App() {
       setSlide(null);
 
       const targetProject = PROJECTS.find((p) => p.slug === payload.slug);
+      const isFaviconMorph = Boolean(payload.logoSrc);
       const crossfadeOnLand =
-        Boolean(targetProject) && targetProject!.images[0].src !== payload.imageSrc;
+        !isFaviconMorph &&
+        Boolean(targetProject) &&
+        targetProject!.images[0].src !== payload.imageSrc;
 
       setFlip({
         src: payload.imageSrc,
@@ -152,6 +158,9 @@ export function App() {
         borderRadius: outgoing.type === 'home' ? 10 : 0,
         objectPosition: payload.objectPosition ?? 'center top',
         crossfadeOnLand,
+        logoSrc: payload.logoSrc,
+        logoBg: payload.logoBg,
+        logoPadded: payload.logoPadded,
         phase: 'init',
       });
 
@@ -188,28 +197,37 @@ export function App() {
               : null,
           );
 
-          // 1. Once white veil covers outgoing grid, reveal page canvas & start staggered text/button entrances
-          const choreographId = window.setTimeout(() => {
-            setFlip((prev) => (prev ? { ...prev, phase: 'choreograph' } : null));
-          }, 430);
+          // 1. Once white veil covers outgoing grid/sphere, reveal page canvas & start staggered text/button entrances
+          const choreographId = window.setTimeout(
+            () => {
+              setFlip((prev) => (prev ? { ...prev, phase: 'choreograph' } : null));
+            },
+            isFaviconMorph ? 460 : 430,
+          );
 
           // 2. Once ghost glide finishes at exact hero coords, turn real #detail-hero-media opaque underneath
-          const landedId = window.setTimeout(() => {
-            setFlip((prev) => (prev ? { ...prev, phase: 'landed' } : null));
-          }, 760);
+          const landedId = window.setTimeout(
+            () => {
+              setFlip((prev) => (prev ? { ...prev, phase: 'landed' } : null));
+            },
+            isFaviconMorph ? 810 : 760,
+          );
 
           // 3. Remove ghost invisibly over identical opaque hero (or after smooth crossfade if cover !== hero)
           const settledId = window.setTimeout(
             () => {
               setFlip((prev) => (prev ? { ...prev, phase: 'settled' } : null));
             },
-            crossfadeOnLand ? 1060 : 820,
+            crossfadeOnLand ? 1060 : isFaviconMorph ? 870 : 820,
           );
 
           // 4. Clean up flip state after all staggered entrances finish
-          const clearId = window.setTimeout(() => {
-            setFlip(null);
-          }, 1480);
+          const clearId = window.setTimeout(
+            () => {
+              setFlip(null);
+            },
+            isFaviconMorph ? 1560 : 1480,
+          );
 
           flipTimersRef.current.push(choreographId, landedId, settledId, clearId);
         });
@@ -326,7 +344,11 @@ export function App() {
         {showFlipOutgoing && (
           <div
             key={`flip-out-${routeKeyOf(flip.outgoing)}`}
-            className="route-layer route-layer--flip-bg"
+            className={`route-layer route-layer--flip-bg ${
+              flip.logoSrc && flip.phase === 'expanding'
+                ? 'route-layer--flip-sphere-recede'
+                : ''
+            }`}
             aria-hidden="true"
           >
             {renderPage(flip.outgoing, true)}
@@ -364,7 +386,9 @@ export function App() {
       )}
       {showFlipGhost && (
         <div
-          className={`flip-ghost ${flip.phase !== 'init' ? 'is-expanded' : ''} ${
+          className={`flip-ghost ${flip.logoSrc ? 'flip-ghost--favicon' : ''} ${
+            flip.phase !== 'init' ? 'is-expanded' : ''
+          } ${
             flip.phase === 'landed' && flip.crossfadeOnLand ? 'is-crossfading' : ''
           }`}
           style={{
@@ -373,14 +397,30 @@ export function App() {
             width: flip.width,
             height: flip.height,
             borderRadius: flip.borderRadius,
+            background: flip.logoBg ?? '#ffffff',
           }}
           aria-hidden="true"
         >
           <img
             src={flip.src}
             alt=""
+            className={flip.logoSrc ? 'flip-ghost__hero' : undefined}
             style={{ objectPosition: flip.objectPosition }}
           />
+          {flip.logoSrc && (
+            <div
+              className="flip-ghost__logo-layer"
+              style={{ background: flip.logoBg ?? '#ffffff' }}
+            >
+              <img
+                src={flip.logoSrc}
+                alt=""
+                className={
+                  flip.logoPadded ? 'logo-img--padded' : 'logo-img--full'
+                }
+              />
+            </div>
+          )}
         </div>
       )}
     </>

@@ -6,6 +6,9 @@ export interface TileFlipPayload {
   imageSrc: string;
   rect: DOMRect;
   objectPosition?: string;
+  logoSrc?: string;
+  logoBg?: string;
+  logoPadded?: boolean;
 }
 
 interface CreativeSpaceProps {
@@ -350,7 +353,18 @@ export function CreativeSpace({
     if (motionRef.current.dragDist > 8) return;
     const rect = el.getBoundingClientRect();
     setHoveredProject(null);
-    onSelectTile({ slug: project.slug, imageSrc: project.cover, rect });
+    onSelectTile({
+      slug: project.slug,
+      imageSrc: project.images[0].src,
+      rect,
+      objectPosition:
+        project.images[0].src === project.cover && project.coverPosition
+          ? project.coverPosition
+          : 'center top',
+      logoSrc: project.logo,
+      logoBg: project.logoBg,
+      logoPadded: project.slug === 'hoot-pos',
+    });
   };
 
   return (
