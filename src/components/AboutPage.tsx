@@ -3,6 +3,7 @@ import { ABOUT_CV, PROJECTS, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
 
 interface AboutPageProps {
+  isOutgoing?: boolean;
   onSelectProject: (slug: string) => void;
 }
 
@@ -19,7 +20,7 @@ function formatCebuTime(): string {
   }
 }
 
-export function AboutPage({ onSelectProject }: AboutPageProps) {
+export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProps) {
   const [copiedKey, setCopiedKey] = useState<'email' | 'phone' | null>(null);
   const [cebuTime, setCebuTime] = useState<string>(() => formatCebuTime());
   const copyTimerRef = useRef<number | null>(null);
@@ -105,7 +106,7 @@ export function AboutPage({ onSelectProject }: AboutPageProps) {
   };
 
   return (
-    <SmoothScrollStage resetKey="about-page">
+    <SmoothScrollStage resetKey="about-page" disabled={isOutgoing}>
       <div className="about-monograph">
         {/* Swiss-Editorial Opening Statement */}
         <section className="about-hero" aria-label="About jbfr">

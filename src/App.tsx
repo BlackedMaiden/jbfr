@@ -247,14 +247,19 @@ export function App() {
       setFlip(null);
     };
     window.addEventListener('wheel', onScrollAttempt, { passive: true, once: true });
-    return () => window.removeEventListener('wheel', onScrollAttempt);
+    window.addEventListener('touchstart', onScrollAttempt, { passive: true, once: true });
+    return () => {
+      window.removeEventListener('wheel', onScrollAttempt);
+      window.removeEventListener('touchstart', onScrollAttempt);
+    };
   }, [flip]);
 
-  // Keep document.title synced and upgrade legacy /#/... URLs to clean paths on load
+  // Keep document.title synced and normalize legacy /#/... or unknown URLs to clean paths
   useEffect(() => {
     document.title = titleForRoute(route);
-    if (window.location.hash.startsWith('#/')) {
-      window.history.replaceState(null, '', toPath(route));
+    const canonical = toPath(route);
+    if (window.location.hash.startsWith('#/') || window.location.pathname !== canonical) {
+      window.history.replaceState(null, '', canonical);
     }
   }, [route]);
 
@@ -292,6 +297,7 @@ export function App() {
       return (
         <ProjectsIndex
           projects={PROJECTS}
+          isOutgoing={isOutgoing}
           onSelectProject={handleTileFlipToProject}
         />
       );
@@ -299,6 +305,7 @@ export function App() {
     if (r.type === 'about') {
       return (
         <AboutPage
+          isOutgoing={isOutgoing}
           onSelectProject={(slug) => navigate({ type: 'project', slug })}
         />
       );
@@ -308,6 +315,7 @@ export function App() {
       <ProjectDetail
         project={proj}
         projects={PROJECTS}
+        isOutgoing={isOutgoing}
         onBack={() => navigate({ type: 'projects' })}
         onSelectProject={(slug) => navigate({ type: 'project', slug })}
       />

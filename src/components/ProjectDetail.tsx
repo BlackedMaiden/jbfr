@@ -6,8 +6,16 @@ import { SmoothScrollStage } from './SmoothScrollStage';
 interface ProjectDetailProps {
   project: Project;
   projects: Project[];
+  isOutgoing?: boolean;
   onBack: () => void;
   onSelectProject: (slug: string) => void;
+}
+
+function handleCardKeyDown(e: React.KeyboardEvent, onOpen: () => void) {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    onOpen();
+  }
 }
 
 function groupAlternatingBlocks(
@@ -33,6 +41,7 @@ function groupAlternatingBlocks(
 export function ProjectDetail({
   project,
   projects,
+  isOutgoing = false,
   onBack,
   onSelectProject,
 }: ProjectDetailProps) {
@@ -126,6 +135,7 @@ export function ProjectDetail({
   }, []);
 
   useEffect(() => {
+    if (isOutgoing) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (lightboxIdx !== null) closeLightbox();
@@ -142,7 +152,7 @@ export function ProjectDetail({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [lightboxIdx, lightboxClosing, infoOpen, allImages.length]);
+  }, [isOutgoing, lightboxIdx, lightboxClosing, infoOpen, allImages.length]);
 
   // Preload 1-ahead and 1-behind lightbox screenshots so flipping feels instantaneous
   useEffect(() => {
@@ -284,7 +294,7 @@ export function ProjectDetail({
       {/* Silky Smooth Scroll + Viewport Light-Bending Glass Monograph */}
       <SmoothScrollStage
         resetKey={`project-${project.slug}`}
-        disabled={Boolean(lightbox)}
+        disabled={isOutgoing || Boolean(lightbox)}
       >
         <header className="detail-hero">
           <h1 className="detail-hero__title">{project.title}</h1>
@@ -340,7 +350,7 @@ export function ProjectDetail({
           role="button"
           tabIndex={0}
           aria-label={`Inspect ${leadImage.caption}`}
-          onKeyDown={(e) => e.key === 'Enter' && openLightbox(leadImage)}
+          onKeyDown={(e) => handleCardKeyDown(e, () => openLightbox(leadImage))}
         >
           <img
             src={leadImage.src}
@@ -366,7 +376,7 @@ export function ProjectDetail({
                   role="button"
                   tabIndex={0}
                   aria-label={`Inspect ${img.caption}`}
-                  onKeyDown={(e) => e.key === 'Enter' && openLightbox(img)}
+                  onKeyDown={(e) => handleCardKeyDown(e, () => openLightbox(img))}
                 >
                   <div className="detail-mat-frame">
                     <img src={img.src} alt={img.alt} loading="lazy" />
@@ -383,7 +393,7 @@ export function ProjectDetail({
               role="button"
               tabIndex={0}
               aria-label={`Inspect ${block.items[0].caption}`}
-              onKeyDown={(e) => e.key === 'Enter' && openLightbox(block.items[0])}
+              onKeyDown={(e) => handleCardKeyDown(e, () => openLightbox(block.items[0]))}
             >
               <img
                 src={block.items[0].src}
@@ -468,7 +478,7 @@ export function ProjectDetail({
                         role="button"
                         tabIndex={0}
                         aria-label={`Inspect ${img.caption}`}
-                        onKeyDown={(e) => e.key === 'Enter' && openLightbox(img)}
+                        onKeyDown={(e) => handleCardKeyDown(e, () => openLightbox(img))}
                       >
                         <div className="detail-mat-frame detail-mat-frame--clickable">
                           <img src={img.src} alt={img.alt} loading="lazy" />
@@ -486,7 +496,7 @@ export function ProjectDetail({
                     tabIndex={0}
                     aria-label={`Inspect ${block.items[0].caption}`}
                     onKeyDown={(e) =>
-                      e.key === 'Enter' && openLightbox(block.items[0])
+                      handleCardKeyDown(e, () => openLightbox(block.items[0]))
                     }
                   >
                     <img

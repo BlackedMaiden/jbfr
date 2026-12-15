@@ -150,9 +150,12 @@ export function SmoothScrollStage({
       clampTarget();
     };
 
-    // Instant 1:1 mobile touch tracking + natural release inertia (no sluggish drag!)
+    // Instant 1:1 mobile touch tracking + natural release inertia (single-finger only so pinch-zoom never jumps)
     const onTouchStart = (e: TouchEvent) => {
-      if (scrollState.current.disabled) return;
+      if (scrollState.current.disabled || e.touches.length !== 1) {
+        scrollState.current.touchActive = false;
+        return;
+      }
       scrollState.current.touchActive = true;
       scrollState.current.touchVel = 0;
       scrollState.current.touchLastY = e.touches[0].clientY;
@@ -162,6 +165,10 @@ export function SmoothScrollStage({
 
     const onTouchMove = (e: TouchEvent) => {
       if (!scrollState.current.touchActive || scrollState.current.disabled) return;
+      if (e.touches.length !== 1) {
+        scrollState.current.touchActive = false;
+        return;
+      }
       const now = performance.now();
       const y = e.touches[0].clientY;
       const dy = scrollState.current.touchLastY - y;
@@ -194,8 +201,13 @@ export function SmoothScrollStage({
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (scrollState.current.disabled) return;
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const isInteractiveControl =
+        tag === 'BUTTON' ||
+        tag === 'A' ||
+        target?.getAttribute('role') === 'button';
       const step = viewport.clientHeight * 0.72;
       if (e.key === 'ArrowDown') {
         scrollState.current.targetY += 120;
@@ -203,7 +215,7 @@ export function SmoothScrollStage({
       } else if (e.key === 'ArrowUp') {
         scrollState.current.targetY -= 120;
         clampTarget();
-      } else if (e.key === 'PageDown' || e.key === ' ') {
+      } else if (e.key === 'PageDown' || (e.key === ' ' && !isInteractiveControl)) {
         e.preventDefault();
         scrollState.current.targetY += step;
         clampTarget();
@@ -219,6 +231,7 @@ export function SmoothScrollStage({
     };
 
     const onScrollTo = (e: Event) => {
+      if (scrollState.current.disabled) return;
       const y = (e as CustomEvent<number>).detail;
       if (typeof y === 'number' && !Number.isNaN(y)) {
         scrollState.current.targetY = y;
@@ -226,6 +239,23 @@ export function SmoothScrollStage({
       }
     };
 
+    // Absorb any browser-initiated native scroll (e.g. Tab focus / scrollIntoView)
+    // so .edge-blur--top and .edge-blur--bottom NEVER detach from the viewport edges.
+    const onNativeScroll = () => {
+      if (viewport.scrollTop !== 0) {
+        const delta = viewport.scrollTop;
+        viewport.scrollTop = 0;
+        if (!scrollState.current.disabled) {
+          scrollState.current.targetY += delta;
+          clampTarget();
+        }
+      }
+      if (viewport.scrollLeft !== 0) {
+        viewport.scrollLeft = 0;
+      }
+    };
+
+    viewport.addEventListener('scroll', onNativeScroll, { passive: true });
     viewport.addEventListener('wheel', onWheel, { passive: false });
     viewport.addEventListener('touchstart', onTouchStart, { passive: true });
     viewport.addEventListener('touchmove', onTouchMove, { passive: true });
@@ -292,6 +322,7 @@ export function SmoothScrollStage({
     return () => {
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      viewport.removeEventListener('scroll', onNativeScroll);
       viewport.removeEventListener('wheel', onWheel);
       viewport.removeEventListener('touchstart', onTouchStart);
       viewport.removeEventListener('touchmove', onTouchMove);
@@ -302,11 +333,11 @@ export function SmoothScrollStage({
     };
   }, [resetKey, rememberScroll]);
 
-  // Exact pixel scales matching LENS_MAX_NORM * 2 (= 1.2308 * H) with subtle optical RGB Cauchy dispersion
+  // Exact pixel scales matching LENS_MAX_NORM * 2 (= 1.2308 * H) with refined optical RGB Cauchy dispersion
   const baseScale = lensBox.h * (LENS_MAX_NORM * 2);
-  const scaleR = (baseScale * 0.88).toFixed(2);
+  const scaleR = (baseScale * 0.925).toFixed(2);
   const scaleG = baseScale.toFixed(2);
-  const scaleB = (baseScale * 1.12).toFixed(2);
+  const scaleB = (baseScale * 1.075).toFixed(2);
 
   return (
     <div ref={viewportRef} className="smooth-viewport">

@@ -5,10 +5,15 @@ import { TileFlipPayload } from './CreativeSpace';
 
 interface ProjectsIndexProps {
   projects: Project[];
+  isOutgoing?: boolean;
   onSelectProject: (payload: TileFlipPayload) => void;
 }
 
-export function ProjectsIndex({ projects, onSelectProject }: ProjectsIndexProps) {
+export function ProjectsIndex({
+  projects,
+  isOutgoing = false,
+  onSelectProject,
+}: ProjectsIndexProps) {
   const [hovered, setHovered] = useState(false);
   const cursorRef = useRef<HTMLDivElement | null>(null);
   const cursorPosRef = useRef({ tx: 0, ty: 0, cx: 0, cy: 0 });
@@ -54,7 +59,11 @@ export function ProjectsIndex({ projects, onSelectProject }: ProjectsIndexProps)
 
   return (
     <>
-      <SmoothScrollStage resetKey="projects-index" rememberScroll>
+      <SmoothScrollStage
+        resetKey="projects-index"
+        rememberScroll
+        disabled={isOutgoing}
+      >
         <div className="projects-intro">
           <span className="projects-intro__sans">A Curated Selection of </span>
           <span className="projects-intro__serif">

@@ -434,9 +434,11 @@ button,
   transition: box-shadow 0.3s var(--ease-expo), border-color 0.3s ease;
 }
 
-.space-card:hover {
-  border-color: rgba(0, 0, 0, 0.22);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.16);
+@media (hover: hover) and (pointer: fine) {
+  .space-card:hover {
+    border-color: rgba(0, 0, 0, 0.22);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.16);
+  }
 }
 
 .space-card--logo {

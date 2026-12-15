@@ -221,6 +221,7 @@ export function CreativeSpace({
     root.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
     root.addEventListener('wheel', onWheel, { passive: false });
 
     let rafId = 0;
@@ -342,6 +343,7 @@ export function CreativeSpace({
       root.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
       root.removeEventListener('wheel', onWheel);
     };
   }, []);
