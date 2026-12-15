@@ -298,8 +298,8 @@ export const PROJECTS: Project[] = [
       },
       {
         src: '/projects/crosscourt/04-details.webp',
-        alt: 'CROSSCOURT — Location, Private Events & Venue Details',
-        caption: 'Parties, Private Events & Venue Directory',
+        alt: 'CROSSCOURT — Court Rules, Etiquette & Venue Location',
+        caption: 'Court Rules, Etiquette & Venue Location',
       },
     ],
     sections: [

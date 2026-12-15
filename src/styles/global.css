@@ -12,7 +12,8 @@
   --drawer-bg: rgba(240, 240, 240, 0.88);
   --blur-glass: blur(40px);
   --ctrl-h: 29px;
-  --radius-pill: 4px;
+  --radius-pill: 10px;
+  --radius-drawer: 18px;
   --mat-default: #eff1fd;
 
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
@@ -70,8 +71,9 @@ button {
    ====================================================== */
 .ui-pill {
   height: var(--ctrl-h);
-  padding: 0 9px;
+  padding: 0 10px;
   border-radius: var(--radius-pill);
+  corner-shape: squircle;
   background: var(--pill-bg);
   backdrop-filter: var(--blur-glass);
   -webkit-backdrop-filter: var(--blur-glass);
@@ -146,7 +148,7 @@ button {
 }
 
 .nav-pill {
-  padding: 0 8px;
+  padding: 0 9px;
 }
 
 .nav-pill__label-wrap {
@@ -353,7 +355,8 @@ button {
   position: absolute;
   top: 50%;
   left: 50%;
-  border-radius: 10px;
+  border-radius: 22%;
+  corner-shape: squircle;
   overflow: hidden;
   background: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.07);
@@ -610,8 +613,9 @@ button {
   bottom: 10px;
   left: 10px;
   z-index: 20;
-  padding: 4px 8px;
-  border-radius: 4px;
+  padding: 4px 9px;
+  border-radius: 9px;
+  corner-shape: squircle;
   background: rgba(255, 255, 255, 0.72);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
@@ -650,8 +654,9 @@ button {
   left: 0;
   z-index: 800;
   pointer-events: none;
-  padding: 5px 11px;
-  border-radius: 4px;
+  padding: 5px 12px;
+  border-radius: 9px;
+  corner-shape: squircle;
   background: rgba(255, 255, 255, 0.76);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -745,9 +750,10 @@ button {
   top: 8px;
   left: calc(8px + var(--ctrl-h) + 4px);
   z-index: 850;
-  width: 96px;
+  width: 98px;
   height: var(--ctrl-h);
   border-radius: var(--radius-pill);
+  corner-shape: squircle;
   background: var(--pill-bg);
   backdrop-filter: var(--blur-glass);
   -webkit-backdrop-filter: var(--blur-glass);
@@ -757,6 +763,7 @@ button {
   transition:
     width 0.42s var(--ease-expo),
     height 0.42s var(--ease-expo),
+    border-radius 0.42s var(--ease-expo),
     background 0.32s ease,
     box-shadow 0.35s ease;
   will-change: width, height;
@@ -771,6 +778,7 @@ button {
 .project-info-wrap.is-open {
   width: min(440px, calc(100vw - 49px));
   height: min(450px, calc(100dvh - 56px));
+  border-radius: var(--radius-drawer);
   background: var(--drawer-bg);
   box-shadow: 0 20px 54px rgba(0, 0, 0, 0.1);
 }
@@ -1635,6 +1643,8 @@ button {
 @media (max-width: 900px) {
   :root {
     --ctrl-h: 36px;
+    --radius-pill: 12px;
+    --radius-drawer: 22px;
   }
 
   .top-nav {

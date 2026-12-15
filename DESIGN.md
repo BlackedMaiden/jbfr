@@ -23,7 +23,7 @@ Minimalist Swiss-editorial gallery monograph on pure white (`#FFFFFF`) with shar
 ## 4. Unified Control Geometry
 All header-level interactive controls share identical proportions and optical glass styling:
 - Height: `29px` desktop / `36px` mobile (`<= 900px`) (`--ctrl-h`)
-- Border radius: `4px` (`--radius-pill`)
+- Squircle geometry: `10px` desktop / `12px` mobile (`--radius-pill`) and `18px` / `22px` expanded drawer (`--radius-drawer`) with progressive `corner-shape: squircle` (plus `22%` iOS-style app-icon squircles on the 3D Favicons tiles)
 - Surface: `--pill-bg` + `backdrop-filter: blur(40px)` (no hard outer stroke)
 - Gap between sibling pills: `4px` desktop / `5px` mobile
 - Icon-only controls (e.g. `<` Back): square `--ctrl-h × --ctrl-h` pill pinned top-left across desktop & mobile
