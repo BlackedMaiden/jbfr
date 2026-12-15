@@ -128,7 +128,7 @@ export function App() {
           setSlide(null);
           slideTimerRef.current = null;
         },
-        direction === 'favicon-rise' ? 1120 : 800,
+        direction === 'favicon-rise' ? 1480 : 800,
       );
     },
     [],
@@ -284,7 +284,7 @@ export function App() {
 
   const slideEase = 'transform 0.76s cubic-bezier(0.76, 0, 0.24, 1)';
   const sphereExitEase =
-    'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease';
+    'transform 0.42s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1)';
 
   const isFaviconRise = slide?.direction === 'favicon-rise';
 

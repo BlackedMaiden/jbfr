@@ -299,32 +299,32 @@ button {
 }
 
 .route-layer--favicon-rise .detail-hero__title {
-  animation-delay: 0.16s;
+  animation-delay: 0.47s;
 }
 
 .route-layer--favicon-rise .detail-hero__disc {
-  animation-delay: 0.23s;
+  animation-delay: 0.55s;
 }
 
 .route-layer--favicon-rise .detail-hero__action {
-  animation-delay: 0.3s;
+  animation-delay: 0.63s;
 }
 
 .route-layer--favicon-rise .detail-back-btn {
-  animation-delay: 0.26s;
+  animation-delay: 0.59s;
 }
 
 .route-layer--favicon-rise .project-info-wrap {
-  animation-delay: 0.32s;
+  animation-delay: 0.67s;
 }
 
 .route-layer--favicon-rise #detail-hero-media {
-  animation: detailHeroRise 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+  animation: detailHeroRise 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.03s both;
   will-change: transform, opacity;
 }
 
 .route-layer--favicon-rise #detail-hero-media ~ * {
-  animation: detailHeroRise 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+  animation: detailHeroRise 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.09s both;
 }
 
 .route-layer:not(.route-layer--outgoing):not(.route-layer--flip-bg) {
@@ -1749,7 +1749,7 @@ button {
   }
 
   .route-layer--favicon-rise .project-info-wrap {
-    animation-delay: 0.32s;
+    animation-delay: 0.67s;
   }
 
   .project-info-trigger {
