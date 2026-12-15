@@ -406,32 +406,22 @@ export function ProjectDetail({
                   const isFeatured =
                     !isCompact && Boolean(section.featuredFirst) && itemIdx === 0;
                   return (
-                    <article
+                    <div
                       key={img.src}
                       className={`detail-annotated-card ${
                         isFeatured ? 'detail-annotated-card--featured' : ''
                       } ${isCompact ? 'detail-annotated-card--compact' : ''}`}
                       style={{ background: project.matColor }}
+                      onClick={() => openLightbox(img)}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Inspect ${img.caption}`}
+                      onKeyDown={(e) => e.key === 'Enter' && openLightbox(img)}
                     >
-                      <div
-                        className="detail-mat-frame detail-mat-frame--clickable"
-                        onClick={() => openLightbox(img)}
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`Inspect ${img.caption}`}
-                        onKeyDown={(e) => e.key === 'Enter' && openLightbox(img)}
-                      >
+                      <div className="detail-mat-frame detail-mat-frame--clickable">
                         <img src={img.src} alt={img.alt} loading="lazy" />
                       </div>
-                      <div className="detail-annotated-meta">
-                        <h3 className="detail-annotated-title">{img.caption}</h3>
-                        {img.description && (
-                          <p className="detail-annotated-desc">
-                            {img.description}
-                          </p>
-                        )}
-                      </div>
-                    </article>
+                    </div>
                   );
                 })}
               </div>
@@ -469,7 +459,7 @@ export function ProjectDetail({
         </footer>
       </SmoothScrollStage>
 
-      {/* Gallery-White Frosted Lightbox with Keyboard + Pill Navigation */}
+      {/* Gallery-White Frosted Lightbox with Stationary Grid Controls */}
       {lightbox &&
         lightboxIdx !== null &&
         createPortal(
@@ -480,70 +470,71 @@ export function ProjectDetail({
             aria-label={lightbox.caption}
             onClick={() => setLightboxIdx(null)}
           >
-            <img
-              src={lightbox.src}
-              alt={lightbox.alt}
-              onClick={(e) => e.stopPropagation()}
-            />
+            <div className="lightbox__stage" onClick={(e) => e.stopPropagation()}>
+              <img src={lightbox.src} alt={lightbox.alt} />
+            </div>
+
             <div className="lightbox__bar" onClick={(e) => e.stopPropagation()}>
-              {allImages.length > 1 && (
-                <div className="lightbox__nav">
-                  <button
-                    type="button"
-                    className="ui-pill lightbox__arrow"
-                    aria-label="Previous screen"
-                    onClick={() =>
-                      setLightboxIdx(
-                        (lightboxIdx - 1 + allImages.length) % allImages.length,
-                      )
-                    }
-                  >
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      aria-hidden="true"
+              <div className="lightbox__slot-left">
+                {allImages.length > 1 && (
+                  <div className="lightbox__nav">
+                    <button
+                      type="button"
+                      className="ui-pill lightbox__arrow"
+                      aria-label="Previous screen"
+                      onClick={() =>
+                        setLightboxIdx(
+                          (lightboxIdx - 1 + allImages.length) % allImages.length,
+                        )
+                      }
                     >
-                      <path
-                        d="M10.25 3.5L5.75 8L10.25 12.5"
-                        stroke="currentColor"
-                        strokeWidth="1.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </button>
-                  <span className="lightbox__counter">
-                    {String(lightboxIdx + 1).padStart(2, '0')} /{' '}
-                    {String(allImages.length).padStart(2, '0')}
-                  </span>
-                  <button
-                    type="button"
-                    className="ui-pill lightbox__arrow"
-                    aria-label="Next screen"
-                    onClick={() =>
-                      setLightboxIdx((lightboxIdx + 1) % allImages.length)
-                    }
-                  >
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      aria-hidden="true"
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M10.25 3.5L5.75 8L10.25 12.5"
+                          stroke="currentColor"
+                          strokeWidth="1.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                    <span className="lightbox__counter">
+                      {String(lightboxIdx + 1).padStart(2, '0')} /{' '}
+                      {String(allImages.length).padStart(2, '0')}
+                    </span>
+                    <button
+                      type="button"
+                      className="ui-pill lightbox__arrow"
+                      aria-label="Next screen"
+                      onClick={() =>
+                        setLightboxIdx((lightboxIdx + 1) % allImages.length)
+                      }
                     >
-                      <path
-                        d="M5.75 3.5L10.25 8L5.75 12.5"
-                        stroke="currentColor"
-                        strokeWidth="1.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </button>
-                </div>
-              )}
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M5.75 3.5L10.25 8L5.75 12.5"
+                          stroke="currentColor"
+                          strokeWidth="1.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                )}
+              </div>
 
               <div className="lightbox__text">
                 <span className="lightbox__title">{lightbox.caption}</span>
@@ -552,13 +543,15 @@ export function ProjectDetail({
                 )}
               </div>
 
-              <button
-                type="button"
-                className="ui-pill lightbox__close"
-                onClick={() => setLightboxIdx(null)}
-              >
-                Close
-              </button>
+              <div className="lightbox__slot-right">
+                <button
+                  type="button"
+                  className="ui-pill lightbox__close"
+                  onClick={() => setLightboxIdx(null)}
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>,
           document.body,
