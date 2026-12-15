@@ -80,11 +80,20 @@ button {
   justify-content: center;
   color: var(--ink);
   white-space: nowrap;
-  transition: background 0.22s ease, opacity 0.22s ease;
+  transition:
+    background 0.22s ease,
+    opacity 0.22s ease,
+    transform 0.14s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.ui-pill:hover {
-  background: var(--pill-hover);
+.ui-pill:active {
+  transform: scale(0.965);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ui-pill:hover {
+    background: var(--pill-hover);
+  }
 }
 
 /* ======================================================
@@ -199,11 +208,6 @@ button {
 .route-layer--flip-bg {
   pointer-events: none;
   z-index: 1;
-  transition: transform 0.54s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.route-layer--flip-sphere-recede {
-  transform: scale(0.94);
 }
 
 .route-layer--flip-hidden {
@@ -715,63 +719,6 @@ button {
   transition: object-position 0.72s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Favicon Sphere -> Monograph Hero Morph (zero snap on click, silky cross-bloom) */
-.flip-ghost--favicon {
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.12);
-  transition:
-    left 0.78s cubic-bezier(0.22, 1, 0.36, 1),
-    top 0.78s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.78s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.78s cubic-bezier(0.22, 1, 0.36, 1),
-    border-radius 0.78s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.28s ease;
-}
-
-.flip-ghost--favicon .flip-ghost__hero {
-  opacity: 0;
-  transform: scale(1.06);
-  transition:
-    opacity 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.1s,
-    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1),
-    object-position 0.78s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.flip-ghost--favicon.is-expanded .flip-ghost__hero {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.flip-ghost__logo-layer {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 1;
-  transform: scale(1);
-  transition:
-    opacity 0.36s cubic-bezier(0.4, 0, 0.2, 1) 0.04s,
-    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.flip-ghost--favicon.is-expanded .flip-ghost__logo-layer {
-  opacity: 0;
-  transform: scale(1.08);
-}
-
-.flip-ghost__logo-layer img.logo-img--full {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.flip-ghost__logo-layer img.logo-img--padded {
-  width: 82%;
-  height: 82%;
-  object-fit: contain;
-}
-
 /* ======================================================
    PROJECT DETAIL (/projects/:slug — ERICA BASILE STYLE)
    ====================================================== */
@@ -815,8 +762,10 @@ button {
   will-change: width, height;
 }
 
-.project-info-wrap:not(.is-open):hover {
-  background: var(--pill-hover);
+@media (hover: hover) and (pointer: fine) {
+  .project-info-wrap:not(.is-open):hover {
+    background: var(--pill-hover);
+  }
 }
 
 .project-info-wrap.is-open {
@@ -955,6 +904,15 @@ button {
 .ext-icon {
   display: inline-block;
   flex-shrink: 0;
+  transition: transform 0.18s var(--ease-expo);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .detail-hero__link:hover .ext-icon,
+  .project-info__live:hover .ext-icon,
+  .ed-contact-link:hover .ext-icon {
+    transform: translate3d(2px, -2px, 0);
+  }
 }
 
 .detail-hero__note {
@@ -1056,6 +1014,11 @@ button {
 .detail-tab-pill {
   padding: 0 10px;
   gap: 3px;
+  transition:
+    background 0.2s var(--ease-expo),
+    color 0.2s ease,
+    opacity 0.22s ease,
+    transform 0.14s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .detail-tab-pill__label {
@@ -1080,9 +1043,11 @@ button {
   color: var(--bg);
 }
 
-.detail-tab-pill.is-active:hover {
-  background: var(--ink);
-  opacity: 0.9;
+@media (hover: hover) and (pointer: fine) {
+  .detail-tab-pill.is-active:hover {
+    background: var(--ink);
+    opacity: 0.9;
+  }
 }
 
 .detail-tab-pill.is-active .detail-tab-pill__count {
@@ -1133,6 +1098,21 @@ button {
 
 .detail-sub-section--tabbed {
   margin-top: 0;
+}
+
+@keyframes moduleSectionEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.detail-sub-section--enter {
+  animation: moduleSectionEnter 0.24s var(--ease-expo) both;
 }
 
 .detail-sub-header {
@@ -1254,6 +1234,59 @@ button {
   }
 }
 
+@keyframes lightboxExit {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes lightboxFigureOpen {
+  from {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes lightboxFigureClose {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+}
+
+@keyframes lightboxSlideNext {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes lightboxSlidePrev {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 .lightbox {
   position: fixed;
   inset: 0;
@@ -1267,7 +1300,16 @@ button {
   justify-items: center;
   padding: 28px 32px 24px;
   gap: 18px;
-  animation: lightboxFade 0.24s ease;
+  animation: lightboxFade 0.24s var(--ease-expo) both;
+}
+
+.lightbox.is-closing {
+  pointer-events: none;
+  animation: lightboxExit 0.18s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+
+.lightbox.is-closing .lightbox__figure {
+  animation: lightboxFigureClose 0.18s cubic-bezier(0.23, 1, 0.32, 1) forwards;
 }
 
 .lightbox__stage {
@@ -1286,6 +1328,18 @@ button {
   gap: 16px;
   max-width: min(1240px, 92vw);
   max-height: 100%;
+}
+
+.lightbox__figure--open {
+  animation: lightboxFigureOpen 0.24s var(--ease-expo) both;
+}
+
+.lightbox__figure--next {
+  animation: lightboxSlideNext 0.18s var(--ease-expo) both;
+}
+
+.lightbox__figure--prev {
+  animation: lightboxSlidePrev 0.18s var(--ease-expo) both;
 }
 
 .lightbox__figure img {
@@ -1761,8 +1815,20 @@ button {
   .flip-ghost,
   .nav-pill__label-wrap,
   .project-info-wrap,
-  .lightbox {
+  .ext-icon,
+  .ui-pill {
     animation: none !important;
     transition: none !important;
+  }
+
+  .detail-sub-section--enter,
+  .lightbox__figure--open,
+  .lightbox__figure--next,
+  .lightbox__figure--prev {
+    animation: lightboxFade 0.16s ease both !important;
+  }
+
+  .lightbox.is-closing {
+    animation: lightboxExit 0.14s ease forwards !important;
   }
 }

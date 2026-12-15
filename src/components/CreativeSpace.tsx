@@ -6,15 +6,12 @@ export interface TileFlipPayload {
   imageSrc: string;
   rect: DOMRect;
   objectPosition?: string;
-  logoSrc?: string;
-  logoBg?: string;
-  logoPadded?: boolean;
 }
 
 interface CreativeSpaceProps {
   skipIntro: boolean;
   onIntroComplete: () => void;
-  onSelectTile: (payload: TileFlipPayload) => void;
+  onSelectFavicon: (slug: string) => void;
 }
 
 interface GlobeLogoNode {
@@ -108,7 +105,7 @@ function orthonormalize(m: Mat3): Mat3 {
 export function CreativeSpace({
   skipIntro,
   onIntroComplete,
-  onSelectTile,
+  onSelectFavicon,
 }: CreativeSpaceProps) {
   const [settled, setSettled] = useState(skipIntro);
   const [counter, setCounter] = useState(skipIntro ? 100 : 1);
@@ -349,22 +346,10 @@ export function CreativeSpace({
     };
   }, []);
 
-  const handleCardClick = (project: Project, el: HTMLButtonElement) => {
+  const handleCardClick = (project: Project) => {
     if (motionRef.current.dragDist > 8) return;
-    const rect = el.getBoundingClientRect();
     setHoveredProject(null);
-    onSelectTile({
-      slug: project.slug,
-      imageSrc: project.images[0].src,
-      rect,
-      objectPosition:
-        project.images[0].src === project.cover && project.coverPosition
-          ? project.coverPosition
-          : 'center top',
-      logoSrc: project.logo,
-      logoBg: project.logoBg,
-      logoPadded: project.slug === 'hoot-pos',
-    });
+    onSelectFavicon(project.slug);
   };
 
   return (
@@ -398,7 +383,7 @@ export function CreativeSpace({
               setHoveredProject(node.project);
             }}
             onMouseLeave={() => setHoveredProject(null)}
-            onClick={(e) => handleCardClick(node.project, e.currentTarget)}
+            onClick={() => handleCardClick(node.project)}
           >
             <img
               src={node.project.logo}

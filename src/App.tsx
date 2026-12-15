@@ -47,15 +47,12 @@ interface FlipExpansionState {
   borderRadius: number;
   objectPosition: string;
   crossfadeOnLand: boolean;
-  logoSrc?: string;
-  logoBg?: string;
-  logoPadded?: boolean;
   phase: 'init' | 'expanding' | 'choreograph' | 'landed' | 'settled';
 }
 
 interface SlideState {
   outgoing: ActiveRoute;
-  direction: 'forward' | 'backward';
+  direction: 'forward' | 'backward' | 'up';
   active: boolean;
 }
 
@@ -68,7 +65,6 @@ export function App() {
   const flipTimersRef = useRef<number[]>([]);
   const slideTimerRef = useRef<number | null>(null);
   const routeRef = useRef<ActiveRoute>(route);
-  const returnTabRef = useRef<'home' | 'projects'>('projects');
   routeRef.current = route;
 
   const clearFlipTimers = () => {
@@ -84,7 +80,11 @@ export function App() {
   };
 
   const navigate = useCallback(
-    (next: ActiveRoute, mode?: 'flip' | 'instant', fromHashEvent = false) => {
+    (
+      next: ActiveRoute,
+      mode?: 'flip' | 'instant' | 'slide-up',
+      fromHashEvent = false,
+    ) => {
       const prev = routeRef.current;
       if (routeKeyOf(prev) === routeKeyOf(next)) return;
 
@@ -98,12 +98,6 @@ export function App() {
 
       clearSlideTimer();
 
-      if (prev.type === 'home' || prev.type === 'projects') {
-        if (next.type === 'project') {
-          returnTabRef.current = prev.type;
-        }
-      }
-
       if (mode === 'flip' || mode === 'instant') {
         setSlide(null);
         setRoute(next);
@@ -113,8 +107,12 @@ export function App() {
       clearFlipTimers();
       setFlip(null);
 
-      const direction =
-        routeOrder(next) >= routeOrder(prev) ? 'forward' : 'backward';
+      const direction: SlideState['direction'] =
+        mode === 'slide-up'
+          ? 'up'
+          : routeOrder(next) >= routeOrder(prev)
+            ? 'forward'
+            : 'backward';
 
       setRoute(next);
       setSlide({ outgoing: prev, direction, active: false });
@@ -125,15 +123,18 @@ export function App() {
         });
       });
 
-      slideTimerRef.current = window.setTimeout(() => {
-        setSlide(null);
-        slideTimerRef.current = null;
-      }, 800);
+      slideTimerRef.current = window.setTimeout(
+        () => {
+          setSlide(null);
+          slideTimerRef.current = null;
+        },
+        direction === 'up' ? 760 : 800,
+      );
     },
     [],
   );
 
-  // Zero-Pop FLIP Card -> Full-Screen Monograph Expansion with Staggered Text & Chrome
+  // Zero-Pop FLIP Card -> Full-Screen Monograph Expansion (Projects Grid)
   const handleTileFlipToProject = useCallback(
     (payload: TileFlipPayload) => {
       const outgoing = routeRef.current;
@@ -142,11 +143,8 @@ export function App() {
       setSlide(null);
 
       const targetProject = PROJECTS.find((p) => p.slug === payload.slug);
-      const isFaviconMorph = Boolean(payload.logoSrc);
       const crossfadeOnLand =
-        !isFaviconMorph &&
-        Boolean(targetProject) &&
-        targetProject!.images[0].src !== payload.imageSrc;
+        Boolean(targetProject) && targetProject!.images[0].src !== payload.imageSrc;
 
       setFlip({
         src: payload.imageSrc,
@@ -155,12 +153,9 @@ export function App() {
         top: payload.rect.top,
         width: payload.rect.width,
         height: payload.rect.height,
-        borderRadius: outgoing.type === 'home' ? 10 : 0,
+        borderRadius: 0,
         objectPosition: payload.objectPosition ?? 'center top',
         crossfadeOnLand,
-        logoSrc: payload.logoSrc,
-        logoBg: payload.logoBg,
-        logoPadded: payload.logoPadded,
         phase: 'init',
       });
 
@@ -197,37 +192,28 @@ export function App() {
               : null,
           );
 
-          // 1. Once white veil covers outgoing grid/sphere, reveal page canvas & start staggered text/button entrances
-          const choreographId = window.setTimeout(
-            () => {
-              setFlip((prev) => (prev ? { ...prev, phase: 'choreograph' } : null));
-            },
-            isFaviconMorph ? 460 : 430,
-          );
+          // 1. Once white veil covers outgoing grid, reveal page canvas & start staggered text/button entrances
+          const choreographId = window.setTimeout(() => {
+            setFlip((prev) => (prev ? { ...prev, phase: 'choreograph' } : null));
+          }, 430);
 
           // 2. Once ghost glide finishes at exact hero coords, turn real #detail-hero-media opaque underneath
-          const landedId = window.setTimeout(
-            () => {
-              setFlip((prev) => (prev ? { ...prev, phase: 'landed' } : null));
-            },
-            isFaviconMorph ? 810 : 760,
-          );
+          const landedId = window.setTimeout(() => {
+            setFlip((prev) => (prev ? { ...prev, phase: 'landed' } : null));
+          }, 760);
 
           // 3. Remove ghost invisibly over identical opaque hero (or after smooth crossfade if cover !== hero)
           const settledId = window.setTimeout(
             () => {
               setFlip((prev) => (prev ? { ...prev, phase: 'settled' } : null));
             },
-            crossfadeOnLand ? 1060 : isFaviconMorph ? 870 : 820,
+            crossfadeOnLand ? 1060 : 820,
           );
 
           // 4. Clean up flip state after all staggered entrances finish
-          const clearId = window.setTimeout(
-            () => {
-              setFlip(null);
-            },
-            isFaviconMorph ? 1560 : 1480,
-          );
+          const clearId = window.setTimeout(() => {
+            setFlip(null);
+          }, 1480);
 
           flipTimersRef.current.push(choreographId, landedId, settledId, clearId);
         });
@@ -268,7 +254,7 @@ export function App() {
         <CreativeSpace
           skipIntro={isOutgoing || introDone}
           onIntroComplete={handleIntroComplete}
-          onSelectTile={handleTileFlipToProject}
+          onSelectFavicon={(slug) => navigate({ type: 'project', slug }, 'slide-up')}
         />
       );
     }
@@ -288,35 +274,57 @@ export function App() {
       <ProjectDetail
         project={proj}
         projects={PROJECTS}
-        onBack={() => navigate({ type: returnTabRef.current })}
+        onBack={() => navigate({ type: 'projects' })}
         onSelectProject={(slug) => navigate({ type: 'project', slug })}
       />
     );
   };
 
   const slideEase = 'transform 0.76s cubic-bezier(0.76, 0, 0.24, 1)';
+  const sheetEase = 'transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)';
+  const recedeEase =
+    'transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.56s ease';
+
   const incomingStyle = slide
-    ? {
-        transform: slide.active
-          ? 'translate3d(0, 0, 0)'
-          : slide.direction === 'forward'
-            ? 'translate3d(100vw, 0, 0)'
-            : 'translate3d(-100vw, 0, 0)',
-        transition: slide.active ? slideEase : 'none',
-        willChange: 'transform' as const,
-      }
+    ? slide.direction === 'up'
+      ? {
+          transform: slide.active
+            ? 'translate3d(0, 0, 0)'
+            : 'translate3d(0, 100dvh, 0)',
+          transition: slide.active ? sheetEase : 'none',
+          boxShadow: '0 -18px 48px rgba(0, 0, 0, 0.08)',
+          willChange: 'transform' as const,
+        }
+      : {
+          transform: slide.active
+            ? 'translate3d(0, 0, 0)'
+            : slide.direction === 'forward'
+              ? 'translate3d(100vw, 0, 0)'
+              : 'translate3d(-100vw, 0, 0)',
+          transition: slide.active ? slideEase : 'none',
+          willChange: 'transform' as const,
+        }
     : undefined;
 
   const outgoingStyle = slide
-    ? {
-        transform: slide.active
-          ? slide.direction === 'forward'
-            ? 'translate3d(-100vw, 0, 0)'
-            : 'translate3d(100vw, 0, 0)'
-          : 'translate3d(0, 0, 0)',
-        transition: slide.active ? slideEase : 'none',
-        willChange: 'transform' as const,
-      }
+    ? slide.direction === 'up'
+      ? {
+          transform: slide.active
+            ? 'translate3d(0, -32px, 0) scale(0.95)'
+            : 'translate3d(0, 0, 0) scale(1)',
+          opacity: slide.active ? 0.32 : 1,
+          transition: slide.active ? recedeEase : 'none',
+          willChange: 'transform, opacity' as const,
+        }
+      : {
+          transform: slide.active
+            ? slide.direction === 'forward'
+              ? 'translate3d(-100vw, 0, 0)'
+              : 'translate3d(100vw, 0, 0)'
+            : 'translate3d(0, 0, 0)',
+          transition: slide.active ? slideEase : 'none',
+          willChange: 'transform' as const,
+        }
     : undefined;
 
   const showFlipOutgoing =
@@ -344,11 +352,7 @@ export function App() {
         {showFlipOutgoing && (
           <div
             key={`flip-out-${routeKeyOf(flip.outgoing)}`}
-            className={`route-layer route-layer--flip-bg ${
-              flip.logoSrc && flip.phase === 'expanding'
-                ? 'route-layer--flip-sphere-recede'
-                : ''
-            }`}
+            className="route-layer route-layer--flip-bg"
             aria-hidden="true"
           >
             {renderPage(flip.outgoing, true)}
@@ -386,9 +390,7 @@ export function App() {
       )}
       {showFlipGhost && (
         <div
-          className={`flip-ghost ${flip.logoSrc ? 'flip-ghost--favicon' : ''} ${
-            flip.phase !== 'init' ? 'is-expanded' : ''
-          } ${
+          className={`flip-ghost ${flip.phase !== 'init' ? 'is-expanded' : ''} ${
             flip.phase === 'landed' && flip.crossfadeOnLand ? 'is-crossfading' : ''
           }`}
           style={{
@@ -397,30 +399,14 @@ export function App() {
             width: flip.width,
             height: flip.height,
             borderRadius: flip.borderRadius,
-            background: flip.logoBg ?? '#ffffff',
           }}
           aria-hidden="true"
         >
           <img
             src={flip.src}
             alt=""
-            className={flip.logoSrc ? 'flip-ghost__hero' : undefined}
             style={{ objectPosition: flip.objectPosition }}
           />
-          {flip.logoSrc && (
-            <div
-              className="flip-ghost__logo-layer"
-              style={{ background: flip.logoBg ?? '#ffffff' }}
-            >
-              <img
-                src={flip.logoSrc}
-                alt=""
-                className={
-                  flip.logoPadded ? 'logo-img--padded' : 'logo-img--full'
-                }
-              />
-            </div>
-          )}
         </div>
       )}
     </>

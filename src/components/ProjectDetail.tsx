@@ -18,12 +18,22 @@ export function ProjectDetail({
 }: ProjectDetailProps) {
   const [infoOpen, setInfoOpen] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [lightboxClosing, setLightboxClosing] = useState(false);
+  const [lightboxDir, setLightboxDir] = useState<'open' | 'next' | 'prev' | 'instant'>('open');
   const [activeTab, setActiveTab] = useState<number | 'all'>(0);
+  const [tabSwitchTick, setTabSwitchTick] = useState(0);
   const drawerRef = useRef<HTMLElement | null>(null);
   const tabsWrapRef = useRef<HTMLDivElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const selectTab = (tab: number | 'all') => {
+    if (tab === activeTab) return;
+    setActiveTab(tab);
+    setTabSwitchTick((t) => t + 1);
+  };
 
   const selectTabFromBottom = (tab: number | 'all') => {
-    setActiveTab(tab);
+    selectTab(tab);
     if (tabsWrapRef.current) {
       window.dispatchEvent(
         new CustomEvent('smooth-scroll-to', {
@@ -44,40 +54,74 @@ export function ProjectDetail({
   );
 
   const openLightbox = (img: ProjectImage) => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
     const idx = allImages.findIndex((item) => item.src === img.src);
+    setLightboxClosing(false);
+    setLightboxDir('open');
     setLightboxIdx(idx >= 0 ? idx : 0);
+  };
+
+  const closeLightbox = () => {
+    if (lightboxIdx === null || lightboxClosing) return;
+    setLightboxClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      setLightboxIdx(null);
+      setLightboxClosing(false);
+      closeTimerRef.current = null;
+    }, 180);
+  };
+
+  const stepLightbox = (delta: 1 | -1, viaKeyboard = false) => {
+    if (lightboxIdx === null || allImages.length <= 1) return;
+    setLightboxDir(viaKeyboard ? 'instant' : delta > 0 ? 'next' : 'prev');
+    setLightboxIdx((i) =>
+      i === null ? null : (i + delta + allImages.length) % allImages.length,
+    );
   };
 
   const lightbox = lightboxIdx !== null ? (allImages[lightboxIdx] ?? null) : null;
 
   useEffect(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
     setInfoOpen(false);
+    setLightboxClosing(false);
     setLightboxIdx(null);
     setActiveTab(0);
+    setTabSwitchTick(0);
   }, [project.slug]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (lightboxIdx !== null) setLightboxIdx(null);
+        if (lightboxIdx !== null) closeLightbox();
         else if (infoOpen) setInfoOpen(false);
       } else if (lightboxIdx !== null && allImages.length > 1) {
         if (e.key === 'ArrowRight') {
           e.preventDefault();
-          setLightboxIdx((i) =>
-            i === null ? null : (i + 1) % allImages.length,
-          );
+          stepLightbox(1, true);
         } else if (e.key === 'ArrowLeft') {
           e.preventDefault();
-          setLightboxIdx((i) =>
-            i === null ? null : (i - 1 + allImages.length) % allImages.length,
-          );
+          stepLightbox(-1, true);
         }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [lightboxIdx, infoOpen, allImages.length]);
+  }, [lightboxIdx, lightboxClosing, infoOpen, allImages.length]);
 
   useEffect(() => {
     if (!infoOpen) return;
@@ -355,7 +399,7 @@ export function ProjectDetail({
                     role="tab"
                     aria-selected={isActive}
                     className={`ui-pill detail-tab-pill ${isActive ? 'is-active' : ''}`}
-                    onClick={() => setActiveTab(idx)}
+                    onClick={() => selectTab(idx)}
                   >
                     <span className="detail-tab-pill__label">{section.title}</span>
                     <sup className="detail-tab-pill__count">
@@ -369,7 +413,7 @@ export function ProjectDetail({
                 role="tab"
                 aria-selected={activeTab === 'all'}
                 className={`ui-pill detail-tab-pill ${activeTab === 'all' ? 'is-active' : ''}`}
-                onClick={() => setActiveTab('all')}
+                onClick={() => selectTab('all')}
               >
                 <span className="detail-tab-pill__label">All</span>
                 <sup className="detail-tab-pill__count">{totalSectionItems}</sup>
@@ -383,8 +427,10 @@ export function ProjectDetail({
           const isCompact = section.layout === 'compact';
           return (
             <section
-              key={section.title}
-              className={`detail-sub-section ${hasTabs ? 'detail-sub-section--tabbed' : ''}`}
+              key={`${section.title}-${tabSwitchTick}`}
+              className={`detail-sub-section ${hasTabs ? 'detail-sub-section--tabbed' : ''} ${
+                hasTabs && tabSwitchTick > 0 ? 'detail-sub-section--enter' : ''
+              }`}
               aria-label={section.title}
             >
               <div className="detail-sub-header">
@@ -464,15 +510,16 @@ export function ProjectDetail({
         lightboxIdx !== null &&
         createPortal(
           <div
-            className="lightbox"
+            className={`lightbox ${lightboxClosing ? 'is-closing' : ''}`}
             role="dialog"
             aria-modal="true"
             aria-label={lightbox.caption}
-            onClick={() => setLightboxIdx(null)}
+            onClick={closeLightbox}
           >
             <div className="lightbox__stage">
               <figure
-                className="lightbox__figure"
+                key={lightbox.src}
+                className={`lightbox__figure lightbox__figure--${lightboxDir}`}
                 onClick={(e) => e.stopPropagation()}
               >
                 <img src={lightbox.src} alt={lightbox.alt} />
@@ -493,11 +540,7 @@ export function ProjectDetail({
                       type="button"
                       className="ui-pill lightbox__arrow"
                       aria-label="Previous screen"
-                      onClick={() =>
-                        setLightboxIdx(
-                          (lightboxIdx - 1 + allImages.length) % allImages.length,
-                        )
-                      }
+                      onClick={() => stepLightbox(-1)}
                     >
                       <svg
                         width="14"
@@ -523,9 +566,7 @@ export function ProjectDetail({
                       type="button"
                       className="ui-pill lightbox__arrow"
                       aria-label="Next screen"
-                      onClick={() =>
-                        setLightboxIdx((lightboxIdx + 1) % allImages.length)
-                      }
+                      onClick={() => stepLightbox(1)}
                     >
                       <svg
                         width="14"
@@ -551,7 +592,7 @@ export function ProjectDetail({
                 <button
                   type="button"
                   className="ui-pill lightbox__close"
-                  onClick={() => setLightboxIdx(null)}
+                  onClick={closeLightbox}
                 >
                   Close
                 </button>
