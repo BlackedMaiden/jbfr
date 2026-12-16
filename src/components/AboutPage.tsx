@@ -22,27 +22,39 @@ function formatCebuTime(): string {
 }
 
 function ElasticCurveDivider({ bg, fill }: { bg: string; fill: string }) {
+  const wrapRef = useRef<HTMLDivElement | null>(null);
   const pathRef = useRef<SVGPathElement | null>(null);
 
   useEffect(() => {
-    let curBend = 56;
-    let targetBend = 56;
+    let curBend = -40;
+    let velOffset = 0;
     let rafId = 0;
 
     const onFrame = (e: Event) => {
       const vel = (e as CustomEvent<{ y: number; velocity: number }>).detail.velocity;
-      // React to scroll velocity: arch deeper when scrolling down, flatten/rebound on scroll up
-      targetBend = Math.max(-18, Math.min(92, 56 - vel * 0.22));
+      velOffset = Math.max(-55, Math.min(55, -vel * 0.35));
     };
 
     const tick = () => {
       rafId = requestAnimationFrame(tick);
-      targetBend += (56 - targetBend) * 0.08;
-      curBend += (targetBend - curBend) * 0.16;
+      velOffset *= 0.88;
+
+      let posProgress = 0;
+      if (wrapRef.current) {
+        const top = wrapRef.current.getBoundingClientRect().top;
+        const vh = window.innerHeight || 900;
+        // Dramatic arch in lower/mid viewport; straightens flat near top edge
+        posProgress = Math.max(0, Math.min(1, 1 - top / (vh * 0.65)));
+      }
+
+      const baseBend = -48 + posProgress * 188; // -48 (dramatic arch) -> 140 (flat)
+      const targetBend = Math.max(-90, Math.min(144, baseBend + velOffset * (1 - posProgress * 0.85)));
+      curBend += (targetBend - curBend) * 0.18;
+
       if (pathRef.current) {
         pathRef.current.setAttribute(
           'd',
-          `M 0 96 Q 720 ${curBend.toFixed(2)} 1440 96 L 1440 120 L 0 120 Z`,
+          `M 0 140 Q 720 ${curBend.toFixed(2)} 1440 140 L 1440 160 L 0 160 Z`,
         );
       }
     };
@@ -56,15 +68,15 @@ function ElasticCurveDivider({ bg, fill }: { bg: string; fill: string }) {
   }, []);
 
   return (
-    <div className="about-curve" style={{ background: bg }} aria-hidden="true">
+    <div ref={wrapRef} className="about-curve" style={{ background: bg }} aria-hidden="true">
       <svg
-        viewBox="0 0 1440 120"
+        viewBox="0 0 1440 160"
         preserveAspectRatio="none"
         className="about-curve__svg"
       >
         <path
           ref={pathRef}
-          d="M 0 96 Q 720 56 1440 96 L 1440 120 L 0 120 Z"
+          d="M 0 140 Q 720 -48 1440 140 L 1440 160 L 0 160 Z"
           fill={fill}
         />
       </svg>
@@ -201,12 +213,6 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
                 />
               </svg>
             </button>
-          </div>
-
-          <div className="about-wordmark-wrap" aria-hidden="true">
-            <div className="about-wordmark about-wordmark--drop">
-              JOHN BRYAN F. RACOMA
-            </div>
           </div>
         </section>
 

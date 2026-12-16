@@ -1675,7 +1675,7 @@ button,
 
 .about-curve {
   width: 100%;
-  height: 64px;
+  height: 112px;
   overflow: hidden;
   line-height: 0;
 }
@@ -1691,12 +1691,19 @@ button,
   background: #000000;
   color: #ffffff;
   padding-top: 20px;
+  padding-bottom: 16px;
   overflow: clip;
   --ink: #ffffff;
   --ink-70: rgba(255, 255, 255, 0.72);
   --ink-50: rgba(255, 255, 255, 0.52);
   --ink-25: rgba(255, 255, 255, 0.24);
   --ink-10: rgba(255, 255, 255, 0.12);
+}
+
+.about-footer .editorial-footer {
+  background: #000000;
+  color: rgba(255, 255, 255, 0.52);
+  padding-bottom: 96px;
 }
 
 .about-footer .ed-copy-btn {
@@ -2277,7 +2284,7 @@ button,
   }
 
   .about-curve {
-    height: 34px;
+    height: 56px;
   }
 
   .about-wordmark-wrap--footer {
