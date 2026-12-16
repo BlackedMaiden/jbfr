@@ -21,6 +21,57 @@ function formatCebuTime(): string {
   }
 }
 
+function ElasticCurveDivider({ bg, fill }: { bg: string; fill: string }) {
+  const pathRef = useRef<SVGPathElement | null>(null);
+
+  useEffect(() => {
+    let curBend = 56;
+    let targetBend = 56;
+    let rafId = 0;
+
+    const onFrame = (e: Event) => {
+      const vel = (e as CustomEvent<{ y: number; velocity: number }>).detail.velocity;
+      // React to scroll velocity: arch deeper when scrolling down, flatten/rebound on scroll up
+      targetBend = Math.max(-18, Math.min(92, 56 - vel * 0.22));
+    };
+
+    const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      targetBend += (56 - targetBend) * 0.08;
+      curBend += (targetBend - curBend) * 0.16;
+      if (pathRef.current) {
+        pathRef.current.setAttribute(
+          'd',
+          `M 0 96 Q 720 ${curBend.toFixed(2)} 1440 96 L 1440 120 L 0 120 Z`,
+        );
+      }
+    };
+
+    window.addEventListener('smooth-scroll-frame', onFrame);
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('smooth-scroll-frame', onFrame);
+    };
+  }, []);
+
+  return (
+    <div className="about-curve" style={{ background: bg }} aria-hidden="true">
+      <svg
+        viewBox="0 0 1440 120"
+        preserveAspectRatio="none"
+        className="about-curve__svg"
+      >
+        <path
+          ref={pathRef}
+          d="M 0 96 Q 720 56 1440 96 L 1440 120 L 0 120 Z"
+          fill={fill}
+        />
+      </svg>
+    </div>
+  );
+}
+
 export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProps) {
   const [copiedKey, setCopiedKey] = useState<'email' | 'phone' | null>(null);
   const [cebuTime, setCebuTime] = useState<string>(() => formatCebuTime());
@@ -111,45 +162,55 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
   return (
     <SmoothScrollStage resetKey="about-page" disabled={isOutgoing}>
       <div className="about-monograph">
-        {/* Swiss-Editorial Opening Statement */}
+        {/* Black 100dvh Landing Hero + Café Troebel-style Display Wordmark */}
         <section className="about-hero" aria-label="About jbfr">
-          <h1 className="about-statement">
-            {ABOUT_CV.statementLead}
-            <br />
-            {ABOUT_CV.statementMid} — <em>{SITE_CONFIG.tagline}.</em>
-          </h1>
+          <div className="about-hero__center">
+            <h1 className="about-statement">
+              {ABOUT_CV.statementLead}
+              <br />
+              {ABOUT_CV.statementMid} — <em>{SITE_CONFIG.tagline}.</em>
+            </h1>
 
-          <div className="about-byline">
-            <span className="about-byline__name">{SITE_CONFIG.fullName}</span>
-            <span className="about-byline__meta">
-              University of San Carlos · {SITE_CONFIG.location}
-            </span>
+            <div className="about-byline">
+              <span className="about-byline__name">{SITE_CONFIG.fullName}</span>
+              <span className="about-byline__meta">
+                University of San Carlos · {SITE_CONFIG.location}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className="ui-pill about-hero__cta"
+              onClick={scrollToInquiries}
+            >
+              <span>Inquiries</span>
+              <svg
+                className="down-icon"
+                width="12"
+                height="12"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M8 3.5V12.5M8 12.5L4.25 8.75M8 12.5L11.75 8.75"
+                  stroke="currentColor"
+                  strokeWidth="1.35"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
           </div>
 
-          <button
-            type="button"
-            className="ui-pill about-hero__cta"
-            onClick={scrollToInquiries}
-          >
-            <span>Inquiries</span>
-            <svg
-              className="down-icon"
-              width="12"
-              height="12"
-              viewBox="0 0 16 16"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M8 3.5V12.5M8 12.5L4.25 8.75M8 12.5L11.75 8.75"
-                stroke="currentColor"
-                strokeWidth="1.35"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
+          <div className="about-wordmark-wrap" aria-hidden="true">
+            <div className="about-wordmark about-wordmark--drop">
+              JOHN BRYAN F. RACOMA
+            </div>
+          </div>
         </section>
+
+        <ElasticCurveDivider bg="#000000" fill="#ffffff" />
 
         {/* Connected Editorial Monograph Index */}
         <div className="ed-index">
@@ -297,85 +358,96 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
             </div>
           </section>
 
-          {/* 06 — Inquiries & Presence */}
-          <section
-            ref={inquiriesRef}
-            className="ed-section ed-section--contact"
-          >
-            <div className="ed-section__kicker">
-              <span className="ed-num">06</span>
-              <h2 className="ed-label">Inquiries</h2>
-            </div>
-
-            <div className="ed-section__content">
-              <nav className="ed-contact-grid" aria-label="Contact links">
-                <div className="ed-contact-item">
-                  <span className="ed-contact-label">Email</span>
-                  <div className="ed-contact-row">
-                    <a
-                      href={`mailto:${SITE_CONFIG.email}`}
-                      className="ed-contact-link"
-                    >
-                      {SITE_CONFIG.email}
-                    </a>
-                    {renderCopyButton('email', SITE_CONFIG.email, 'Email')}
-                  </div>
-                </div>
-
-                <div className="ed-contact-item">
-                  <span className="ed-contact-label">Phone</span>
-                  <div className="ed-contact-row">
-                    <a href={SITE_CONFIG.phoneHref} className="ed-contact-link">
-                      {SITE_CONFIG.phone}
-                    </a>
-                    {renderCopyButton('phone', SITE_CONFIG.phone, 'Phone')}
-                  </div>
-                </div>
-
-                <div className="ed-contact-item">
-                  <span className="ed-contact-label">Social</span>
-                  <div className="ed-contact-row ed-social-row">
-                    {SITE_CONFIG.socials.map((social) => (
-                      <a
-                        key={social.label}
-                        href={social.href}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="ed-contact-link"
-                      >
-                        <span>{social.label}</span>
-                        <svg
-                          className="ext-icon"
-                          width="15"
-                          height="15"
-                          viewBox="0 0 16 16"
-                          fill="none"
-                          aria-hidden="true"
-                        >
-                          <path
-                            d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
-                            stroke="currentColor"
-                            strokeWidth="1.25"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              </nav>
-
-              <p className="ed-presence">
-                {SITE_CONFIG.location}
-                {cebuTime ? ` · ${cebuTime} PHT` : ''} · {ABOUT_CV.availability}
-              </p>
-            </div>
-          </section>
         </div>
 
-        <footer className="editorial-footer">
-          <p className="footer-copy">{SITE_CONFIG.copyright}</p>
+        <ElasticCurveDivider bg="#ffffff" fill="#000000" />
+
+        {/* Black Inquiries Footer + Display Wordmark */}
+        <footer className="about-footer">
+          <div className="ed-index">
+            <section
+              ref={inquiriesRef}
+              className="ed-section ed-section--contact"
+            >
+              <div className="ed-section__kicker">
+                <span className="ed-num">06</span>
+                <h2 className="ed-label">Inquiries</h2>
+              </div>
+
+              <div className="ed-section__content">
+                <nav className="ed-contact-grid" aria-label="Contact links">
+                  <div className="ed-contact-item">
+                    <span className="ed-contact-label">Email</span>
+                    <div className="ed-contact-row">
+                      <a
+                        href={`mailto:${SITE_CONFIG.email}`}
+                        className="ed-contact-link"
+                      >
+                        {SITE_CONFIG.email}
+                      </a>
+                      {renderCopyButton('email', SITE_CONFIG.email, 'Email')}
+                    </div>
+                  </div>
+
+                  <div className="ed-contact-item">
+                    <span className="ed-contact-label">Phone</span>
+                    <div className="ed-contact-row">
+                      <a href={SITE_CONFIG.phoneHref} className="ed-contact-link">
+                        {SITE_CONFIG.phone}
+                      </a>
+                      {renderCopyButton('phone', SITE_CONFIG.phone, 'Phone')}
+                    </div>
+                  </div>
+
+                  <div className="ed-contact-item">
+                    <span className="ed-contact-label">Social</span>
+                    <div className="ed-contact-row ed-social-row">
+                      {SITE_CONFIG.socials.map((social) => (
+                        <a
+                          key={social.label}
+                          href={social.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="ed-contact-link"
+                        >
+                          <span>{social.label}</span>
+                          <svg
+                            className="ext-icon"
+                            width="15"
+                            height="15"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
+                              stroke="currentColor"
+                              strokeWidth="1.25"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                </nav>
+
+                <p className="ed-presence">
+                  {SITE_CONFIG.location}
+                  {cebuTime ? ` · ${cebuTime} PHT` : ''} · {ABOUT_CV.availability}
+                </p>
+              </div>
+            </section>
+          </div>
+
+          <div className="about-wordmark-wrap about-wordmark-wrap--footer" aria-hidden="true">
+            <div className="about-wordmark">JOHN BRYAN F. RACOMA</div>
+          </div>
+
+          <div className="editorial-footer">
+            <p className="footer-copy">{SITE_CONFIG.copyright}</p>
+          </div>
         </footer>
       </div>
     </SmoothScrollStage>

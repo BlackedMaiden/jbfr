@@ -233,6 +233,11 @@ export function SmoothScrollStage({
       if (roundedY !== st.lastWrittenY) {
         st.lastWrittenY = roundedY;
         content.style.transform = `translate3d(0, ${-roundedY}px, 0)`;
+        window.dispatchEvent(
+          new CustomEvent('smooth-scroll-frame', {
+            detail: { y: roundedY, velocity: st.targetY - st.currentY },
+          }),
+        );
       }
     };
 

@@ -1564,12 +1564,24 @@ button,
 }
 
 .about-hero {
-  min-height: 62svh;
+  min-height: 100dvh;
+  background: #000000;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 96px 24px 20px;
+  overflow: clip;
+}
+
+.about-hero__center {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 132px 24px 56px;
+  padding: 24px 0 36px;
 }
 
 .about-statement {
@@ -1579,7 +1591,7 @@ button,
   line-height: 1.08;
   letter-spacing: -0.03em;
   text-align: center;
-  color: var(--ink);
+  color: #ffffff;
   max-width: 1020px;
 }
 
@@ -1601,13 +1613,13 @@ button,
   font-size: 14px;
   font-weight: 500;
   letter-spacing: -0.015em;
-  color: var(--ink);
+  color: #ffffff;
 }
 
 .about-byline__meta {
   font-family: var(--font-serif);
   font-size: 14px;
-  color: var(--ink-70);
+  color: rgba(255, 255, 255, 0.68);
 }
 
 .about-hero__cta {
@@ -1616,6 +1628,95 @@ button,
   padding: 0 12px;
   font-family: var(--font-serif);
   font-size: 14px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-hero__cta:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+}
+
+.about-wordmark-wrap {
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+}
+
+.about-wordmark {
+  font-family: var(--font-serif);
+  font-weight: 300;
+  font-size: clamp(22px, 6.4vw, 124px);
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: #ffffff;
+  text-align: center;
+  user-select: none;
+}
+
+@keyframes wordmarkDrop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -34px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.about-wordmark--drop {
+  animation: wordmarkDrop 0.95s var(--ease-expo) 0.12s both;
+  will-change: transform, opacity;
+}
+
+.about-curve {
+  width: 100%;
+  height: 64px;
+  overflow: hidden;
+  line-height: 0;
+}
+
+.about-curve__svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.about-footer {
+  width: 100%;
+  background: #000000;
+  color: #ffffff;
+  padding-top: 20px;
+  overflow: clip;
+  --ink: #ffffff;
+  --ink-70: rgba(255, 255, 255, 0.72);
+  --ink-50: rgba(255, 255, 255, 0.52);
+  --ink-25: rgba(255, 255, 255, 0.24);
+  --ink-10: rgba(255, 255, 255, 0.12);
+}
+
+.about-footer .ed-copy-btn {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-footer .ed-copy-btn:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+}
+
+.about-footer .ed-copy-btn.is-copied {
+  background: #ffffff;
+  color: #000000;
+}
+
+.about-wordmark-wrap--footer {
+  padding: 28px 24px 8px;
 }
 
 .down-icon {
@@ -2171,8 +2272,16 @@ button,
   }
 
   .about-hero {
-    min-height: 54svh;
-    padding: 112px 20px 40px;
+    min-height: 100dvh;
+    padding: 88px 16px 16px;
+  }
+
+  .about-curve {
+    height: 34px;
+  }
+
+  .about-wordmark-wrap--footer {
+    padding: 20px 16px 4px;
   }
 }
 
