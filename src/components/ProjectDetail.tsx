@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom';
 import { ASSET_VERSION, Project, ProjectImage, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
+import { playClick } from '../utils/sound';
 
 interface ProjectDetailProps {
   project: Project;
@@ -67,6 +68,7 @@ export function ProjectDetail({
   );
 
   const openLightbox = (img: ProjectImage) => {
+    playClick();
     if (closeTimerRef.current !== null) {
       window.clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
@@ -79,6 +81,7 @@ export function ProjectDetail({
 
   const closeLightbox = () => {
     if (lightboxIdx === null || lightboxClosing) return;
+    playClick();
     setLightboxClosing(true);
     closeTimerRef.current = window.setTimeout(() => {
       setLightboxIdx(null);
@@ -89,6 +92,7 @@ export function ProjectDetail({
 
   const stepLightbox = (delta: 1 | -1) => {
     if (lightboxIdx === null || allImages.length <= 1) return;
+    playClick();
     setLightboxDir(delta > 0 ? 'next' : 'prev');
     setLightboxIdx((i) =>
       i === null ? null : (i + delta + allImages.length) % allImages.length,
@@ -207,7 +211,10 @@ export function ProjectDetail({
             <button
               type="button"
               className="ui-pill detail-back-btn"
-              onClick={onBack}
+              onClick={() => {
+                playClick();
+                onBack();
+              }}
               aria-label="Go back"
               title="Back"
             >
@@ -244,6 +251,7 @@ export function ProjectDetail({
           type="button"
           className="project-info-trigger"
           onClick={() => {
+            playClick();
             measureDrawerHeight();
             setInfoOpen((o) => !o);
           }}

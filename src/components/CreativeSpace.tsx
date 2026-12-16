@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PROJECTS, Project, SITE_CONFIG } from '../data/portfolio';
+import { playClick, playHover, playScrub } from '../utils/sound';
 
 export interface TileFlipPayload {
   slug: string;
@@ -204,6 +205,8 @@ export function CreativeSpace({
         motionRef.current.velY = dYaw;
         motionRef.current.velX = dPitch;
         applyIncrementalRotation(dYaw, dPitch);
+        const speed = Math.hypot(dx, dy) / 28;
+        if (speed > 0.08) playScrub(speed);
       }
     };
 
@@ -378,6 +381,7 @@ export function CreativeSpace({
             style={{ background: node.project.logoBg }}
             aria-label={`Open ${node.project.title}`}
             onMouseEnter={(e) => {
+              playHover();
               motionRef.current.pointerX = e.clientX;
               motionRef.current.pointerY = e.clientY;
               motionRef.current.cursorX = e.clientX;
@@ -385,7 +389,10 @@ export function CreativeSpace({
               setHoveredProject(node.project);
             }}
             onMouseLeave={() => setHoveredProject(null)}
-            onClick={() => handleCardClick(node.project)}
+            onClick={() => {
+              playClick();
+              handleCardClick(node.project);
+            }}
           >
             <img
               src={node.project.logo}

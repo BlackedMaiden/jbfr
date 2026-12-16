@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ASSET_VERSION, Project, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
 import { TileFlipPayload } from './CreativeSpace';
+import { playClick, playHover } from '../utils/sound';
 
 interface ProjectsIndexProps {
   projects: Project[];
@@ -46,6 +47,7 @@ export function ProjectsIndex({
   }, []);
 
   const handleCardClick = (project: Project, btn: HTMLButtonElement) => {
+    playClick();
     const mediaBox = btn.querySelector<HTMLElement>('.project-card__media');
     const rect = (mediaBox ?? btn).getBoundingClientRect();
     setHovered(false);
@@ -78,6 +80,7 @@ export function ProjectsIndex({
               type="button"
               className="project-card"
               onMouseEnter={(e) => {
+                playHover();
                 cursorPosRef.current = {
                   tx: e.clientX,
                   ty: e.clientY,

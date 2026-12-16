@@ -137,6 +137,26 @@ button,
   pointer-events: auto;
 }
 
+.sound-toggle-btn {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 905;
+  width: var(--ctrl-h);
+  padding: 0;
+  color: var(--ink-50);
+  transition: opacity 0.45s var(--ease-expo), color 0.2s ease, background 0.22s ease, transform 0.2s var(--ease-expo);
+}
+
+.sound-toggle-btn.is-on {
+  color: var(--ink);
+}
+
+.sound-toggle-btn.is-intro-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .brand-mark {
   font-family: var(--font-sans);
   font-size: 14px;
@@ -1974,6 +1994,11 @@ button,
   .top-nav {
     top: max(10px, env(safe-area-inset-top, 0px));
     gap: 5px;
+  }
+
+  .sound-toggle-btn {
+    top: max(10px, env(safe-area-inset-top, 0px));
+    right: 10px;
   }
 
   .brand-mark {

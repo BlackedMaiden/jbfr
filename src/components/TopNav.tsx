@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SITE_CONFIG } from '../data/portfolio';
+import { isSoundEnabled, playClick, playHover, setSoundEnabled } from '../utils/sound';
 
 export type ActiveRoute =
   | { type: 'home' }
@@ -17,6 +18,13 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
   const navRef = useRef<HTMLElement | null>(null);
   const brandRef = useRef<HTMLButtonElement | null>(null);
   const wasIntroRef = useRef(isIntro);
+  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
+
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundEnabled(next);
+    setSoundOn(next);
+  };
 
   const isHome = route.type === 'home';
   const isProjects = route.type === 'projects' || route.type === 'project';
@@ -98,7 +106,11 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
         ref={brandRef}
         type="button"
         className={`ui-pill brand-mark ${isIntro ? 'is-intro-center' : ''}`}
-        onClick={() => onNavigate({ type: 'home' })}
+        onMouseEnter={playHover}
+        onClick={() => {
+          playClick();
+          onNavigate({ type: 'home' });
+        }}
       >
         {SITE_CONFIG.brandMark}
       </button>
@@ -107,7 +119,11 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
         <button
           type="button"
           className={`ui-pill nav-pill ${isHome ? 'is-active' : ''}`}
-          onClick={() => onNavigate({ type: 'home' })}
+          onMouseEnter={playHover}
+          onClick={() => {
+            playClick();
+            onNavigate({ type: 'home' });
+          }}
           aria-current={isHome ? 'page' : undefined}
         >
           <span className="nav-pill__label-wrap">
@@ -119,7 +135,11 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
         <button
           type="button"
           className={`ui-pill nav-pill ${isProjects ? 'is-active' : ''}`}
-          onClick={() => onNavigate({ type: 'projects' })}
+          onMouseEnter={playHover}
+          onClick={() => {
+            playClick();
+            onNavigate({ type: 'projects' });
+          }}
           aria-current={isProjects ? 'page' : undefined}
         >
           <span className="nav-pill__label-wrap">
@@ -131,7 +151,11 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
         <button
           type="button"
           className={`ui-pill nav-pill ${isAbout ? 'is-active' : ''}`}
-          onClick={() => onNavigate({ type: 'about' })}
+          onMouseEnter={playHover}
+          onClick={() => {
+            playClick();
+            onNavigate({ type: 'about' });
+          }}
           aria-current={isAbout ? 'page' : undefined}
         >
           <span className="nav-pill__label-wrap">
@@ -140,6 +164,54 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
           <span className="nav-pill__num">3</span>
         </button>
       </div>
+
+      <button
+        type="button"
+        className={`ui-pill sound-toggle-btn ${soundOn ? 'is-on' : ''} ${isIntro ? 'is-intro-hidden' : ''}`}
+        onMouseEnter={playHover}
+        onClick={toggleSound}
+        aria-pressed={soundOn}
+        aria-label={soundOn ? 'Turn off sound' : 'Turn on sound'}
+        title={soundOn ? 'Sound on' : 'Sound off'}
+      >
+        {soundOn ? (
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M2.5 6.2H5.2L8.5 3.3V12.7L5.2 9.8H2.5V6.2Z"
+              stroke="currentColor"
+              strokeWidth="1.35"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M11 5.6C11.8 6.2 12.2 7.05 12.2 8C12.2 8.95 11.8 9.8 11 10.4"
+              stroke="currentColor"
+              strokeWidth="1.35"
+              strokeLinecap="round"
+            />
+            <path
+              d="M12.8 4C14 5.05 14.6 6.45 14.6 8C14.6 9.55 14 10.95 12.8 12"
+              stroke="currentColor"
+              strokeWidth="1.35"
+              strokeLinecap="round"
+            />
+          </svg>
+        ) : (
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M2.5 6.2H5.2L8.5 3.3V12.7L5.2 9.8H2.5V6.2Z"
+              stroke="currentColor"
+              strokeWidth="1.35"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M11.2 6.2L14 9.8M14 6.2L11.2 9.8"
+              stroke="currentColor"
+              strokeWidth="1.35"
+              strokeLinecap="round"
+            />
+          </svg>
+        )}
+      </button>
     </nav>
   );
 }

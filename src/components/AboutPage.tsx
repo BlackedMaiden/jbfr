@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ABOUT_CV, PROJECTS, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
+import { playClick, playConfirm } from '../utils/sound';
 
 interface AboutPageProps {
   isOutgoing?: boolean;
@@ -50,6 +51,7 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
       document.body.removeChild(el);
     }
     setCopiedKey(key);
+    playConfirm();
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
     copyTimerRef.current = window.setTimeout(() => {
       setCopiedKey(null);
@@ -59,6 +61,7 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
 
   const scrollToInquiries = () => {
     if (!inquiriesRef.current) return;
+    playClick();
     window.dispatchEvent(
       new CustomEvent('smooth-scroll-to', {
         detail: Math.max(0, inquiriesRef.current.offsetTop - 72),
