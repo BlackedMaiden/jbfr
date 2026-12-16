@@ -170,9 +170,12 @@ export function ProjectDetail({
   return (
     <div className="detail-root">
       {/* Portaled above .edge-blur--transition (z-index 895) so Back & Project Info stay razor-sharp mid-transition */}
-      {!isOutgoing &&
-        createPortal(
-          <div className={`detail-chrome-portal ${transitionClass}`}>
+      {createPortal(
+          <div
+            className={`detail-chrome-portal ${
+              isOutgoing ? 'detail-chrome-portal--exit' : transitionClass
+            }`}
+          >
             {/* Top-Left Icon-Only Back Pill (always top-left on both desktop & mobile, never blocked) */}
             <button
               type="button"
