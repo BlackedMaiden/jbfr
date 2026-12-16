@@ -501,6 +501,15 @@ button,
   z-index: 600;
 }
 
+.edge-blur--transition {
+  position: fixed;
+  z-index: 895;
+}
+
+.route-viewport.is-transitioning .edge-blur {
+  display: none;
+}
+
 .edge-blur--top {
   top: 0;
 }

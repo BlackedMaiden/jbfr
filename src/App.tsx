@@ -363,6 +363,7 @@ export function App() {
   const showFlipOutgoing =
     flip && (flip.phase === 'init' || flip.phase === 'expanding');
   const showFlipGhost = flip && flip.phase !== 'settled';
+  const isTransitioning = Boolean(slide) || Boolean(showFlipGhost);
 
   const activeFlipClass = !flip
     ? ''
@@ -380,7 +381,9 @@ export function App() {
         onNavigate={(next) => navigate(next)}
       />
 
-      <main className="route-viewport">
+      <main
+        className={`route-viewport ${isTransitioning ? 'is-transitioning' : ''}`}
+      >
         {/* Keep outgoing page visible behind white veil during FLIP expansion */}
         {showFlipOutgoing && (
           <div
@@ -449,6 +452,27 @@ export function App() {
             />
           </picture>
         </div>
+      )}
+      {/* Keep top & bottom progressive edge blur active mid-transition above FLIP ghost & sliding pages */}
+      {isTransitioning && (
+        <>
+          <div
+            className="edge-blur edge-blur--top edge-blur--transition"
+            aria-hidden="true"
+          >
+            {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
+            ))}
+          </div>
+          <div
+            className="edge-blur edge-blur--bottom edge-blur--transition"
+            aria-hidden="true"
+          >
+            {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
+            ))}
+          </div>
+        </>
       )}
     </>
   );
