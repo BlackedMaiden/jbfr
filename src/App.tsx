@@ -328,22 +328,35 @@ export function App() {
   };
 
   const slideEase = 'transform 0.76s cubic-bezier(0.76, 0, 0.24, 1)';
+  const aboutFadeEase =
+    'opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1), transform 0.68s cubic-bezier(0.22, 1, 0.36, 1)';
   const sphereExitEase =
     'transform 0.42s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1)';
 
   const isFaviconRise = slide?.direction === 'favicon-rise';
+  const isAboutFade =
+    Boolean(slide) &&
+    !isFaviconRise &&
+    (route.type === 'about' || slide?.outgoing.type === 'about');
 
   const incomingStyle =
     slide && !isFaviconRise
-      ? {
-          transform: slide.active
-            ? 'translate3d(0, 0, 0)'
-            : slide.direction === 'forward'
-              ? 'translate3d(100vw, 0, 0)'
-              : 'translate3d(-100vw, 0, 0)',
-          transition: slide.active ? slideEase : 'none',
-          willChange: 'transform' as const,
-        }
+      ? isAboutFade
+        ? {
+            opacity: slide.active ? 1 : 0,
+            transform: slide.active ? 'scale(1)' : 'scale(0.988)',
+            transition: slide.active ? aboutFadeEase : 'none',
+            willChange: 'transform, opacity' as const,
+          }
+        : {
+            transform: slide.active
+              ? 'translate3d(0, 0, 0)'
+              : slide.direction === 'forward'
+                ? 'translate3d(100vw, 0, 0)'
+                : 'translate3d(-100vw, 0, 0)',
+            transition: slide.active ? slideEase : 'none',
+            willChange: 'transform' as const,
+          }
       : undefined;
 
   const outgoingStyle = slide
@@ -354,15 +367,22 @@ export function App() {
           transition: slide.active ? sphereExitEase : 'none',
           willChange: 'transform, opacity' as const,
         }
-      : {
-          transform: slide.active
-            ? slide.direction === 'forward'
-              ? 'translate3d(-100vw, 0, 0)'
-              : 'translate3d(100vw, 0, 0)'
-            : 'translate3d(0, 0, 0)',
-          transition: slide.active ? slideEase : 'none',
-          willChange: 'transform' as const,
-        }
+      : isAboutFade
+        ? {
+            opacity: slide.active ? 0 : 1,
+            transform: slide.active ? 'scale(0.988)' : 'scale(1)',
+            transition: slide.active ? aboutFadeEase : 'none',
+            willChange: 'transform, opacity' as const,
+          }
+        : {
+            transform: slide.active
+              ? slide.direction === 'forward'
+                ? 'translate3d(-100vw, 0, 0)'
+                : 'translate3d(100vw, 0, 0)'
+              : 'translate3d(0, 0, 0)',
+            transition: slide.active ? slideEase : 'none',
+            willChange: 'transform' as const,
+          }
     : undefined;
 
   const showFlipOutgoing =
