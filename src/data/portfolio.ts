@@ -388,6 +388,7 @@ export const PROJECTS: Project[] = [
       'Offline-first point-of-sale and double-entry retail ERP built for Philippine businesses on Windows and Android. Covers retail, F&B, rentals, e-load, multi-unit inventory, BIR tax forms, financial statements, and full bookkeeping, with a 30-day free trial.',
     credits: [
       { name: 'John Bryan F. Racoma, NCB', role: 'Product Design & Engineering' },
+      { name: 'Chelsea Nicole La Viña', role: 'Collaborator' },
       { name: 'Electron, Capacitor, SQLite', role: 'Windows & Android' },
       { name: 'React, TypeScript, Supabase', role: 'Full-Stack Architecture' },
     ],
