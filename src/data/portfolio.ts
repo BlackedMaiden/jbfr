@@ -319,6 +319,7 @@ export const PROJECTS: Project[] = [
       'Three-portal platform for CROSSCOURT, an outdoor pickleball facility in Tanjay City. Players book morning, afternoon, or night slots across three courts or inquire about private events. Managers control reservations, court locks, and hourly rates in the CMS, while the front-desk cashier handles check-ins, walk-ins, GCash verification, and paddle rentals.',
     credits: [
       { name: 'John Bryan F. Racoma, NCB', role: 'Design & Full-Stack Engineering' },
+      { name: 'Rica Ann San Jose', role: 'Client' },
       { name: 'CROSSCOURT Tanjay', role: 'Outdoor Recreational Services' },
       { name: 'Storefront · CMS · Cashier', role: 'Three-Portal Architecture' },
     ],
