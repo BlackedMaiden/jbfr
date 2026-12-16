@@ -1648,8 +1648,8 @@ button,
 .about-wordmark {
   font-family: var(--font-serif);
   font-weight: 300;
-  font-size: clamp(22px, 6.4vw, 124px);
-  line-height: 0.92;
+  font-size: clamp(26px, 7.6vw, 152px);
+  line-height: 0.9;
   letter-spacing: -0.03em;
   white-space: nowrap;
   color: #ffffff;
@@ -1691,19 +1691,13 @@ button,
   background: #000000;
   color: #ffffff;
   padding-top: 20px;
-  padding-bottom: 16px;
+  padding-bottom: 0;
   overflow: clip;
   --ink: #ffffff;
   --ink-70: rgba(255, 255, 255, 0.72);
   --ink-50: rgba(255, 255, 255, 0.52);
   --ink-25: rgba(255, 255, 255, 0.24);
   --ink-10: rgba(255, 255, 255, 0.12);
-}
-
-.about-footer .editorial-footer {
-  background: #000000;
-  color: rgba(255, 255, 255, 0.52);
-  padding-bottom: 96px;
 }
 
 .about-footer .ed-copy-btn {
@@ -1723,7 +1717,8 @@ button,
 }
 
 .about-wordmark-wrap--footer {
-  padding: 28px 24px 8px;
+  padding: 24px 16px 0;
+  margin-bottom: -0.22em;
 }
 
 .down-icon {

@@ -450,10 +450,6 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
           <div className="about-wordmark-wrap about-wordmark-wrap--footer" aria-hidden="true">
             <div className="about-wordmark">JOHN BRYAN F. RACOMA</div>
           </div>
-
-          <div className="editorial-footer">
-            <p className="footer-copy">{SITE_CONFIG.copyright}</p>
-          </div>
         </footer>
       </div>
     </SmoothScrollStage>
