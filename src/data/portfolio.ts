@@ -32,7 +32,7 @@ export interface Project {
   sections?: ProjectSection[];
 }
 
-export const ASSET_VERSION = '4';
+export const ASSET_VERSION = '5';
 
 export const SITE_CONFIG = {
   brandMark: 'jbfr',
