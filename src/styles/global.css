@@ -1271,11 +1271,11 @@ button,
 @keyframes lightboxFigureOpen {
   from {
     opacity: 0;
-    transform: scale(0.965);
+    transform: translateY(14px) scale(0.975);
   }
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -1293,7 +1293,7 @@ button,
 @keyframes lightboxSlideNext {
   from {
     opacity: 0;
-    transform: translateX(10px);
+    transform: translateX(32px);
   }
   to {
     opacity: 1;
@@ -1304,7 +1304,7 @@ button,
 @keyframes lightboxSlidePrev {
   from {
     opacity: 0;
-    transform: translateX(-10px);
+    transform: translateX(-32px);
   }
   to {
     opacity: 1;
@@ -1325,16 +1325,16 @@ button,
   justify-items: center;
   padding: 28px 32px 24px;
   gap: 18px;
-  animation: lightboxFade 0.24s var(--ease-expo) both;
+  animation: lightboxFade 0.4s var(--ease-expo) both;
 }
 
 .lightbox.is-closing {
   pointer-events: none;
-  animation: lightboxExit 0.18s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  animation: lightboxExit 0.3s cubic-bezier(0.23, 1, 0.32, 1) forwards;
 }
 
 .lightbox.is-closing .lightbox__figure {
-  animation: lightboxFigureClose 0.18s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  animation: lightboxFigureClose 0.3s cubic-bezier(0.23, 1, 0.32, 1) forwards;
 }
 
 .lightbox__stage {
@@ -1356,15 +1356,15 @@ button,
 }
 
 .lightbox__figure--open {
-  animation: lightboxFigureOpen 0.24s var(--ease-expo) both;
+  animation: lightboxFigureOpen 0.55s var(--ease-expo) both;
 }
 
 .lightbox__figure--next {
-  animation: lightboxSlideNext 0.18s var(--ease-expo) both;
+  animation: lightboxSlideNext 0.45s var(--ease-expo) both;
 }
 
 .lightbox__figure--prev {
-  animation: lightboxSlidePrev 0.18s var(--ease-expo) both;
+  animation: lightboxSlidePrev 0.45s var(--ease-expo) both;
 }
 
 .lightbox__figure img {
@@ -1412,8 +1412,24 @@ button,
   flex-shrink: 0;
 }
 
+.lightbox__arrow svg {
+  transition: transform 0.3s var(--ease-expo);
+}
+
+.lightbox__arrow:active {
+  transform: scale(0.92);
+}
+
 .lightbox__arrow:first-child svg {
   transform: translateX(-0.5px);
+}
+
+.lightbox__arrow:first-child:active svg {
+  transform: translateX(-3px);
+}
+
+.lightbox__arrow:last-child:active svg {
+  transform: translateX(3px);
 }
 
 .lightbox__arrow:last-child svg {

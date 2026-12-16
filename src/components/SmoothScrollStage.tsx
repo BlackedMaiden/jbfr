@@ -32,6 +32,7 @@ export function SmoothScrollStage({
     touchActive: false,
     lastWrittenY: -1,
     disabled,
+    tween: null as null | { from: number; to: number; start: number; dur: number },
   });
 
   scrollState.current.disabled = disabled;
@@ -66,6 +67,7 @@ export function SmoothScrollStage({
     const onWheel = (e: WheelEvent) => {
       if (scrollState.current.disabled) return;
       e.preventDefault();
+      scrollState.current.tween = null;
       scrollState.current.touchVel = 0;
       scrollState.current.targetY += e.deltaY * 1.05;
       clampTarget();
@@ -78,6 +80,7 @@ export function SmoothScrollStage({
         return;
       }
       scrollState.current.touchActive = true;
+      scrollState.current.tween = null;
       scrollState.current.touchVel = 0;
       scrollState.current.touchLastY = e.touches[0].clientY;
       scrollState.current.touchLastTime = performance.now();
@@ -127,6 +130,7 @@ export function SmoothScrollStage({
         tag === 'A' ||
         target?.getAttribute('role') === 'button';
       const step = viewport.clientHeight * 0.72;
+      scrollState.current.tween = null;
       if (e.key === 'ArrowDown') {
         scrollState.current.targetY += 120;
         clampTarget();
@@ -152,8 +156,14 @@ export function SmoothScrollStage({
       if (scrollState.current.disabled) return;
       const y = (e as CustomEvent<number>).detail;
       if (typeof y === 'number' && !Number.isNaN(y)) {
-        scrollState.current.targetY = y;
-        clampTarget();
+        const to = Math.min(Math.max(0, y), getMaxScroll());
+        const from = scrollState.current.currentY;
+        scrollState.current.tween = {
+          from,
+          to,
+          start: performance.now(),
+          dur: Math.min(1500, 750 + Math.abs(to - from) * 0.4),
+        };
       }
     };
 
@@ -201,7 +211,13 @@ export function SmoothScrollStage({
       const st = scrollState.current;
       clampTarget();
 
-      if (!st.touchActive) {
+      if (st.tween) {
+        const t = Math.min(1, (performance.now() - st.tween.start) / st.tween.dur);
+        // easeInOutQuart: gentle start, long glide, soft landing
+        const e = t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+        st.currentY = st.targetY = st.tween.from + (st.tween.to - st.tween.from) * e;
+        if (t >= 1) st.tween = null;
+      } else if (!st.touchActive) {
         const diff = st.targetY - st.currentY;
         st.currentY += diff * 0.095;
         if (Math.abs(diff) < 0.05) {

@@ -82,12 +82,12 @@ export function ProjectDetail({
       setLightboxIdx(null);
       setLightboxClosing(false);
       closeTimerRef.current = null;
-    }, 180);
+    }, 300);
   };
 
-  const stepLightbox = (delta: 1 | -1, viaKeyboard = false) => {
+  const stepLightbox = (delta: 1 | -1) => {
     if (lightboxIdx === null || allImages.length <= 1) return;
-    setLightboxDir(viaKeyboard ? 'instant' : delta > 0 ? 'next' : 'prev');
+    setLightboxDir(delta > 0 ? 'next' : 'prev');
     setLightboxIdx((i) =>
       i === null ? null : (i + delta + allImages.length) % allImages.length,
     );
@@ -122,10 +122,10 @@ export function ProjectDetail({
       } else if (lightboxIdx !== null && allImages.length > 1) {
         if (e.key === 'ArrowRight') {
           e.preventDefault();
-          stepLightbox(1, true);
+          stepLightbox(1);
         } else if (e.key === 'ArrowLeft') {
           e.preventDefault();
-          stepLightbox(-1, true);
+          stepLightbox(-1);
         }
       }
     };
