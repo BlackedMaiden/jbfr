@@ -7,6 +7,7 @@ interface ProjectDetailProps {
   project: Project;
   projects: Project[];
   isOutgoing?: boolean;
+  transitionClass?: string;
   onBack: () => void;
   onSelectProject: (slug: string) => void;
 }
@@ -42,6 +43,7 @@ export function ProjectDetail({
   project,
   projects,
   isOutgoing = false,
+  transitionClass = '',
   onBack,
   onSelectProject,
 }: ProjectDetailProps) {
@@ -167,38 +169,42 @@ export function ProjectDetail({
 
   return (
     <div className="detail-root">
-      {/* Top-Left Icon-Only Back Pill (always top-left on both desktop & mobile, never blocked) */}
-      <button
-        type="button"
-        className="ui-pill detail-back-btn"
-        onClick={onBack}
-        aria-label="Go back"
-        title="Back"
-      >
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 16 16"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <path
-            d="M10.25 3.5L5.75 8L10.25 12.5"
-            stroke="currentColor"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </button>
+      {/* Portaled above .edge-blur--transition (z-index 895) so Back & Project Info stay razor-sharp mid-transition */}
+      {!isOutgoing &&
+        createPortal(
+          <div className={`detail-chrome-portal ${transitionClass}`}>
+            {/* Top-Left Icon-Only Back Pill (always top-left on both desktop & mobile, never blocked) */}
+            <button
+              type="button"
+              className="ui-pill detail-back-btn"
+              onClick={onBack}
+              aria-label="Go back"
+              title="Back"
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 16 16"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <path
+                  d="M10.25 3.5L5.75 8L10.25 12.5"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
 
-      {/* Self-Expanding Project Info Drawer (top-left beside Back on desktop; bottom-center on mobile) */}
-      <aside
-        ref={drawerRef}
-        className={`project-info-wrap ${infoOpen ? 'is-open' : ''}`}
-        aria-label="Project information"
-      >
+            {/* Self-Expanding Project Info Drawer (top-left beside Back on desktop; bottom-center on mobile) */}
+            <aside
+              ref={drawerRef}
+              className={`project-info-wrap ${infoOpen ? 'is-open' : ''}`}
+              aria-label="Project information"
+            >
         <button
           type="button"
           className="project-info-trigger"
@@ -258,6 +264,9 @@ export function ProjectDetail({
           )}
         </div>
       </aside>
+          </div>,
+          document.body,
+        )}
 
       {/* Silky Smooth Scroll + Viewport Light-Bending Glass Monograph */}
       <SmoothScrollStage

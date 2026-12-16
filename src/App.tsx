@@ -316,6 +316,11 @@ export function App() {
         project={proj}
         projects={PROJECTS}
         isOutgoing={isOutgoing}
+        transitionClass={
+          isOutgoing
+            ? ''
+            : `${activeFlipClass} ${isFaviconRise ? 'route-layer--favicon-rise' : ''}`.trim()
+        }
         onBack={() => navigate({ type: 'projects' })}
         onSelectProject={(slug) => navigate({ type: 'project', slug })}
       />

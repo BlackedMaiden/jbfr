@@ -803,6 +803,25 @@ button,
   background: var(--bg);
 }
 
+.detail-chrome-portal {
+  position: fixed;
+  inset: 0;
+  z-index: 910;
+  pointer-events: none;
+}
+
+.detail-chrome-portal > * {
+  pointer-events: auto;
+}
+
+.detail-chrome-portal.route-layer--flip-hidden {
+  opacity: 0;
+}
+
+.detail-chrome-portal.route-layer--flip-hidden > * {
+  pointer-events: none;
+}
+
 .detail-back-btn {
   position: absolute;
   top: 8px;
