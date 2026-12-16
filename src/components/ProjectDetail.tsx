@@ -156,7 +156,7 @@ export function ProjectDetail({
     if (!bodyEl) return;
     const isMobile = window.innerWidth <= 900;
     const maxH = window.innerHeight - (isMobile ? 88 : 56);
-    const triggerOpenH = 36;
+    const triggerOpenH = isMobile ? 36 : 29;
     setDrawerHeight(Math.min(maxH, triggerOpenH + Math.ceil(bodyEl.scrollHeight)));
   }, []);
 
