@@ -2031,8 +2031,9 @@ button,
   .project-info-wrap {
     top: auto;
     bottom: max(16px, env(safe-area-inset-bottom, 0px));
-    left: 50%;
-    transform: translateX(-50%);
+    left: 0;
+    right: 0;
+    margin-inline: auto;
     z-index: 910;
     width: 112px;
     height: var(--ctrl-h);
@@ -2072,7 +2073,6 @@ button,
 
   .project-info-wrap.is-open .project-info-trigger {
     height: 36px;
-    border-top: 1px solid var(--ink-10);
   }
 
   .project-info-body {
