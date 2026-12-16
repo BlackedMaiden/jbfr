@@ -309,6 +309,13 @@ button,
   animation: detailChromeGlide 0.68s var(--ease-expo) 0.24s both;
 }
 
+.route-layer--flip-entering .detail-diptych,
+.route-layer--flip-entering .detail-full-media:not(#detail-hero-media),
+.route-layer--flip-entering .detail-section-head,
+.route-layer--flip-entering .next-project {
+  animation: detailTextGlide 0.72s var(--ease-expo) 0.28s both;
+}
+
 /* Favicon click: let receding sphere show cleanly behind transparent canvas while hero image gently rises 120px */
 .route-layer--favicon-rise,
 .route-layer--favicon-rise .detail-root,
