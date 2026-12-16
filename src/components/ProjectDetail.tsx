@@ -248,8 +248,14 @@ export function ProjectDetail({
             setInfoOpen((o) => !o);
           }}
           aria-expanded={infoOpen}
+          aria-label={infoOpen ? 'Close project information' : 'Project Info'}
         >
-          {infoOpen ? 'Close' : 'Project Info'}
+          <span className="project-info-trigger__idle" aria-hidden={infoOpen}>
+            Project Info
+          </span>
+          <span className="project-info-trigger__close" aria-hidden={!infoOpen}>
+            Close
+          </span>
         </button>
 
         <div ref={bodyRef} className="project-info-body">
