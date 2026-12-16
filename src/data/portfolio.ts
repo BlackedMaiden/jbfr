@@ -252,6 +252,7 @@ export const PROJECTS: Project[] = [
       'Digital catalog for original paintings by Col. Neil J. Patterson. Built with a circular zoom loupe for brushwork details, a 2012 to 2026 progress viewer for long-running pieces, USD and PHP pricing, and direct collector inquiries.',
     credits: [
       { name: 'John Bryan F. Racoma, NCB', role: 'Design & Development' },
+      { name: 'Chelsea Nicole La Viña', role: 'Collaborator' },
       { name: 'Col. Neil J. Patterson', role: 'Original Paintings & Artist' },
       { name: 'Editorial Web & Lightbox', role: 'Interaction' },
     ],
