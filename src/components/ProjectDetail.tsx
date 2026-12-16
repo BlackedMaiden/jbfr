@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ASSET_VERSION, Project, ProjectImage, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
@@ -52,6 +52,8 @@ export function ProjectDetail({
   const [lightboxClosing, setLightboxClosing] = useState(false);
   const [lightboxDir, setLightboxDir] = useState<'open' | 'next' | 'prev' | 'instant'>('open');
   const drawerRef = useRef<HTMLElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const [drawerHeight, setDrawerHeight] = useState<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -149,6 +151,31 @@ export function ProjectDetail({
     }
   }, [lightboxIdx, allImages]);
 
+  const measureDrawerHeight = useCallback(() => {
+    const bodyEl = bodyRef.current;
+    if (!bodyEl) return;
+    const isMobile = window.innerWidth <= 900;
+    const maxH = window.innerHeight - (isMobile ? 88 : 56);
+    const triggerOpenH = 36;
+    setDrawerHeight(Math.min(maxH, triggerOpenH + Math.ceil(bodyEl.scrollHeight)));
+  }, []);
+
+  useLayoutEffect(() => {
+    measureDrawerHeight();
+  }, [project.slug, measureDrawerHeight]);
+
+  useEffect(() => {
+    const bodyEl = bodyRef.current;
+    if (!bodyEl) return;
+    const ro = new ResizeObserver(() => measureDrawerHeight());
+    ro.observe(bodyEl);
+    window.addEventListener('resize', measureDrawerHeight);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measureDrawerHeight);
+    };
+  }, [measureDrawerHeight]);
+
   useEffect(() => {
     if (!infoOpen) return;
     const onPointerDown = (e: PointerEvent) => {
@@ -206,18 +233,26 @@ export function ProjectDetail({
             <aside
               ref={drawerRef}
               className={`project-info-wrap ${infoOpen ? 'is-open' : ''}`}
+              style={
+                infoOpen && drawerHeight !== null
+                  ? { height: `${drawerHeight}px` }
+                  : undefined
+              }
               aria-label="Project information"
             >
         <button
           type="button"
           className="project-info-trigger"
-          onClick={() => setInfoOpen((o) => !o)}
+          onClick={() => {
+            measureDrawerHeight();
+            setInfoOpen((o) => !o);
+          }}
           aria-expanded={infoOpen}
         >
           {infoOpen ? 'Close' : 'Project Info'}
         </button>
 
-        <div className="project-info-body">
+        <div ref={bodyRef} className="project-info-body">
           <div className="project-info__title">{project.title}</div>
           <div className="project-info__disc">{project.discipline}</div>
 

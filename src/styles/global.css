@@ -867,11 +867,11 @@ button,
   display: flex;
   flex-direction: column;
   transition:
-    width 0.52s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.52s cubic-bezier(0.22, 1, 0.36, 1),
-    border-radius 0.52s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.34s ease,
-    box-shadow 0.4s ease;
+    width 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.4s ease,
+    box-shadow 0.45s ease;
   will-change: width, height;
 }
 
@@ -883,7 +883,8 @@ button,
 
 .project-info-wrap.is-open {
   width: min(440px, calc(100vw - 49px));
-  height: min(460px, calc(100dvh - 56px));
+  height: auto;
+  max-height: calc(100dvh - 56px);
   border-radius: var(--radius-drawer);
   background: var(--drawer-bg);
   box-shadow: 0 20px 54px rgba(0, 0, 0, 0.1);
@@ -903,7 +904,7 @@ button,
   align-items: center;
   justify-content: center;
   white-space: nowrap;
-  transition: padding 0.4s var(--ease-expo);
+  transition: padding 0.72s var(--ease-expo);
 }
 
 .project-info-wrap.is-open .project-info-trigger {
@@ -913,54 +914,42 @@ button,
 }
 
 .project-info-body {
+  width: min(440px, calc(100vw - 49px));
+  flex: 0 0 auto;
   padding: 18px 18px 22px;
   overflow-y: auto;
   overscroll-behavior: contain;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.14s ease 0s;
+  transition: opacity 0.2s ease 0s;
 }
 
 .project-info-wrap.is-open .project-info-body {
+  flex: 0 1 auto;
+  min-height: 0;
   opacity: 1;
   pointer-events: auto;
-  transition: opacity 0.2s ease 0.04s;
-}
-
-.project-info-body > * {
-  opacity: 0;
-  transform: translate3d(0, 14px, 0);
-  transition:
-    opacity 0.14s ease 0s,
-    transform 0.14s ease 0s;
-}
-
-.project-info-wrap.is-open .project-info-body > * {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-  transition:
-    opacity 0.56s var(--ease-expo),
-    transform 0.56s var(--ease-expo);
+  transition: opacity 0.01s linear 0s;
 }
 
 .project-info-wrap.is-open .project-info__title {
-  transition-delay: 0.08s;
+  animation: detailTextGlide 0.72s var(--ease-expo) 0.24s both;
 }
 
 .project-info-wrap.is-open .project-info__disc {
-  transition-delay: 0.13s;
+  animation: detailTextGlide 0.72s var(--ease-expo) 0.32s both;
 }
 
 .project-info-wrap.is-open .project-info__summary {
-  transition-delay: 0.19s;
+  animation: detailTextGlide 0.72s var(--ease-expo) 0.4s both;
 }
 
 .project-info-wrap.is-open .project-info__credits {
-  transition-delay: 0.25s;
+  animation: detailTextGlide 0.72s var(--ease-expo) 0.48s both;
 }
 
 .project-info-wrap.is-open .project-info__cta-group {
-  transition-delay: 0.31s;
+  animation: detailTextGlide 0.72s var(--ease-expo) 0.56s both;
 }
 
 .project-info__title {
@@ -1974,7 +1963,8 @@ button,
 
   .project-info-wrap.is-open {
     width: calc(100vw - 24px);
-    height: min(440px, calc(100dvh - 88px));
+    height: auto;
+    max-height: calc(100dvh - 88px);
     align-items: stretch;
     z-index: 920;
   }
@@ -1982,13 +1972,18 @@ button,
   .project-info-wrap.is-open .project-info-trigger {
     justify-content: center;
     padding: 0 14px;
-    height: var(--ctrl-h);
+    height: 36px;
     border-top: 1px solid var(--ink-10);
   }
 
   .project-info-body {
+    width: calc(100vw - 24px);
+    flex: 0 0 auto;
     padding: 20px 18px 16px;
-    flex: 1;
+  }
+
+  .project-info-wrap.is-open .project-info-body {
+    flex: 0 1 auto;
     min-height: 0;
   }
 
@@ -2093,13 +2088,9 @@ button,
     transition: none !important;
   }
 
-  .project-info-body > * {
-    transform: none !important;
-    transition: opacity 0.16s ease !important;
-  }
-
   .detail-sub-section--enter,
   .route-layer--favicon-rise #detail-hero-media,
+  .project-info-wrap.is-open .project-info-body > *,
   .lightbox__figure--open,
   .lightbox__figure--next,
   .lightbox__figure--prev {
