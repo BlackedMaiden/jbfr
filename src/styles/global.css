@@ -2178,6 +2178,24 @@ button,
     min-height: 0;
   }
 
+  .projects-intro,
+  .detail-hero__title,
+  .detail-hero__disc,
+  .detail-sub-title,
+  .about-statement,
+  .project-card__title,
+  .project-card__disc {
+    text-wrap: balance;
+  }
+
+  .project-info__summary,
+  .detail-sub-sub,
+  .ed-lead,
+  .ed-row__desc,
+  .ed-presence {
+    text-wrap: pretty;
+  }
+
   .projects-intro {
     padding: 150px 20px 64px;
   }
