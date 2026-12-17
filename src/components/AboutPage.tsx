@@ -244,8 +244,6 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
           </div>
         </section>
 
-        <ElasticCurveDivider bg="#000000" fill="#ffffff" inverted />
-
         {/* Connected Editorial Monograph Index */}
         <div className="ed-index">
           {/* 01 — Practice & Dual Pillars */}

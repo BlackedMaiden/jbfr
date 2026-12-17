@@ -120,7 +120,7 @@ export function ProjectsIndex({
 
               <div className="project-card__meta">
                 <span className="project-card__title">{project.title}</span>
-                <span className="project-card__disc">{project.discipline}</span>
+                <span className="project-card__disc">{project.cardDesc}</span>
               </div>
             </button>
           ))}

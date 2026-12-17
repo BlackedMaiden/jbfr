@@ -143,16 +143,12 @@ export function App() {
         });
       });
 
-      const isAboutTransition =
-        direction !== 'favicon-rise' &&
-        (next.type === 'about' || prev.type === 'about');
-
       slideTimerRef.current = window.setTimeout(
         () => {
           setSlide(null);
           slideTimerRef.current = null;
         },
-        direction === 'favicon-rise' ? 1480 : isAboutTransition ? 1200 : 800,
+        direction === 'favicon-rise' ? 1480 : 800,
       );
     },
     [],
@@ -334,41 +330,22 @@ export function App() {
   };
 
   const slideEase = 'transform 0.76s cubic-bezier(0.76, 0, 0.24, 1)';
-  const radialEase =
-    'clip-path 1.15s cubic-bezier(0.65, 0, 0.35, 1)';
-  const radialRecedeEase =
-    'transform 1.15s cubic-bezier(0.65, 0, 0.35, 1), opacity 1.15s cubic-bezier(0.65, 0, 0.35, 1)';
   const sphereExitEase =
     'transform 0.42s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1)';
 
   const isFaviconRise = slide?.direction === 'favicon-rise';
-  const isAboutRadial =
-    Boolean(slide) &&
-    !isFaviconRise &&
-    (route.type === 'about' || slide?.outgoing.type === 'about');
-  const radialOrigin = slide?.origin
-    ? `${((slide.origin.left + slide.origin.right) / 2).toFixed(1)}px ${((slide.origin.top + slide.origin.bottom) / 2).toFixed(1)}px`
-    : '50% 24px';
 
   const incomingStyle =
     slide && !isFaviconRise
-      ? isAboutRadial
-        ? {
-            clipPath: slide.active
-              ? `circle(115% at ${radialOrigin})`
-              : `circle(0% at ${radialOrigin})`,
-            transition: slide.active ? radialEase : 'none',
-            willChange: 'clip-path' as const,
-          }
-        : {
-            transform: slide.active
-              ? 'translate3d(0, 0, 0)'
-              : slide.direction === 'forward'
-                ? 'translate3d(100vw, 0, 0)'
-                : 'translate3d(-100vw, 0, 0)',
-            transition: slide.active ? slideEase : 'none',
-            willChange: 'transform' as const,
-          }
+      ? {
+          transform: slide.active
+            ? 'translate3d(0, 0, 0)'
+            : slide.direction === 'forward'
+              ? 'translate3d(100vw, 0, 0)'
+              : 'translate3d(-100vw, 0, 0)',
+          transition: slide.active ? slideEase : 'none',
+          willChange: 'transform' as const,
+        }
       : undefined;
 
   const outgoingStyle = slide
@@ -379,22 +356,15 @@ export function App() {
           transition: slide.active ? sphereExitEase : 'none',
           willChange: 'transform, opacity' as const,
         }
-      : isAboutRadial
-        ? {
-            opacity: slide.active ? 0.6 : 1,
-            transform: slide.active ? 'scale(0.96)' : 'scale(1)',
-            transition: slide.active ? radialRecedeEase : 'none',
-            willChange: 'transform, opacity' as const,
-          }
-        : {
-            transform: slide.active
-              ? slide.direction === 'forward'
-                ? 'translate3d(-100vw, 0, 0)'
-                : 'translate3d(100vw, 0, 0)'
-              : 'translate3d(0, 0, 0)',
-            transition: slide.active ? slideEase : 'none',
-            willChange: 'transform' as const,
-          }
+      : {
+          transform: slide.active
+            ? slide.direction === 'forward'
+              ? 'translate3d(-100vw, 0, 0)'
+              : 'translate3d(100vw, 0, 0)'
+            : 'translate3d(0, 0, 0)',
+          transition: slide.active ? slideEase : 'none',
+          willChange: 'transform' as const,
+        }
     : undefined;
 
   const showFlipOutgoing =

@@ -529,6 +529,33 @@ export function ProjectDetail({
         })}
 
         <footer className="editorial-footer">
+          {project.liveUrl && (
+            <a
+              href={project.liveUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="ui-pill detail-hero__link"
+              style={{ marginBottom: 14 }}
+            >
+              <span>{ctaLabel}</span>
+              <svg
+                className="ext-icon"
+                width="12"
+                height="12"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
+                  stroke="currentColor"
+                  strokeWidth="1.35"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </a>
+          )}
           <button
             type="button"
             className="ui-pill next-link"

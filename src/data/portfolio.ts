@@ -16,6 +16,7 @@ export interface Project {
   slug: string;
   title: string;
   discipline: string;
+  cardDesc: string;
   badge?: string;
   year: string;
   liveUrl?: string;
@@ -158,6 +159,7 @@ export const PROJECTS: Project[] = [
     slug: 'sbe-store',
     title: 'USC SBE Store',
     discipline: 'E-Commerce, Creative Direction',
+    cardDesc: 'Official student merch storefront and order admin for USC SBE.',
     badge: 'Live Site',
     year: '2026',
     liveUrl: 'https://sbe-store.vercel.app/',
@@ -242,6 +244,7 @@ export const PROJECTS: Project[] = [
     slug: 'col-paints',
     title: 'Col Paints',
     discipline: 'Editorial Web, Visual Identity',
+    cardDesc: 'Digital painting catalog with brushwork zoom and collector inquiries.',
     badge: 'Live Site',
     year: '2026',
     liveUrl: 'https://col-paints.vercel.app/',
@@ -310,6 +313,7 @@ export const PROJECTS: Project[] = [
     slug: 'crosscourt',
     title: 'CROSSCOURT',
     discipline: 'Booking Platform, CMS & Cashier',
+    cardDesc: 'Three-portal pickleball court booking, CMS, and cashier desk.',
     badge: 'Live Site',
     year: '2026',
     liveUrl: 'https://crosscourtpickleball-tanjay.vercel.app/',
@@ -377,6 +381,7 @@ export const PROJECTS: Project[] = [
     slug: 'hoot-pos',
     title: 'Hoot POS',
     discipline: 'Product Design, Retail & BIR ERP',
+    cardDesc: 'Offline-first retail POS, inventory, and BIR tax ERP.',
     badge: 'Windows & Android',
     year: '2026',
     liveUrl:
