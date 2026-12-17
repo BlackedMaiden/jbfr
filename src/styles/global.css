@@ -2283,7 +2283,7 @@ button,
   }
 
   .about-wordmark {
-    font-size: clamp(32px, 9.8vw, 60px);
+    font-size: clamp(56px, 21vw, 110px);
   }
 
   .about-wordmark__first {

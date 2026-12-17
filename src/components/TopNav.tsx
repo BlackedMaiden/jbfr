@@ -8,10 +8,17 @@ export type ActiveRoute =
   | { type: 'about' }
   | { type: 'project'; slug: string };
 
+export interface NavPillRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 interface TopNavProps {
   route: ActiveRoute;
   isIntro: boolean;
-  onNavigate: (next: ActiveRoute, origin?: { x: number; y: number }) => void;
+  onNavigate: (next: ActiveRoute, origin?: NavPillRect) => void;
 }
 
 export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
@@ -26,7 +33,12 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
   ) => {
     playClick();
     const r = e.currentTarget.getBoundingClientRect();
-    onNavigate(next, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    onNavigate(next, {
+      left: r.left,
+      top: r.top,
+      right: r.right,
+      bottom: r.bottom,
+    });
   };
 
   const toggleSound = () => {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ASSET_VERSION, PROJECTS } from './data/portfolio';
-import { ActiveRoute, TopNav } from './components/TopNav';
+import { ActiveRoute, NavPillRect, TopNav } from './components/TopNav';
 import { CreativeSpace, TileFlipPayload } from './components/CreativeSpace';
 import { ProjectsIndex } from './components/ProjectsIndex';
 import { ProjectDetail } from './components/ProjectDetail';
@@ -70,7 +70,7 @@ interface SlideState {
   outgoing: ActiveRoute;
   direction: 'forward' | 'backward' | 'favicon-rise';
   active: boolean;
-  origin?: { x: number; y: number };
+  origin?: NavPillRect;
 }
 
 export function App() {
@@ -103,7 +103,7 @@ export function App() {
       next: ActiveRoute,
       mode?: 'flip' | 'instant' | 'favicon-rise',
       fromHashEvent = false,
-      origin?: { x: number; y: number },
+      origin?: NavPillRect,
     ) => {
       const prev = routeRef.current;
       if (routeKeyOf(prev) === routeKeyOf(next)) return;
@@ -143,12 +143,16 @@ export function App() {
         });
       });
 
+      const isAboutTransition =
+        direction !== 'favicon-rise' &&
+        (next.type === 'about' || prev.type === 'about');
+
       slideTimerRef.current = window.setTimeout(
         () => {
           setSlide(null);
           slideTimerRef.current = null;
         },
-        direction === 'favicon-rise' ? 1480 : 800,
+        direction === 'favicon-rise' ? 1480 : isAboutTransition ? 1100 : 800,
       );
     },
     [],
@@ -331,9 +335,9 @@ export function App() {
 
   const slideEase = 'transform 0.76s cubic-bezier(0.76, 0, 0.24, 1)';
   const radialEase =
-    'clip-path 0.68s cubic-bezier(0.76, 0, 0.24, 1)';
+    'clip-path 1.05s cubic-bezier(0.22, 1, 0.36, 1)';
   const radialRecedeEase =
-    'transform 0.68s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.68s cubic-bezier(0.76, 0, 0.24, 1)';
+    'transform 1.05s cubic-bezier(0.22, 1, 0.36, 1), opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1)';
   const sphereExitEase =
     'transform 0.42s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1)';
 
@@ -342,17 +346,17 @@ export function App() {
     Boolean(slide) &&
     !isFaviconRise &&
     (route.type === 'about' || slide?.outgoing.type === 'about');
-  const radialOrigin = slide?.origin
-    ? `${slide.origin.x.toFixed(1)}px ${slide.origin.y.toFixed(1)}px`
-    : '50% 24px';
+  const startClip = slide?.origin
+    ? `inset(${slide.origin.top.toFixed(1)}px ${Math.max(0, window.innerWidth - slide.origin.right).toFixed(1)}px ${Math.max(0, window.innerHeight - slide.origin.bottom).toFixed(1)}px ${slide.origin.left.toFixed(1)}px round 12px)`
+    : 'inset(8px calc(50% - 36px) calc(100% - 37px) calc(50% - 36px) round 12px)';
 
   const incomingStyle =
     slide && !isFaviconRise
       ? isAboutRadial
         ? {
             clipPath: slide.active
-              ? `circle(150% at ${radialOrigin})`
-              : `circle(0% at ${radialOrigin})`,
+              ? 'inset(0px 0px 0px 0px round 0px)'
+              : startClip,
             transition: slide.active ? radialEase : 'none',
             willChange: 'clip-path' as const,
           }
