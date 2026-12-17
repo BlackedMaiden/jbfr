@@ -152,7 +152,7 @@ export function App() {
           setSlide(null);
           slideTimerRef.current = null;
         },
-        direction === 'favicon-rise' ? 1480 : isAboutTransition ? 1100 : 800,
+        direction === 'favicon-rise' ? 1480 : isAboutTransition ? 1600 : 800,
       );
     },
     [],
@@ -335,9 +335,9 @@ export function App() {
 
   const slideEase = 'transform 0.76s cubic-bezier(0.76, 0, 0.24, 1)';
   const radialEase =
-    'clip-path 1.05s cubic-bezier(0.22, 1, 0.36, 1)';
+    'clip-path 1.55s cubic-bezier(0.16, 1, 0.3, 1)';
   const radialRecedeEase =
-    'transform 1.05s cubic-bezier(0.22, 1, 0.36, 1), opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1)';
+    'transform 1.55s cubic-bezier(0.16, 1, 0.3, 1), opacity 1.55s cubic-bezier(0.16, 1, 0.3, 1)';
   const sphereExitEase =
     'transform 0.42s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1)';
 
