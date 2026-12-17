@@ -346,17 +346,17 @@ export function App() {
     Boolean(slide) &&
     !isFaviconRise &&
     (route.type === 'about' || slide?.outgoing.type === 'about');
-  const startClip = slide?.origin
-    ? `inset(${slide.origin.top.toFixed(1)}px ${Math.max(0, window.innerWidth - slide.origin.right).toFixed(1)}px ${Math.max(0, window.innerHeight - slide.origin.bottom).toFixed(1)}px ${slide.origin.left.toFixed(1)}px round 12px)`
-    : 'inset(8px calc(50% - 36px) calc(100% - 37px) calc(50% - 36px) round 12px)';
+  const radialOrigin = slide?.origin
+    ? `${((slide.origin.left + slide.origin.right) / 2).toFixed(1)}px ${((slide.origin.top + slide.origin.bottom) / 2).toFixed(1)}px`
+    : '50% 24px';
 
   const incomingStyle =
     slide && !isFaviconRise
       ? isAboutRadial
         ? {
             clipPath: slide.active
-              ? 'inset(0px 0px 0px 0px round 0px)'
-              : startClip,
+              ? `circle(150% at ${radialOrigin})`
+              : `circle(0% at ${radialOrigin})`,
             transition: slide.active ? radialEase : 'none',
             willChange: 'clip-path' as const,
           }
