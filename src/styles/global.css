@@ -2282,8 +2282,16 @@ button,
     height: 56px;
   }
 
+  .about-wordmark {
+    font-size: clamp(32px, 9.8vw, 60px);
+  }
+
+  .about-wordmark__first {
+    display: none;
+  }
+
   .about-wordmark-wrap--footer {
-    padding: 20px 16px 4px;
+    padding: 20px 12px 0;
   }
 }
 

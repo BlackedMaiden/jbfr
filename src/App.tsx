@@ -70,6 +70,7 @@ interface SlideState {
   outgoing: ActiveRoute;
   direction: 'forward' | 'backward' | 'favicon-rise';
   active: boolean;
+  origin?: { x: number; y: number };
 }
 
 export function App() {
@@ -102,6 +103,7 @@ export function App() {
       next: ActiveRoute,
       mode?: 'flip' | 'instant' | 'favicon-rise',
       fromHashEvent = false,
+      origin?: { x: number; y: number },
     ) => {
       const prev = routeRef.current;
       if (routeKeyOf(prev) === routeKeyOf(next)) return;
@@ -133,7 +135,7 @@ export function App() {
             : 'backward';
 
       setRoute(next);
-      setSlide({ outgoing: prev, direction, active: false });
+      setSlide({ outgoing: prev, direction, active: false, origin });
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
@@ -328,25 +330,31 @@ export function App() {
   };
 
   const slideEase = 'transform 0.76s cubic-bezier(0.76, 0, 0.24, 1)';
-  const aboutFadeEase =
-    'opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1), transform 0.68s cubic-bezier(0.22, 1, 0.36, 1)';
+  const radialEase =
+    'clip-path 0.68s cubic-bezier(0.76, 0, 0.24, 1)';
+  const radialRecedeEase =
+    'transform 0.68s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.68s cubic-bezier(0.76, 0, 0.24, 1)';
   const sphereExitEase =
     'transform 0.42s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1)';
 
   const isFaviconRise = slide?.direction === 'favicon-rise';
-  const isAboutFade =
+  const isAboutRadial =
     Boolean(slide) &&
     !isFaviconRise &&
     (route.type === 'about' || slide?.outgoing.type === 'about');
+  const radialOrigin = slide?.origin
+    ? `${slide.origin.x.toFixed(1)}px ${slide.origin.y.toFixed(1)}px`
+    : '50% 24px';
 
   const incomingStyle =
     slide && !isFaviconRise
-      ? isAboutFade
+      ? isAboutRadial
         ? {
-            opacity: slide.active ? 1 : 0,
-            transform: slide.active ? 'scale(1)' : 'scale(0.988)',
-            transition: slide.active ? aboutFadeEase : 'none',
-            willChange: 'transform, opacity' as const,
+            clipPath: slide.active
+              ? `circle(150% at ${radialOrigin})`
+              : `circle(0% at ${radialOrigin})`,
+            transition: slide.active ? radialEase : 'none',
+            willChange: 'clip-path' as const,
           }
         : {
             transform: slide.active
@@ -367,11 +375,11 @@ export function App() {
           transition: slide.active ? sphereExitEase : 'none',
           willChange: 'transform, opacity' as const,
         }
-      : isAboutFade
+      : isAboutRadial
         ? {
-            opacity: slide.active ? 0 : 1,
-            transform: slide.active ? 'scale(0.988)' : 'scale(1)',
-            transition: slide.active ? aboutFadeEase : 'none',
+            opacity: slide.active ? 0.6 : 1,
+            transform: slide.active ? 'scale(0.96)' : 'scale(1)',
+            transition: slide.active ? radialRecedeEase : 'none',
             willChange: 'transform, opacity' as const,
           }
         : {
@@ -403,7 +411,7 @@ export function App() {
       <TopNav
         route={route}
         isIntro={route.type === 'home' && !introDone}
-        onNavigate={(next) => navigate(next)}
+        onNavigate={(next, origin) => navigate(next, undefined, false, origin)}
       />
 
       <main

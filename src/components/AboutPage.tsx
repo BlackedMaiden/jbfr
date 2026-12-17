@@ -21,12 +21,20 @@ function formatCebuTime(): string {
   }
 }
 
-function ElasticCurveDivider({ bg, fill }: { bg: string; fill: string }) {
+function ElasticCurveDivider({
+  bg,
+  fill,
+  inverted = false,
+}: {
+  bg: string;
+  fill: string;
+  inverted?: boolean;
+}) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const pathRef = useRef<SVGPathElement | null>(null);
 
   useEffect(() => {
-    let curBend = -40;
+    let curBend = inverted ? 160 : -40;
     let velOffset = 0;
     let rafId = 0;
 
@@ -43,19 +51,35 @@ function ElasticCurveDivider({ bg, fill }: { bg: string; fill: string }) {
       if (wrapRef.current) {
         const top = wrapRef.current.getBoundingClientRect().top;
         const vh = window.innerHeight || 900;
-        // Dramatic arch in lower/mid viewport; straightens flat near top edge
         posProgress = Math.max(0, Math.min(1, 1 - top / (vh * 0.65)));
       }
 
-      const baseBend = -48 + posProgress * 188; // -48 (dramatic arch) -> 140 (flat)
-      const targetBend = Math.max(-90, Math.min(144, baseBend + velOffset * (1 - posProgress * 0.85)));
-      curBend += (targetBend - curBend) * 0.18;
-
-      if (pathRef.current) {
-        pathRef.current.setAttribute(
-          'd',
-          `M 0 140 Q 720 ${curBend.toFixed(2)} 1440 140 L 1440 160 L 0 160 Z`,
+      if (inverted) {
+        const baseBend = 180 - posProgress * 160; // 180 (deep downward dip) -> 20 (flat)
+        const targetBend = Math.max(
+          16,
+          Math.min(200, baseBend - velOffset * (1 - posProgress * 0.85)),
         );
+        curBend += (targetBend - curBend) * 0.18;
+        if (pathRef.current) {
+          pathRef.current.setAttribute(
+            'd',
+            `M 0 20 Q 720 ${curBend.toFixed(2)} 1440 20 L 1440 160 L 0 160 Z`,
+          );
+        }
+      } else {
+        const baseBend = -48 + posProgress * 188; // -48 (dramatic arch) -> 140 (flat)
+        const targetBend = Math.max(
+          -90,
+          Math.min(144, baseBend + velOffset * (1 - posProgress * 0.85)),
+        );
+        curBend += (targetBend - curBend) * 0.18;
+        if (pathRef.current) {
+          pathRef.current.setAttribute(
+            'd',
+            `M 0 140 Q 720 ${curBend.toFixed(2)} 1440 140 L 1440 160 L 0 160 Z`,
+          );
+        }
       }
     };
 
@@ -65,7 +89,7 @@ function ElasticCurveDivider({ bg, fill }: { bg: string; fill: string }) {
       cancelAnimationFrame(rafId);
       window.removeEventListener('smooth-scroll-frame', onFrame);
     };
-  }, []);
+  }, [inverted]);
 
   return (
     <div ref={wrapRef} className="about-curve" style={{ background: bg }} aria-hidden="true">
@@ -76,7 +100,11 @@ function ElasticCurveDivider({ bg, fill }: { bg: string; fill: string }) {
       >
         <path
           ref={pathRef}
-          d="M 0 140 Q 720 -48 1440 140 L 1440 160 L 0 160 Z"
+          d={
+            inverted
+              ? 'M 0 20 Q 720 180 1440 20 L 1440 160 L 0 160 Z'
+              : 'M 0 140 Q 720 -48 1440 140 L 1440 160 L 0 160 Z'
+          }
           fill={fill}
         />
       </svg>
@@ -216,7 +244,7 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
           </div>
         </section>
 
-        <ElasticCurveDivider bg="#000000" fill="#ffffff" />
+        <ElasticCurveDivider bg="#000000" fill="#ffffff" inverted />
 
         {/* Connected Editorial Monograph Index */}
         <div className="ed-index">
@@ -448,7 +476,9 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
           </div>
 
           <div className="about-wordmark-wrap about-wordmark-wrap--footer" aria-hidden="true">
-            <div className="about-wordmark">JOHN BRYAN F. RACOMA</div>
+            <div className="about-wordmark">
+              <span className="about-wordmark__first">JOHN </span>BRYAN F. RACOMA
+            </div>
           </div>
         </footer>
       </div>

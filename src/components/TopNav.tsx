@@ -11,7 +11,7 @@ export type ActiveRoute =
 interface TopNavProps {
   route: ActiveRoute;
   isIntro: boolean;
-  onNavigate: (next: ActiveRoute) => void;
+  onNavigate: (next: ActiveRoute, origin?: { x: number; y: number }) => void;
 }
 
 export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
@@ -19,6 +19,15 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
   const brandRef = useRef<HTMLButtonElement | null>(null);
   const wasIntroRef = useRef(isIntro);
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
+
+  const navigateFromButton = (
+    next: ActiveRoute,
+    e: React.MouseEvent<HTMLButtonElement>,
+  ) => {
+    playClick();
+    const r = e.currentTarget.getBoundingClientRect();
+    onNavigate(next, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  };
 
   const toggleSound = () => {
     const next = !soundOn;
@@ -107,10 +116,7 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
         type="button"
         className={`ui-pill brand-mark ${isIntro ? 'is-intro-center' : ''}`}
         onMouseEnter={playHover}
-        onClick={() => {
-          playClick();
-          onNavigate({ type: 'home' });
-        }}
+        onClick={(e) => navigateFromButton({ type: 'home' }, e)}
       >
         {SITE_CONFIG.brandMark}
       </button>
@@ -120,10 +126,7 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
           type="button"
           className={`ui-pill nav-pill ${isHome ? 'is-active' : ''}`}
           onMouseEnter={playHover}
-          onClick={() => {
-            playClick();
-            onNavigate({ type: 'home' });
-          }}
+          onClick={(e) => navigateFromButton({ type: 'home' }, e)}
           aria-current={isHome ? 'page' : undefined}
         >
           <span className="nav-pill__label-wrap">
@@ -136,10 +139,7 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
           type="button"
           className={`ui-pill nav-pill ${isProjects ? 'is-active' : ''}`}
           onMouseEnter={playHover}
-          onClick={() => {
-            playClick();
-            onNavigate({ type: 'projects' });
-          }}
+          onClick={(e) => navigateFromButton({ type: 'projects' }, e)}
           aria-current={isProjects ? 'page' : undefined}
         >
           <span className="nav-pill__label-wrap">
@@ -152,10 +152,7 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
           type="button"
           className={`ui-pill nav-pill ${isAbout ? 'is-active' : ''}`}
           onMouseEnter={playHover}
-          onClick={() => {
-            playClick();
-            onNavigate({ type: 'about' });
-          }}
+          onClick={(e) => navigateFromButton({ type: 'about' }, e)}
           aria-current={isAbout ? 'page' : undefined}
         >
           <span className="nav-pill__label-wrap">
