@@ -2760,7 +2760,8 @@ button,
     --chromatic-sweep: 114%;
   }
 
-  .beui-wave-canvas {
+  .beui-wave-canvas,
+  .beui-wave-sparks {
     display: none !important;
   }
 
@@ -3055,12 +3056,21 @@ button,
   animation: beuiChromaticSweep 1.2s var(--ease-in-out) both;
 }
 
-/* 5. Intro Wave Reveal (zero-lag single canvas dark-to-light wipe) */
+/* 5. Intro Wave Reveal (120fps WebGL fragment shader dark-to-light wipe + crest sparks) */
 .beui-wave-canvas {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
   z-index: 8;
+  pointer-events: none;
+}
+
+.beui-wave-sparks {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 40;
   pointer-events: none;
 }

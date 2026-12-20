@@ -9,7 +9,7 @@ import {
   playScrub,
   setSoundEnabled,
 } from '../utils/sound';
-import { WaveRevealOverlay } from './WaveRevealOverlay';
+import { LiveWaveState, WaveRevealOverlay } from './WaveRevealOverlay';
 
 export interface TileFlipPayload {
   slug: string;
@@ -121,7 +121,11 @@ export function CreativeSpace({
 }: CreativeSpaceProps) {
   const [settled, setSettled] = useState(skipIntro);
   const [awaitingSound, setAwaitingSound] = useState(false);
-  const [waveOrigin, setWaveOrigin] = useState<{ x: number; y: number } | null>(null);
+  const [waveOrigin, setWaveOrigin] = useState<{
+    x: number;
+    y: number;
+    mode: 'vertical' | 'center';
+  } | null>(null);
   const [counter, setCounter] = useState(skipIntro ? 100 : 1);
   const [hoveredProject, setHoveredProject] = useState<Project | null>(null);
 
@@ -132,13 +136,27 @@ export function CreativeSpace({
   const isOutgoingRef = useRef(isOutgoing);
   const gatherTimerRef = useRef<number | null>(null);
   const revealTimerRef = useRef<number | null>(null);
+  const waveStateRef = useRef<LiveWaveState>({
+    active: false,
+    ox: 0,
+    oy: 0,
+    arcX: 1,
+    radius: 0,
+    energy: 0,
+  });
   isOutgoingRef.current = isOutgoing;
 
   const fireWaveReveal = (origin?: { x: number; y: number }) => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const x = origin?.x ?? window.innerWidth / 2;
-    const y = origin?.y ?? window.innerHeight / 2;
-    setWaveOrigin({ x, y });
+    if (origin) {
+      setWaveOrigin({ x: origin.x, y: origin.y, mode: 'vertical' });
+    } else {
+      setWaveOrigin({
+        x: window.innerWidth / 2,
+        y: window.innerHeight / 2,
+        mode: 'center',
+      });
+    }
   };
 
   const motionRef = useRef({
@@ -449,15 +467,33 @@ export function CreativeSpace({
         const z = sz * s;
 
         const persp = fov / (fov - z);
-        const screenX = x * persp;
-        const screenY = y * persp;
+        let screenX = x * persp;
+        let screenY = y * persp;
 
         const depthNorm = (z / Math.max(1, radius) + 1) * 0.5;
         const sphereScale = (0.62 + depthNorm * 0.46) * persp;
         const ringScale = isCompact
           ? 0.44 + enterEase * 0.34
           : 0.48 + enterEase * 0.38;
-        const scale = ringScale + (sphereScale - ringScale) * s;
+        let scale = ringScale + (sphereScale - ringScale) * s;
+
+        // Zero-lag analytical optical lens swell as the WaveReveal crest passes each 3D tile
+        const wv = waveStateRef.current;
+        if (wv.active && wv.energy > 0.005) {
+          const lx = vw * 0.5 + screenX;
+          const ly = vh * 0.5 + screenY;
+          const dx = (lx - wv.ox) / wv.arcX;
+          const dy = ly - wv.oy;
+          const dist = Math.hypot(dx, dy);
+          const off = dist - wv.radius;
+          const u = off / (off > 0 ? 30 : 68);
+          const lift = Math.exp(-u * u) * wv.energy;
+          if (lift > 0.002 && dist > 1) {
+            screenX += (dx / dist) * wv.arcX * lift * 24;
+            screenY += (dy / dist) * lift * 24;
+            scale *= 1 + lift * 0.18;
+          }
+        }
 
         const sphereOpacity =
           0.16 + Math.pow(Math.max(0, Math.min(1, depthNorm)), 1.4) * 0.84;
@@ -566,7 +602,9 @@ export function CreativeSpace({
       {waveOrigin && (
         <WaveRevealOverlay
           origin={waveOrigin}
+          mode={waveOrigin.mode}
           stageRef={sceneRef}
+          waveStateRef={waveStateRef}
           onComplete={() => setWaveOrigin(null)}
         />
       )}
