@@ -77,8 +77,7 @@ interface StackLayer {
 
 const MAX_STACK_LAYERS = 4;
 const CURTAIN_DURATION_MS = 860;
-const CURTAIN_EASE_IN = 'cubic-bezier(0.76, 0, 0.24, 1)';
-const CURTAIN_EASE_OUT = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+const CURTAIN_EASE = 'cubic-bezier(0.76, 0, 0.24, 1)';
 const FAVICON_EXIT_EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
 const BLUR_LAYERS = [0, 1, 2, 3, 4, 5, 6];
 
@@ -209,7 +208,7 @@ export function App() {
           ],
           {
             duration: layer.durationMs,
-            easing: CURTAIN_EASE_IN,
+            easing: CURTAIN_EASE,
             fill: 'forwards',
           },
         );
@@ -222,6 +221,7 @@ export function App() {
 
         cancelLayerAnims(layer.uid);
         const targetY = 320; // 20rem parallax push-down matching PDA
+        // Lock outgoing push-down & veil darkening to the EXACT same curve and progress as the incoming curtain
         const anims: Animation[] = [
           el.animate(
             [
@@ -230,7 +230,7 @@ export function App() {
             ],
             {
               duration: layer.durationMs,
-              easing: CURTAIN_EASE_OUT,
+              easing: CURTAIN_EASE,
               fill: 'forwards',
             },
           ),
@@ -244,8 +244,8 @@ export function App() {
                 { opacity: 0.42 },
               ],
               {
-                duration: Math.round(layer.durationMs * 0.92),
-                easing: CURTAIN_EASE_OUT,
+                duration: layer.durationMs,
+                easing: CURTAIN_EASE,
                 fill: 'forwards',
               },
             ),
