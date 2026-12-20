@@ -205,13 +205,17 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
         {/* Black 100dvh Landing Hero + Café Troebel-style Display Wordmark */}
         <section className="about-hero" aria-label="About jbfr">
           <div className="about-hero__center">
-            <h1 className="about-statement">
+            <h1 className="about-statement" data-reveal="up">
               {ABOUT_CV.statementLead}
               <br />
               {ABOUT_CV.statementMid} — <em>{SITE_CONFIG.tagline}.</em>
             </h1>
 
-            <div className="about-byline">
+            <div
+              className="about-byline"
+              data-reveal="up"
+              style={{ transitionDelay: '90ms' }}
+            >
               <span className="about-byline__name">{SITE_CONFIG.fullName}</span>
               <span className="about-byline__meta">
                 University of San Carlos · {SITE_CONFIG.location}
@@ -221,6 +225,8 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
             <button
               type="button"
               className="ui-pill about-hero__cta"
+              data-reveal="up"
+              style={{ transitionDelay: '165ms' }}
               onClick={scrollToInquiries}
             >
               <span>Inquiries</span>
@@ -247,7 +253,7 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
         {/* Connected Editorial Monograph Index */}
         <div className="ed-index">
           {/* 01 — Practice & Dual Pillars */}
-          <section className="ed-section">
+          <section className="ed-section" data-reveal="up">
             <div className="ed-section__kicker">
               <span className="ed-num">01</span>
               <h2 className="ed-label">Practice</h2>
@@ -269,7 +275,7 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
           </section>
 
           {/* 02 — Selected Systems (Direct Links to Shipped Projects) */}
-          <section className="ed-section">
+          <section className="ed-section" data-reveal="up">
             <div className="ed-section__kicker">
               <span className="ed-num">02</span>
               <h2 className="ed-label">Selected Systems</h2>
@@ -329,7 +335,7 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
           </section>
 
           {/* 03 — Experience & Leadership */}
-          <section className="ed-section">
+          <section className="ed-section" data-reveal="up">
             <div className="ed-section__kicker">
               <span className="ed-num">03</span>
               <h2 className="ed-label">Experience</h2>
@@ -350,7 +356,7 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
           </section>
 
           {/* 04 — Education & Honors */}
-          <section className="ed-section">
+          <section className="ed-section" data-reveal="up">
             <div className="ed-section__kicker">
               <span className="ed-num">04</span>
               <h2 className="ed-label">Education</h2>
@@ -371,7 +377,7 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
           </section>
 
           {/* 05 — Credentials */}
-          <section className="ed-section">
+          <section className="ed-section" data-reveal="up">
             <div className="ed-section__kicker">
               <span className="ed-num">05</span>
               <h2 className="ed-label">Credentials</h2>
@@ -400,6 +406,7 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
             <section
               ref={inquiriesRef}
               className="ed-section ed-section--contact"
+              data-reveal="up"
             >
               <div className="ed-section__kicker">
                 <span className="ed-num">06</span>
@@ -474,7 +481,7 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
           </div>
 
           <div className="about-wordmark-wrap about-wordmark-wrap--footer" aria-hidden="true">
-            <div className="about-wordmark">
+            <div className="about-wordmark" data-reveal="wordmark">
               <span className="about-wordmark__first">JOHN BRYAN F. </span>RACOMA
             </div>
           </div>

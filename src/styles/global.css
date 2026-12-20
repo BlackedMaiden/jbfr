@@ -18,7 +18,9 @@
 
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
   --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-expo: cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
   --ease-smooth: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
@@ -103,7 +105,7 @@ button,
   transition:
     background 0.22s ease,
     opacity 0.22s ease,
-    transform 0.14s cubic-bezier(0.23, 1, 0.32, 1);
+    transform 0.14s var(--ease-out);
 }
 
 .ui-pill:active {
@@ -145,7 +147,15 @@ button,
   width: var(--ctrl-h);
   padding: 0;
   color: var(--ink-50);
-  transition: opacity 0.45s var(--ease-expo), color 0.2s ease, background 0.22s ease, transform 0.2s var(--ease-expo);
+  transition: opacity 0.45s var(--ease-expo), color 0.2s ease, background 0.22s ease, transform 0.16s var(--ease-out);
+}
+
+.sound-toggle-btn svg {
+  transition: transform 0.24s var(--ease-out);
+}
+
+.sound-toggle-btn:active svg {
+  transform: scale(0.86);
 }
 
 .sound-toggle-btn.is-on {
@@ -376,6 +386,42 @@ button,
 
 .route-layer:not(.route-layer--outgoing):not(.route-layer--flip-bg) {
   z-index: 2;
+}
+
+/* ======================================================
+   UNIFIED SCROLL-TRIGGERED EDITORIAL REVEALS
+   ====================================================== */
+[data-reveal] {
+  opacity: 0;
+  will-change: transform, opacity;
+  transition:
+    opacity 0.72s var(--ease-expo),
+    transform 0.72s var(--ease-expo);
+}
+
+[data-reveal='up']:not(.is-revealed) {
+  transform: translate3d(0, 22px, 0);
+}
+
+[data-reveal='media']:not(.is-revealed) {
+  transform: translate3d(0, 26px, 0) scale(0.985);
+}
+
+[data-reveal='wordmark']:not(.is-revealed) {
+  transform: translate3d(0, 36%, 0);
+}
+
+[data-reveal='wordmark'] {
+  transition:
+    opacity 0.92s var(--ease-expo),
+    transform 0.92s var(--ease-expo);
+}
+
+[data-reveal].is-revealed,
+.route-layer--outgoing [data-reveal],
+.route-layer--flip-bg [data-reveal] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 /* ======================================================
@@ -681,6 +727,11 @@ button,
   overflow: hidden;
   background: var(--mat-default);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.055);
+  transition: transform 0.16s var(--ease-out);
+}
+
+.project-card:active .project-card__media {
+  transform: scale(0.985);
 }
 
 .project-card__img {
@@ -774,7 +825,7 @@ button,
   background: var(--bg);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity 0.42s var(--ease-out);
 }
 
 .flip-veil.is-opaque {
@@ -1222,6 +1273,10 @@ button,
   overflow: hidden;
   background: #ffffff;
   box-shadow: 0 20px 60px rgba(24, 28, 48, 0.09);
+  transition:
+    transform 0.55s var(--ease-expo),
+    opacity 0.72s var(--ease-expo),
+    box-shadow 0.4s ease;
 }
 
 .detail-mat-frame img {
@@ -1230,6 +1285,22 @@ button,
   object-fit: cover;
   object-position: center top;
   display: block;
+  transition: transform 0.65s var(--ease-expo);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .detail-mat-cell:hover .detail-mat-frame {
+    box-shadow: 0 26px 72px rgba(24, 28, 48, 0.14);
+  }
+
+  .detail-mat-cell:hover .detail-mat-frame img {
+    transform: scale(1.016);
+  }
+}
+
+.detail-mat-cell:active .detail-mat-frame {
+  transform: scale(0.988);
+  transition: transform 0.14s var(--ease-out);
 }
 
 .detail-sub-section {
@@ -1316,6 +1387,13 @@ button,
   font-family: var(--font-sans);
   font-weight: 500;
   color: var(--ink);
+  transition: transform 0.28s var(--ease-expo);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .next-link:hover .next-link__title {
+    transform: translate3d(3px, 0, 0);
+  }
 }
 
 .footer-copy {
@@ -1810,7 +1888,14 @@ button,
   gap: 20px;
   padding: 13px 0;
   text-align: left;
-  transition: opacity 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    transform 0.28s var(--ease-expo);
+}
+
+.ed-project-row:active {
+  transform: scale(0.992);
+  transition: transform 0.14s var(--ease-out);
 }
 
 .ed-project-row:first-child {
@@ -1872,6 +1957,10 @@ button,
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .ed-project-row:hover {
+    transform: translate3d(4px, 0, 0);
+  }
+
   .ed-project-row:hover .ed-project-row__right {
     color: var(--ink);
   }
@@ -1974,7 +2063,7 @@ button,
     background 0.2s ease,
     color 0.2s ease,
     opacity 0.2s ease,
-    transform 0.14s cubic-bezier(0.23, 1, 0.32, 1);
+    transform 0.14s var(--ease-out);
 }
 
 .ed-copy-btn.is-copied {
@@ -2303,6 +2392,12 @@ button,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
   .route-layer,
   .flip-ghost,
   .nav-pill__label-wrap,

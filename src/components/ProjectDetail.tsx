@@ -402,7 +402,7 @@ export function ProjectDetail({
         {galleryBlocks.map((block, bIdx) =>
           block.type === 'diptych' ? (
             <div key={`block-${bIdx}`} className="detail-diptych">
-              {block.items.map((img) => (
+              {block.items.map((img, cIdx) => (
                 <div
                   key={img.src}
                   className="detail-mat-cell"
@@ -413,7 +413,11 @@ export function ProjectDetail({
                   aria-label={`Inspect ${img.caption}`}
                   onKeyDown={(e) => handleCardKeyDown(e, () => openLightbox(img))}
                 >
-                  <div className="detail-mat-frame">
+                  <div
+                    className="detail-mat-frame"
+                    data-reveal="media"
+                    style={cIdx === 1 ? { transitionDelay: '90ms' } : undefined}
+                  >
                     <picture>
                       <source
                         srcSet={`${img.src.replace(/\.webp$/, '.avif')}?v=${ASSET_VERSION}`}
@@ -429,6 +433,7 @@ export function ProjectDetail({
             <div
               key={`block-${bIdx}`}
               className="detail-full-media"
+              data-reveal="media"
               style={{ background: project.matColor }}
               onClick={() => openLightbox(block.items[0])}
               role="button"
@@ -463,7 +468,7 @@ export function ProjectDetail({
               className="detail-sub-section"
               aria-label={section.title}
             >
-              <div className="detail-sub-header">
+              <div className="detail-sub-header" data-reveal="up">
                 <span className="detail-sub-num">
                   {String(sIdx + 1).padStart(2, '0')}
                 </span>
@@ -474,7 +479,7 @@ export function ProjectDetail({
               {sectionBlocks.map((block, bIdx) =>
                 block.type === 'diptych' ? (
                   <div key={`${section.title}-b-${bIdx}`} className="detail-diptych">
-                    {block.items.map((img) => (
+                    {block.items.map((img, cIdx) => (
                       <div
                         key={img.src}
                         className="detail-mat-cell"
@@ -485,7 +490,11 @@ export function ProjectDetail({
                         aria-label={`Inspect ${img.caption}`}
                         onKeyDown={(e) => handleCardKeyDown(e, () => openLightbox(img))}
                       >
-                        <div className="detail-mat-frame detail-mat-frame--clickable">
+                        <div
+                          className="detail-mat-frame detail-mat-frame--clickable"
+                          data-reveal="media"
+                          style={cIdx === 1 ? { transitionDelay: '90ms' } : undefined}
+                        >
                           <picture>
                             <source
                               srcSet={`${img.src.replace(/\.webp$/, '.avif')}?v=${ASSET_VERSION}`}
@@ -501,6 +510,7 @@ export function ProjectDetail({
                   <div
                     key={`${section.title}-b-${bIdx}`}
                     className="detail-full-media"
+                    data-reveal="media"
                     style={{ background: project.matColor }}
                     onClick={() => openLightbox(block.items[0])}
                     role="button"
@@ -528,7 +538,7 @@ export function ProjectDetail({
           );
         })}
 
-        <footer className="editorial-footer">
+        <footer className="editorial-footer" data-reveal="up">
           {project.liveUrl && (
             <a
               href={project.liveUrl}

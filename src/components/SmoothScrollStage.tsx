@@ -192,6 +192,25 @@ export function SmoothScrollStage({
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('smooth-scroll-to', onScrollTo);
 
+    let pendingReveals: HTMLElement[] = Array.from(
+      content.querySelectorAll<HTMLElement>('[data-reveal]'),
+    );
+
+    const checkReveals = () => {
+      if (pendingReveals.length === 0) return;
+      const vpRect = viewport.getBoundingClientRect();
+      const threshold = vpRect.top + vpRect.height * 0.94;
+      const next: HTMLElement[] = [];
+      for (const el of pendingReveals) {
+        if (el.getBoundingClientRect().top <= threshold) {
+          el.classList.add('is-revealed');
+        } else {
+          next.push(el);
+        }
+      }
+      pendingReveals = next;
+    };
+
     const ro = new ResizeObserver(() => {
       clampTarget();
       if (rememberScroll) {
@@ -202,8 +221,11 @@ export function SmoothScrollStage({
           scrollState.current.currentY = clamped;
         }
       }
+      checkReveals();
     });
     ro.observe(content);
+    // Initial pass after layout settles
+    requestAnimationFrame(checkReveals);
 
     let rafId = 0;
     const tick = () => {
@@ -233,6 +255,7 @@ export function SmoothScrollStage({
       if (roundedY !== st.lastWrittenY) {
         st.lastWrittenY = roundedY;
         content.style.transform = `translate3d(0, ${-roundedY}px, 0)`;
+        checkReveals();
         window.dispatchEvent(
           new CustomEvent('smooth-scroll-frame', {
             detail: { y: roundedY, velocity: st.targetY - st.currentY },

@@ -331,7 +331,7 @@ export function App() {
 
   const slideEase = 'transform 0.76s cubic-bezier(0.76, 0, 0.24, 1)';
   const sphereExitEase =
-    'transform 0.42s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1)';
+    'transform 0.42s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.42s cubic-bezier(0.23, 1, 0.32, 1)';
 
   const isFaviconRise = slide?.direction === 'favicon-rise';
 

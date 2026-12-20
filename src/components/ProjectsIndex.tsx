@@ -66,7 +66,7 @@ export function ProjectsIndex({
         rememberScroll
         disabled={isOutgoing}
       >
-        <div className="projects-intro">
+        <div className="projects-intro" data-reveal="up">
           <span className="projects-intro__sans">A Curated Selection of </span>
           <span className="projects-intro__serif">
             Web, Commerce &amp; Digital Systems
@@ -74,11 +74,13 @@ export function ProjectsIndex({
         </div>
 
         <div className="projects-grid">
-          {projects.map((project) => (
+          {projects.map((project, idx) => (
             <button
               key={project.id}
               type="button"
               className="project-card"
+              data-reveal="up"
+              style={{ transitionDelay: `${60 + idx * 65}ms` }}
               onMouseEnter={(e) => {
                 playHover();
                 cursorPosRef.current = {
