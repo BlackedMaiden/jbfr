@@ -411,7 +411,15 @@ function BouncyAccordionRow({
           }}
         >
           <div ref={contentRef} className="beui-acc__body">
-            <p className="beui-acc__desc">{item.description}</p>
+            {typeof item.description === 'string' ? (
+              item.description.split('\n\n').map((para, idx) => (
+                <p key={idx} className="beui-acc__desc">
+                  {para}
+                </p>
+              ))
+            ) : (
+              <div className="beui-acc__desc">{item.description}</div>
+            )}
           </div>
         </section>
       </div>

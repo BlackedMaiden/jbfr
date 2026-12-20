@@ -154,7 +154,7 @@ export const ABOUT_CV = {
       id: 'work',
       title: 'What kind of work do you take on?',
       description:
-        'I build websites, e-commerce stores, booking platforms, and retail POS tools, along with Google Apps Script and AI automations that take over repetitive document or spreadsheet work. I also take on bookkeeping and accounting projects.',
+        "I build websites, e-commerce stores, booking platforms, and retail POS tools, along with Google Apps Script and AI automations that take over repetitive document or spreadsheet work. I also take on bookkeeping and accounting projects.\n\nI can also do other stuff, like creating a website dedicated to a loved one or your own e-portfolio. Basically, if something can be built, there's a good chance I can make it (not video games, my knowledge in that world stops at using Blender for 3D stuff).",
     },
     {
       id: 'pricing',
