@@ -72,7 +72,7 @@ export function ProjectsIndex({
         rememberScroll
         disabled={isOutgoing}
       >
-        <div className="projects-intro" data-reveal="up">
+        <div className="projects-intro">
           <span className="projects-intro__sans">A Curated Selection of </span>
           <span className="projects-intro__serif">
             Web, Commerce &amp; Digital Systems
@@ -80,13 +80,11 @@ export function ProjectsIndex({
         </div>
 
         <div className="projects-grid">
-          {projects.map((project, idx) => (
+          {projects.map((project) => (
             <button
               key={project.id}
               type="button"
               className="project-card"
-              data-reveal="up"
-              style={{ transitionDelay: `${60 + idx * 65}ms` }}
               onPointerEnter={(e) => {
                 if (e.pointerType !== 'mouse') return;
                 playHover();
@@ -107,7 +105,10 @@ export function ProjectsIndex({
             >
               <div
                 className="project-card__media"
-                style={{ background: project.matColor }}
+                style={{
+                  background:
+                    project.slug === 'hoot-pos' ? '#ffffff' : project.matColor,
+                }}
               >
                 {project.badge && (
                   <span className="project-card__badge">{project.badge}</span>
@@ -121,6 +122,7 @@ export function ProjectsIndex({
                     src={`${project.cover}?v=${ASSET_VERSION}`}
                     alt={project.images[0].alt}
                     className="project-card__img"
+                    decoding="sync"
                     style={
                       project.coverPosition
                         ? { objectPosition: project.coverPosition }
