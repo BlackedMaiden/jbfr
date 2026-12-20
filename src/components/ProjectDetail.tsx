@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom';
 import { ASSET_VERSION, Project, ProjectImage, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
+import { TextReveal } from './TextReveal';
 import { playClick } from '../utils/sound';
 
 interface ProjectDetailProps {
@@ -423,7 +424,12 @@ export function ProjectDetail({
                         srcSet={`${img.src.replace(/\.webp$/, '.avif')}?v=${ASSET_VERSION}`}
                         type="image/avif"
                       />
-                      <img src={`${img.src}?v=${ASSET_VERSION}`} alt={img.alt} loading="lazy" />
+                      <img
+                        src={`${img.src}?v=${ASSET_VERSION}`}
+                        alt={img.alt}
+                        loading="lazy"
+                        data-parallax=""
+                      />
                     </picture>
                   </div>
                 </div>
@@ -450,6 +456,7 @@ export function ProjectDetail({
                   src={`${block.items[0].src}?v=${ASSET_VERSION}`}
                   alt={block.items[0].alt}
                   loading="lazy"
+                  data-parallax=""
                 />
               </picture>
             </div>
@@ -472,7 +479,9 @@ export function ProjectDetail({
                 <span className="detail-sub-num">
                   {String(sIdx + 1).padStart(2, '0')}
                 </span>
-                <h2 className="detail-hero__title">{section.title}</h2>
+                <h2 className="detail-hero__title">
+                  <TextReveal lines={[[{ text: section.title }]]} staggerMs={48} />
+                </h2>
                 <p className="detail-hero__disc">{section.subtitle}</p>
               </div>
 
@@ -500,7 +509,12 @@ export function ProjectDetail({
                               srcSet={`${img.src.replace(/\.webp$/, '.avif')}?v=${ASSET_VERSION}`}
                               type="image/avif"
                             />
-                            <img src={`${img.src}?v=${ASSET_VERSION}`} alt={img.alt} loading="lazy" />
+                            <img
+                        src={`${img.src}?v=${ASSET_VERSION}`}
+                        alt={img.alt}
+                        loading="lazy"
+                        data-parallax=""
+                      />
                           </picture>
                         </div>
                       </div>

@@ -20,6 +20,7 @@ export function SmoothScrollStage({
 }: SmoothScrollStageProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
+  const progressRef = useRef<HTMLDivElement | null>(null);
 
   const initialY = rememberScroll ? (scrollMemory.get(resetKey) ?? 0) : 0;
 
@@ -56,6 +57,41 @@ export function SmoothScrollStage({
     const isDesktopSmooth = window.matchMedia(
       '(hover: hover) and (pointer: fine)',
     ).matches;
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+
+    const updateProgress = (y: number, max: number) => {
+      if (!progressRef.current) return;
+      const pct = max > 20 ? Math.max(0, Math.min(1, y / max)) : 0;
+      progressRef.current.style.transform = `scaleX(${pct.toFixed(4)})`;
+      progressRef.current.style.opacity = pct > 0.004 ? '1' : '0';
+    };
+
+    const parallaxNodes =
+      isDesktopSmooth && !reducedMotion
+        ? Array.from(content.querySelectorAll<HTMLElement>('[data-parallax]'))
+        : [];
+
+    const updateParallax = () => {
+      if (parallaxNodes.length === 0) return;
+      const vpRect = viewport.getBoundingClientRect();
+      const vpCenter = vpRect.top + vpRect.height * 0.5;
+      const halfH = vpRect.height * 0.5 || 1;
+      for (const el of parallaxNodes) {
+        const parent =
+          el.closest<HTMLElement>('.detail-mat-frame, .detail-full-media') ??
+          el.parentElement;
+        if (!parent) continue;
+        const r = parent.getBoundingClientRect();
+        if (r.bottom < vpRect.top - 120 || r.top > vpRect.bottom + 120) continue;
+        const center = r.top + r.height * 0.5;
+        const norm = Math.max(-1, Math.min(1, (center - vpCenter) / halfH));
+        const shiftY = norm * -16;
+        const scale = 1.055 - Math.abs(norm) * 0.015;
+        el.style.transform = `translate3d(0, ${shiftY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+      }
+    };
 
     let pendingReveals: HTMLElement[] = Array.from(
       content.querySelectorAll<HTMLElement>('[data-reveal]'),
@@ -90,6 +126,8 @@ export function SmoothScrollStage({
         if (rememberScroll && !scrollState.current.disabled) {
           scrollMemory.set(resetKey, y);
         }
+        const max = Math.max(0, content.scrollHeight - viewport.clientHeight);
+        updateProgress(y, max);
         checkReveals();
         window.dispatchEvent(
           new CustomEvent('smooth-scroll-frame', {
@@ -224,7 +262,11 @@ export function SmoothScrollStage({
       checkReveals();
     });
     ro.observe(content);
-    requestAnimationFrame(checkReveals);
+    requestAnimationFrame(() => {
+      checkReveals();
+      updateParallax();
+      updateProgress(scrollState.current.currentY, getMaxScroll());
+    });
 
     let rafId = 0;
     const tick = () => {
@@ -253,6 +295,8 @@ export function SmoothScrollStage({
       if (roundedY !== st.lastWrittenY) {
         st.lastWrittenY = roundedY;
         content.style.transform = `translate3d(0, ${-roundedY}px, 0)`;
+        updateProgress(roundedY, getMaxScroll());
+        updateParallax();
         checkReveals();
         window.dispatchEvent(
           new CustomEvent('smooth-scroll-frame', {
@@ -285,6 +329,7 @@ export function SmoothScrollStage({
       {/* Universal 7-Step Progressive Edge Blur (Pinned Outside Scroll Container for Native Mobile Scroll) */}
       {!disabled && (
         <>
+          <div ref={progressRef} className="scroll-progress" aria-hidden="true" />
           <div className="edge-blur edge-blur--top" aria-hidden="true">
             {BLUR_LAYERS.map((i) => (
               <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ASSET_VERSION, Project, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
+import { TextReveal } from './TextReveal';
 import { TileFlipPayload } from './CreativeSpace';
 import { playClick, playHover } from '../utils/sound';
 
@@ -66,11 +67,24 @@ export function ProjectsIndex({
         rememberScroll
         disabled={isOutgoing}
       >
-        <div className="projects-intro" data-reveal="up">
-          <span className="projects-intro__sans">A Curated Selection of </span>
-          <span className="projects-intro__serif">
-            Web, Commerce &amp; Digital Systems
-          </span>
+        <div className="projects-intro">
+          <TextReveal
+            immediate
+            staggerMs={46}
+            delayMs={30}
+            lines={[
+              [
+                {
+                  text: 'A Curated Selection of',
+                  className: 'projects-intro__sans',
+                },
+                {
+                  text: 'Web, Commerce & Digital Systems',
+                  className: 'projects-intro__serif',
+                },
+              ],
+            ]}
+          />
         </div>
 
         <div className="projects-grid">

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ABOUT_CV, PROJECTS, SITE_CONFIG } from '../data/portfolio';
+import { createPortal } from 'react-dom';
+import { ABOUT_CV, ASSET_VERSION, Project, PROJECTS, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
-import { playClick, playConfirm } from '../utils/sound';
+import { TextReveal } from './TextReveal';
+import { playClick, playConfirm, playHover } from '../utils/sound';
 
 interface AboutPageProps {
   isOutgoing?: boolean;
@@ -115,8 +117,36 @@ function ElasticCurveDivider({
 export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProps) {
   const [copiedKey, setCopiedKey] = useState<'email' | 'phone' | null>(null);
   const [cebuTime, setCebuTime] = useState<string>(() => formatCebuTime());
+  const [hoveredProj, setHoveredProj] = useState<Project | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const inquiriesRef = useRef<HTMLElement | null>(null);
+  const previewRef = useRef<HTMLDivElement | null>(null);
+  const previewPos = useRef({ tx: 0, ty: 0, cx: 0, cy: 0 });
+
+  useEffect(() => {
+    let rafId = 0;
+    const onMove = (e: PointerEvent) => {
+      previewPos.current.tx = e.clientX;
+      previewPos.current.ty = e.clientY;
+    };
+    const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      const p = previewPos.current;
+      p.cx += (p.tx - p.cx) * 0.18;
+      p.cy += (p.ty - p.cy) * 0.18;
+      if (previewRef.current) {
+        const x = Math.min(window.innerWidth - 268, p.cx + 24);
+        const y = Math.max(16, Math.min(window.innerHeight - 176, p.cy - 75));
+        previewRef.current.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      }
+    };
+    window.addEventListener('pointermove', onMove);
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('pointermove', onMove);
+    };
+  }, []);
 
   useEffect(() => {
     const id = window.setInterval(() => setCebuTime(formatCebuTime()), 30_000);
@@ -200,15 +230,29 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
   };
 
   return (
+    <>
     <SmoothScrollStage resetKey="about-page" disabled={isOutgoing}>
       <div className="about-monograph">
         {/* Black 100dvh Landing Hero + Café Troebel-style Display Wordmark */}
         <section className="about-hero" aria-label="About jbfr">
           <div className="about-hero__center">
-            <h1 className="about-statement" data-reveal="up">
-              {ABOUT_CV.statementLead}
-              <br />
-              {ABOUT_CV.statementMid} — <em>{SITE_CONFIG.tagline}.</em>
+            <h1 className="about-statement">
+              <TextReveal
+                immediate
+                staggerMs={55}
+                delayMs={40}
+                lines={[
+                  [{ text: ABOUT_CV.statementLead }],
+                  [
+                    { text: `${ABOUT_CV.statementMid} —` },
+                    {
+                      text: `${SITE_CONFIG.tagline}.`,
+                      italic: true,
+                      className: 'sacre-accent',
+                    },
+                  ],
+                ]}
+              />
             </h1>
 
             <div
@@ -287,7 +331,22 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
                   key={proj.id}
                   type="button"
                   className="ed-project-row"
-                  onClick={() => onSelectProject(proj.slug)}
+                  onMouseEnter={(e) => {
+                    playHover();
+                    previewPos.current = {
+                      tx: e.clientX,
+                      ty: e.clientY,
+                      cx: e.clientX,
+                      cy: e.clientY,
+                    };
+                    setHoveredProj(proj);
+                  }}
+                  onMouseLeave={() => setHoveredProj(null)}
+                  onClick={() => {
+                    playClick();
+                    setHoveredProj(null);
+                    onSelectProject(proj.slug);
+                  }}
                 >
                   <div className="ed-project-row__left">
                     <span
@@ -488,5 +547,34 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
         </footer>
       </div>
     </SmoothScrollStage>
+
+      {!isOutgoing &&
+        createPortal(
+          <div
+            ref={previewRef}
+            className={`ed-hover-preview ${hoveredProj ? 'is-visible' : ''}`}
+            aria-hidden="true"
+          >
+            {hoveredProj && (
+              <picture>
+                <source
+                  srcSet={`${hoveredProj.cover.replace(/\.webp$/, '.avif')}?v=${ASSET_VERSION}`}
+                  type="image/avif"
+                />
+                <img
+                  src={`${hoveredProj.cover}?v=${ASSET_VERSION}`}
+                  alt=""
+                  style={
+                    hoveredProj.coverPosition
+                      ? { objectPosition: hoveredProj.coverPosition }
+                      : undefined
+                  }
+                />
+              </picture>
+            )}
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }
