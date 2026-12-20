@@ -171,10 +171,10 @@ button,
   padding: 0;
   color: var(--ink-50);
   transition:
-    opacity 0.56s var(--ease-expo) 0.44s,
+    opacity 0.56s var(--ease-expo) 0.64s,
     color 0.2s ease,
     background 0.22s ease,
-    transform 0.56s var(--ease-expo) 0.44s;
+    transform 0.56s var(--ease-expo) 0.64s;
 }
 
 .sound-toggle-btn svg {
@@ -242,15 +242,15 @@ button,
 }
 
 .nav-pills .nav-pill:nth-child(1) {
-  transition-delay: 0.26s, 0.26s, 0s, 0s;
+  transition-delay: 0.46s, 0.46s, 0s, 0s;
 }
 
 .nav-pills .nav-pill:nth-child(2) {
-  transition-delay: 0.32s, 0.32s, 0s, 0s;
+  transition-delay: 0.52s, 0.52s, 0s, 0s;
 }
 
 .nav-pills .nav-pill:nth-child(3) {
-  transition-delay: 0.38s, 0.38s, 0s, 0s;
+  transition-delay: 0.58s, 0.58s, 0s, 0s;
 }
 
 .nav-pills .nav-pill:active,
@@ -494,8 +494,8 @@ button,
 
 .route-layer--flip-entering .detail-diptych,
 .route-layer--flip-entering .detail-full-media:not(#detail-hero-media),
-.route-layer--flip-entering .detail-section-head,
-.route-layer--flip-entering .next-project {
+.route-layer--flip-entering .detail-sub-header,
+.route-layer--flip-entering .editorial-footer {
   animation: detailTextGlide 0.72s var(--ease-expo) 0.28s both;
 }
 
@@ -2361,59 +2361,6 @@ button,
   }
 }
 
-.ed-copy-btn__stack {
-  display: inline-grid;
-  place-items: center;
-  overflow: hidden;
-}
-
-.ed-copy-btn__layer {
-  grid-area: 1 / 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  will-change: transform;
-  transition:
-    transform 0.2s cubic-bezier(0.23, 1, 0.32, 1),
-    opacity 0.18s cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-.ed-copy-btn__layer--idle {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-}
-
-.ed-copy-btn__layer--done {
-  opacity: 0;
-  transform: translate3d(0, 45%, 0) scale(0.92);
-}
-
-.ed-copy-btn.is-copied .ed-copy-btn__layer--idle {
-  opacity: 0;
-  transform: translate3d(0, -45%, 0) scale(0.92);
-}
-
-.ed-copy-btn.is-copied .ed-copy-btn__layer--done {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-}
-
-.ed-copy-check {
-  display: block;
-  flex-shrink: 0;
-}
-
-.ed-copy-check__path {
-  stroke-dasharray: 16;
-  stroke-dashoffset: 16;
-  transition: stroke-dashoffset 0.22s cubic-bezier(0.23, 1, 0.32, 1) 0.04s;
-}
-
-.ed-copy-btn.is-copied .ed-copy-check__path {
-  stroke-dashoffset: 0;
-}
-
 .ed-presence {
   margin-top: 36px;
   font-family: var(--font-sans);
@@ -2593,12 +2540,8 @@ button,
     grid-template-columns: 1fr;
   }
 
-  .detail-tabs-wrap {
-    padding: 36px 12px 4px;
-  }
-
-  .detail-tab-pill {
-    padding: 0 11px;
+  .beui-chr {
+    text-align: center;
   }
 
   .detail-mat-cell {
@@ -2736,16 +2679,6 @@ button,
 
   .lightbox.is-closing {
     animation: lightboxExit 0.14s ease forwards !important;
-  }
-
-  .ed-copy-btn__layer {
-    transform: none !important;
-    transition: opacity 0.16s ease !important;
-  }
-
-  .ed-copy-check__path {
-    stroke-dashoffset: 0 !important;
-    transition: none !important;
   }
 
   .beui-tr__word,

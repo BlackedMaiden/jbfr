@@ -141,6 +141,7 @@ export function CreativeSpace({
     ox: 0,
     oy: 0,
     arcX: 1,
+    arcY: 1,
     radius: 0,
     energy: 0,
   });
@@ -462,14 +463,14 @@ export function CreativeSpace({
           const lx = vw * 0.5 + screenX;
           const ly = vh * 0.5 + screenY;
           const dx = (lx - wv.ox) / wv.arcX;
-          const dy = ly - wv.oy;
+          const dy = (ly - wv.oy) / wv.arcY;
           const dist = Math.hypot(dx, dy);
           const off = dist - wv.radius;
           const u = off / (off > 0 ? 30 : 68);
           const lift = Math.exp(-u * u) * wv.energy;
           if (lift > 0.002 && dist > 1) {
             screenX += (dx / dist) * wv.arcX * lift * 24;
-            screenY += (dy / dist) * lift * 24;
+            screenY += (dy / dist) * wv.arcY * lift * 24;
             scale *= 1 + lift * 0.18;
           }
         }

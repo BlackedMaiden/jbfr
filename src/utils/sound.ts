@@ -327,7 +327,14 @@ function defineSound({ vary = 0, room = 0.12, build }: SoundRecipe) {
     };
 
     if (context.state === 'suspended') {
-      void context.resume().then(run).catch(() => {});
+      const queuedAt = performance.now();
+      void context
+        .resume()
+        .then(() => {
+          // Only play if unlocked by this gesture (never replay stale queued sounds seconds later)
+          if (force || performance.now() - queuedAt < 180) run();
+        })
+        .catch(() => {});
     } else {
       run();
     }

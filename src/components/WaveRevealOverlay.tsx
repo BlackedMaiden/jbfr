@@ -21,6 +21,7 @@ export interface LiveWaveState {
   ox: number;
   oy: number;
   arcX: number;
+  arcY: number;
   radius: number;
   energy: number;
 }
@@ -84,6 +85,7 @@ uniform vec2 uRes;
 uniform float uDpr;
 uniform vec2 uOrigin;
 uniform vec2 uArc;
+uniform float uBandScale;
 uniform float uIsCenter;
 uniform float uTime;
 uniform float uRadius;
@@ -154,26 +156,28 @@ void main() {
   // Top-left CSS px coordinates
   vec2 p = vec2(gl_FragCoord.x / uDpr, uRes.y - gl_FragCoord.y / uDpr);
 
-  // Exact beUI scrolling noise ripple (NOISE_PERIOD = 1024, RIPPLE = 18)
+  // Exact beUI scrolling noise ripple scaled gently for mobile viewports
   vec2 np = p + vec2(uTime * 70.0, uTime * 40.0);
   float turn = 6.2831853 / 1024.0;
   float rxN = 0.6 * sin(turn * (np.x + np.y) + 1.3) + 0.4 * sin(turn * (2.0 * np.x - np.y) + 4.1);
   float ryN = 0.6 * sin(turn * (np.x - np.y) + 2.2) + 0.4 * sin(turn * (np.x + 2.0 * np.y) + 0.7);
-  vec2 pRip = p + vec2(rxN, ryN) * 18.0;
+  vec2 pRip = p + vec2(rxN, ryN) * (18.0 * uBandScale);
 
   float dClean = length((p - uOrigin) / uArc);
   float offClean = dClean - uRadius;
 
   float dRip = length((pRip - uOrigin) / uArc);
   float offRip = dRip - uRadius;
+  float offScaled = offRip / uBandScale;
 
   vec4 acc = vec4(0.0);
 
-  // 0. Dark-to-light intro wipe with beUI's feathered 24px SEAM
+  // 0. Dark-to-light intro wipe with feathered seam
   if (uProgress < 0.995) {
     float darkFade = 1.0 - smoothstep(0.84, 0.995, uProgress);
+    float seam = 24.0 * uBandScale;
     float outside = uReleased > 0.001
-      ? smoothstep(-24.0, 0.0, offClean)
+      ? smoothstep(-seam, 0.0, offClean)
       : 1.0;
     float da = outside * darkFade;
     acc = vec4(0.0, 0.0, 0.0, da);
@@ -181,7 +185,7 @@ void main() {
 
   // 1. Rippled luminous rainbow wave band + ahead/behind tints + white-hot core
   if (uBandOpacity > 0.002) {
-    float bMask = bandMaskAt(offRip);
+    float bMask = bandMaskAt(offScaled);
     if (bMask > 0.001) {
       // Stronger toward edges, lighter over the middle (beUI closest-side 0.62 -> 1.0)
       float minHalf = min(uRes.x, uRes.y) * 0.5;
@@ -200,16 +204,16 @@ void main() {
 
       // Ahead pink tint (8..32..84) and behind sky tint (-160..-84..-24)
       float aheadA = 0.0;
-      if (offRip > 8.0 && offRip < 84.0) {
-        aheadA = offRip < 32.0
-          ? mix(0.0, 0.55, (offRip - 8.0) / 24.0)
-          : mix(0.55, 0.0, (offRip - 32.0) / 52.0);
+      if (offScaled > 8.0 && offScaled < 84.0) {
+        aheadA = offScaled < 32.0
+          ? mix(0.0, 0.55, (offScaled - 8.0) / 24.0)
+          : mix(0.55, 0.0, (offScaled - 32.0) / 52.0);
       }
       float behindA = 0.0;
-      if (offRip > -160.0 && offRip < -24.0) {
-        behindA = offRip < -84.0
-          ? mix(0.0, 0.50, (offRip + 160.0) / 76.0)
-          : mix(0.50, 0.0, (offRip + 84.0) / 60.0);
+      if (offScaled > -160.0 && offScaled < -24.0) {
+        behindA = offScaled < -84.0
+          ? mix(0.0, 0.50, (offScaled + 160.0) / 76.0)
+          : mix(0.50, 0.0, (offScaled + 84.0) / 60.0);
       }
       col = mix(col, vec3(1.0, 0.478, 0.714), aheadA);
       col = mix(col, vec3(0.353, 0.745, 1.0), behindA);
@@ -220,7 +224,7 @@ void main() {
 
     // White-hot leading core seam
     if (uCoreOpacity > 0.002) {
-      float cMask = coreMaskAt(offRip) * uCoreOpacity;
+      float cMask = coreMaskAt(offScaled) * uCoreOpacity;
       if (cMask > 0.001) {
         acc = over(vec4(vec3(cMask), cMask), acc);
       }
@@ -228,8 +232,10 @@ void main() {
   }
 
   // 2. Lingering uneven perimeter edge rim glow (18px) + crisp 1.5px hairline
+  // Only lights each edge pixel once the wave crest physically touches & passes it (no premature box!)
   if (uRimOpacity > 0.002) {
-    float reached = 1.0 - smoothstep(27.5, 77.0, offClean);
+    float edgeReady = smoothstep(0.28, 0.68, uProgress);
+    float reached = (1.0 - smoothstep(-10.0, 12.0, offClean)) * edgeReady;
     if (reached > 0.001) {
       float edgeX = min(p.x, uRes.x - p.x);
       float edgeY = min(p.y, uRes.y - p.y);
@@ -400,6 +406,7 @@ export function WaveRevealOverlay({
       'uDpr',
       'uOrigin',
       'uArc',
+      'uBandScale',
       'uIsCenter',
       'uTime',
       'uRadius',
@@ -432,8 +439,8 @@ export function WaveRevealOverlay({
     const stageEl = stageRef.current;
     const ox = trigger.x;
     const oy = trigger.y;
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const w = glCanvas.clientWidth || window.innerWidth;
+    const h = glCanvas.clientHeight || window.innerHeight;
     const dpr = Math.min(1.5, window.devicePixelRatio || 1);
     const targetW = Math.round(w * dpr);
     const targetH = Math.round(h * dpr);
@@ -451,8 +458,13 @@ export function WaveRevealOverlay({
     if (sparkCtx) sparkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const isCenter = trigger.mode === 'center';
-    const arcX = isCenter ? 1 : ARC;
-    const arcY = 1;
+    const isPortrait = h > w * 1.08;
+    // Adapt ellipse aspect to portrait phones so the wave reaches all 4 edges harmoniously (never boxed!)
+    const arcX = isPortrait ? 1 : isCenter ? 1 : ARC;
+    const arcY = isPortrait
+      ? Math.min(1.42, Math.max(1.08, (h / Math.max(1, w)) * (isCenter ? 0.76 : 0.8)))
+      : 1;
+    const bandScale = Math.min(1, Math.max(0.58, Math.min(w, h) / 620));
 
     let far = 0;
     for (const [cx, cy] of [
@@ -463,7 +475,7 @@ export function WaveRevealOverlay({
     ]) {
       far = Math.max(far, Math.hypot((cx - ox) / arcX, (cy - oy) / arcY));
     }
-    const reach = far + OVERSHOOT;
+    const reach = far + OVERSHOOT * bandScale;
 
     const res = glResourcesRef.current;
     if (res) {
@@ -474,6 +486,7 @@ export function WaveRevealOverlay({
       gl.uniform1f(locs.uDpr, dpr);
       gl.uniform2f(locs.uOrigin, ox, oy);
       gl.uniform2f(locs.uArc, arcX, arcY);
+      gl.uniform1f(locs.uBandScale, bandScale);
       gl.uniform1f(locs.uIsCenter, isCenter ? 1 : 0);
     }
 
@@ -528,6 +541,7 @@ export function WaveRevealOverlay({
         waveStateRef.current.ox = ox;
         waveStateRef.current.oy = oy;
         waveStateRef.current.arcX = arcX;
+        waveStateRef.current.arcY = arcY;
         waveStateRef.current.radius = radius;
         waveStateRef.current.energy = energy;
       }

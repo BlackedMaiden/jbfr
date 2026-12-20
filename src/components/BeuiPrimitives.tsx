@@ -232,31 +232,37 @@ const CHROMATIC_GRADIENT = buildChromaticGradient();
 interface ChromaticTextRevealProps {
   words: string[];
   pauseMs?: number;
+  paused?: boolean;
   className?: string;
 }
 
 export function ChromaticTextReveal({
   words,
   pauseMs = 1500,
+  paused = false,
   className = '',
 }: ChromaticTextRevealProps) {
   const [index, setIndex] = useState(0);
   const timerRef = useRef<number | null>(null);
 
   const scheduleNext = useCallback(() => {
-    if (words.length < 2) return;
+    if (paused || words.length < 2) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(() => {
       setIndex((i) => (i + 1) % words.length);
     }, pauseMs);
-  }, [words.length, pauseMs]);
+  }, [paused, words.length, pauseMs]);
 
   useEffect(() => {
+    if (paused && timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
     return () => {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     };
-  }, []);
+  }, [paused]);
 
   const activeWord = words[index % words.length] ?? '';
 

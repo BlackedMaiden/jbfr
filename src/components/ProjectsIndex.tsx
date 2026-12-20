@@ -81,6 +81,7 @@ export function ProjectsIndex({
             className="projects-intro__serif"
             words={['Websites', 'Commerce', 'Retail ERP', 'Systems']}
             pauseMs={1500}
+            paused={isOutgoing}
           />
         </div>
 
