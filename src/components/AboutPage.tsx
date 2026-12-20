@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ABOUT_CV, PROJECTS, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
 import { playClick } from '../utils/sound';
-import { CopyMorphButton, ShareArcButton, TextReveal } from './BeuiPrimitives';
+import { CopyMorphButton, TextReveal } from './BeuiPrimitives';
 
 interface AboutPageProps {
   isOutgoing?: boolean;
@@ -428,18 +428,10 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
                   </div>
                 </nav>
 
-                <div className="ed-presence-row">
-                  <p className="ed-presence">
-                    {SITE_CONFIG.location}
-                    {cebuTime ? ` · ${cebuTime} PHT` : ''} · {ABOUT_CV.availability}
-                  </p>
-                  <ShareArcButton
-                    title={`${SITE_CONFIG.fullName} — jbfr`}
-                    url="https://jbfr.vercel.app/about"
-                    align="end"
-                    dark
-                  />
-                </div>
+                <p className="ed-presence">
+                  {SITE_CONFIG.location}
+                  {cebuTime ? ` · ${cebuTime} PHT` : ''} · {ABOUT_CV.availability}
+                </p>
               </div>
             </section>
           </div>

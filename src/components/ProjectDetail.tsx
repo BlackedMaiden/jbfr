@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { ASSET_VERSION, Project, ProjectImage, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
 import { playClose, playOpen, playSwipe } from '../utils/sound';
-import { ShareArcButton, TextReveal } from './BeuiPrimitives';
+import { TextReveal } from './BeuiPrimitives';
 
 interface ProjectDetailProps {
   project: Project;
@@ -387,15 +387,6 @@ export function ProjectDetail({
           )}
         </div>
       </aside>
-
-            {/* Bottom-Right Floating Fan-Out Share Arc */}
-            <div className="detail-share-portal">
-              <ShareArcButton
-                title={`${project.title} — jbfr`}
-                url={`https://jbfr.vercel.app/projects/${project.slug}`}
-                align="end"
-              />
-            </div>
           </div>,
           document.body,
         )}

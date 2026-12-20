@@ -8,6 +8,7 @@ import {
   playScrub,
   setSoundEnabled,
 } from '../utils/sound';
+import { WaveRevealOverlay } from './WaveRevealOverlay';
 
 export interface TileFlipPayload {
   slug: string;
@@ -124,11 +125,11 @@ export function CreativeSpace({
   const [hoveredProject, setHoveredProject] = useState<Project | null>(null);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const sceneRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const cursorRef = useRef<HTMLDivElement | null>(null);
   const isOutgoingRef = useRef(isOutgoing);
   const revealTimerRef = useRef<number | null>(null);
-  const waveTimerRef = useRef<number | null>(null);
   isOutgoingRef.current = isOutgoing;
 
   const fireWaveReveal = (origin?: { x: number; y: number }) => {
@@ -136,11 +137,6 @@ export function CreativeSpace({
     const x = origin?.x ?? window.innerWidth / 2;
     const y = origin?.y ?? window.innerHeight / 2;
     setWaveOrigin({ x, y });
-    if (waveTimerRef.current !== null) window.clearTimeout(waveTimerRef.current);
-    waveTimerRef.current = window.setTimeout(() => {
-      setWaveOrigin(null);
-      waveTimerRef.current = null;
-    }, 1750);
   };
 
   const motionRef = useRef({
@@ -170,20 +166,30 @@ export function CreativeSpace({
   const releaseIntro = (withSound: boolean, origin?: { x: number; y: number }) => {
     setSoundEnabled(withSound, !withSound);
     setAwaitingSound(false);
-    setSettled(true);
-    fireWaveReveal(origin);
-    motionRef.current.settled = true;
-    motionRef.current.bloomStartTime = performance.now();
-    motionRef.current.velY = 0.044;
-    motionRef.current.velX = 0.008;
-    onIntroComplete();
-    if (withSound) {
-      if (revealTimerRef.current !== null) window.clearTimeout(revealTimerRef.current);
-      revealTimerRef.current = window.setTimeout(() => {
-        playReveal();
-        revealTimerRef.current = null;
-      }, 90);
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const launch = () => {
+      setSettled(true);
+      motionRef.current.settled = true;
+      motionRef.current.bloomStartTime = performance.now();
+      motionRef.current.velY = 0.044;
+      motionRef.current.velX = 0.008;
+      onIntroComplete();
+      if (withSound) playReveal();
+    };
+
+    if (reduced) {
+      launch();
+      return;
     }
+
+    fireWaveReveal(origin);
+    if (revealTimerRef.current !== null) window.clearTimeout(revealTimerRef.current);
+    // Sync ring explosion, jbfr glide, and glass reveal sound to exact wave release (0.42s gather)
+    revealTimerRef.current = window.setTimeout(() => {
+      launch();
+      revealTimerRef.current = null;
+    }, 420);
   };
 
   // Choreographed 001 -> 100 counter & optional sound gate before bloom
@@ -210,13 +216,27 @@ export function CreativeSpace({
       } else if (getSoundPreference() === null) {
         setAwaitingSound(true);
       } else {
-        setSettled(true);
-        fireWaveReveal();
-        motionRef.current.settled = true;
-        motionRef.current.bloomStartTime = now;
-        motionRef.current.velY = 0.044;
-        motionRef.current.velX = 0.008;
-        onIntroComplete();
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) {
+          setSettled(true);
+          motionRef.current.settled = true;
+          motionRef.current.bloomStartTime = now;
+          motionRef.current.velY = 0.044;
+          motionRef.current.velX = 0.008;
+          onIntroComplete();
+        } else {
+          fireWaveReveal();
+          if (revealTimerRef.current !== null) window.clearTimeout(revealTimerRef.current);
+          revealTimerRef.current = window.setTimeout(() => {
+            setSettled(true);
+            motionRef.current.settled = true;
+            motionRef.current.bloomStartTime = performance.now();
+            motionRef.current.velY = 0.044;
+            motionRef.current.velX = 0.008;
+            onIntroComplete();
+            revealTimerRef.current = null;
+          }, 420);
+        }
       }
     };
 
@@ -226,10 +246,6 @@ export function CreativeSpace({
       if (revealTimerRef.current !== null) {
         window.clearTimeout(revealTimerRef.current);
         revealTimerRef.current = null;
-      }
-      if (waveTimerRef.current !== null) {
-        window.clearTimeout(waveTimerRef.current);
-        waveTimerRef.current = null;
       }
     };
   }, [skipIntro, onIntroComplete]);
@@ -521,22 +537,14 @@ export function CreativeSpace({
       )}
 
       {waveOrigin && (
-        <div
-          className="intro-wave"
-          style={
-            {
-              '--wx': `${waveOrigin.x.toFixed(1)}px`,
-              '--wy': `${waveOrigin.y.toFixed(1)}px`,
-            } as React.CSSProperties
-          }
-          aria-hidden="true"
-        >
-          <span className="intro-wave__ring" />
-          <span className="intro-wave__rim" />
-        </div>
+        <WaveRevealOverlay
+          origin={waveOrigin}
+          stageRef={sceneRef}
+          onComplete={() => setWaveOrigin(null)}
+        />
       )}
 
-      <div className="space-scene">
+      <div ref={sceneRef} className="space-scene">
         {GLOBE_NODES.map((node, i) => (
           <button
             key={node.id}
