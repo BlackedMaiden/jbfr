@@ -327,6 +327,49 @@ button,
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
 }
 
+@keyframes curtainContentSettle {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.route-layer--pda-in .projects-intro {
+  animation: curtainContentSettle 0.44s var(--ease-expo) 0.34s both;
+}
+
+.route-layer--pda-in .project-card:nth-child(1) {
+  animation: curtainContentSettle 0.38s var(--ease-expo) 0.36s both;
+}
+
+.route-layer--pda-in .project-card:nth-child(2) {
+  animation: curtainContentSettle 0.38s var(--ease-expo) 0.4s both;
+}
+
+.route-layer--pda-in .project-card:nth-child(3) {
+  animation: curtainContentSettle 0.38s var(--ease-expo) 0.44s both;
+}
+
+.route-layer--pda-in .project-card:nth-child(4) {
+  animation: curtainContentSettle 0.38s var(--ease-expo) 0.48s both;
+}
+
+.route-layer--pda-in .about-statement {
+  animation: curtainContentSettle 0.44s var(--ease-expo) 0.32s both;
+}
+
+.route-layer--pda-in .about-byline {
+  animation: curtainContentSettle 0.44s var(--ease-expo) 0.38s both;
+}
+
+.route-layer--pda-in .about-hero__cta {
+  animation: curtainContentSettle 0.42s var(--ease-expo) 0.44s both;
+}
+
 .route-layer--flip-bg {
   pointer-events: none;
   z-index: 1;
@@ -2510,6 +2553,7 @@ button,
   }
 
   .route-layer,
+  .route-layer--pda-in *,
   .flip-ghost,
   .nav-pill__label-wrap,
   .project-info-wrap,

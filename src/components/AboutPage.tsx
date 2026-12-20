@@ -38,9 +38,14 @@ function ElasticCurveDivider({
   useEffect(() => {
     if (disabled) return;
     let curBend = inverted ? 160 : -40;
+    let bendVel = 0;
     let lastWritten = NaN;
     let velOffset = 0;
     let rafId = 0;
+
+    // Subtle damped harmonic spring so fast scrolls rebound softly into rest
+    const stiffness = 0.085;
+    const damping = 0.72;
 
     const onFrame = (e: Event) => {
       const vel = (e as CustomEvent<{ y: number; velocity: number }>).detail.velocity;
@@ -49,7 +54,7 @@ function ElasticCurveDivider({
 
     const tick = () => {
       rafId = requestAnimationFrame(tick);
-      velOffset *= 0.88;
+      velOffset *= 0.86;
 
       let posProgress = 0;
       if (wrapRef.current) {
@@ -64,8 +69,12 @@ function ElasticCurveDivider({
           16,
           Math.min(200, baseBend - velOffset * (1 - posProgress * 0.85)),
         );
-        curBend += (targetBend - curBend) * 0.18;
-        if (pathRef.current && Math.abs(curBend - lastWritten) > 0.08) {
+        bendVel = (bendVel + (targetBend - curBend) * stiffness) * damping;
+        curBend += bendVel;
+        if (
+          pathRef.current &&
+          (Math.abs(curBend - lastWritten) > 0.06 || Math.abs(bendVel) > 0.06)
+        ) {
           lastWritten = curBend;
           pathRef.current.setAttribute(
             'd',
@@ -78,8 +87,12 @@ function ElasticCurveDivider({
           -90,
           Math.min(144, baseBend + velOffset * (1 - posProgress * 0.85)),
         );
-        curBend += (targetBend - curBend) * 0.18;
-        if (pathRef.current && Math.abs(curBend - lastWritten) > 0.08) {
+        bendVel = (bendVel + (targetBend - curBend) * stiffness) * damping;
+        curBend += bendVel;
+        if (
+          pathRef.current &&
+          (Math.abs(curBend - lastWritten) > 0.06 || Math.abs(bendVel) > 0.06)
+        ) {
           lastWritten = curBend;
           pathRef.current.setAttribute(
             'd',

@@ -56,7 +56,44 @@ export function ProjectDetail({
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const [drawerHeight, setDrawerHeight] = useState<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const lightboxElRef = useRef<HTMLDivElement | null>(null);
+  const lightboxFigureRef = useRef<HTMLElement | null>(null);
+  const touchStartRef = useRef<{
+    x: number;
+    y: number;
+    axis: 'none' | 'x' | 'y';
+  } | null>(null);
+
+  const resetLightboxSwipeStyles = (animateBack: boolean) => {
+    const fig = lightboxFigureRef.current;
+    const bg = lightboxElRef.current;
+    if (fig) {
+      fig.style.transition = animateBack
+        ? 'transform 0.34s var(--ease-expo), opacity 0.28s var(--ease-out)'
+        : '';
+      fig.style.transform = animateBack ? 'translate3d(0, 0, 0) scale(1)' : '';
+      fig.style.opacity = '';
+      if (animateBack) {
+        window.setTimeout(() => {
+          if (lightboxFigureRef.current === fig && !touchStartRef.current) {
+            fig.style.transition = '';
+            fig.style.transform = '';
+          }
+        }, 360);
+      }
+    }
+    if (bg) {
+      bg.style.transition = animateBack ? 'background-color 0.28s var(--ease-out)' : '';
+      bg.style.backgroundColor = '';
+      if (animateBack) {
+        window.setTimeout(() => {
+          if (lightboxElRef.current === bg && !touchStartRef.current) {
+            bg.style.transition = '';
+          }
+        }, 300);
+      }
+    }
+  };
 
   const currentIdx = projects.findIndex((p) => p.slug === project.slug);
   const nextProject = projects[(currentIdx + 1) % projects.length];
@@ -599,17 +636,54 @@ export function ProjectDetail({
         lightboxIdx !== null &&
         createPortal(
           <div
+            ref={lightboxElRef}
             className={`lightbox ${lightboxClosing ? 'is-closing' : ''}`}
             role="dialog"
             aria-modal="true"
             aria-label={lightbox.caption}
             onClick={closeLightbox}
             onTouchStart={(e) => {
-              if (e.touches.length === 1) {
+              if (e.touches.length === 1 && !lightboxClosing) {
                 touchStartRef.current = {
                   x: e.touches[0].clientX,
                   y: e.touches[0].clientY,
+                  axis: 'none',
                 };
+              }
+            }}
+            onTouchMove={(e) => {
+              const start = touchStartRef.current;
+              if (!start || e.touches.length !== 1 || lightboxClosing) return;
+              const dx = e.touches[0].clientX - start.x;
+              const dy = e.touches[0].clientY - start.y;
+
+              if (start.axis === 'none' && Math.hypot(dx, dy) > 8) {
+                if (Math.abs(dx) > Math.abs(dy) * 1.1) {
+                  start.axis = 'x';
+                } else if (dy > 0) {
+                  start.axis = 'y';
+                } else {
+                  return;
+                }
+              }
+
+              const fig = lightboxFigureRef.current;
+              const bg = lightboxElRef.current;
+              if (!fig) return;
+
+              if (start.axis === 'x') {
+                fig.style.transition = 'none';
+                fig.style.transform = `translate3d(${(dx * 0.9).toFixed(1)}px, 0, 0)`;
+                fig.style.opacity = String(Math.max(0.45, 1 - Math.abs(dx) / 520));
+              } else if (start.axis === 'y' && dy > 0) {
+                const scale = Math.max(0.86, 1 - dy / 900);
+                fig.style.transition = 'none';
+                fig.style.transform = `translate3d(0, ${(dy * 0.92).toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+                if (bg) {
+                  const alpha = 0.94 * Math.max(0.28, 1 - dy / 420);
+                  bg.style.transition = 'none';
+                  bg.style.backgroundColor = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+                }
               }
             }}
             onTouchEnd={(e) => {
@@ -618,15 +692,32 @@ export function ProjectDetail({
               if (!start || e.changedTouches.length === 0) return;
               const dx = e.changedTouches[0].clientX - start.x;
               const dy = e.changedTouches[0].clientY - start.y;
-              if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+
+              if (start.axis === 'x' && Math.abs(dx) > 52) {
+                resetLightboxSwipeStyles(false);
                 stepLightbox(dx < 0 ? 1 : -1);
-              } else if (dy > 72 && dy > Math.abs(dx) * 1.35) {
+              } else if (start.axis === 'y' && dy > 80) {
+                const bg = lightboxElRef.current;
+                if (bg) {
+                  bg.style.transition = 'opacity 0.28s var(--ease-out)';
+                }
                 closeLightbox();
+              } else if (start.axis !== 'none') {
+                resetLightboxSwipeStyles(true);
+              }
+            }}
+            onTouchCancel={() => {
+              if (touchStartRef.current && touchStartRef.current.axis !== 'none') {
+                touchStartRef.current = null;
+                resetLightboxSwipeStyles(true);
+              } else {
+                touchStartRef.current = null;
               }
             }}
           >
             <div className="lightbox__stage">
               <figure
+                ref={lightboxFigureRef}
                 key={lightbox.src}
                 className={`lightbox__figure lightbox__figure--${lightboxDir}`}
                 onClick={(e) => e.stopPropagation()}

@@ -138,6 +138,9 @@ export function CreativeSpace({
     bloomStartTime: skipIntro ? -9999 : 0,
     settled: skipIntro,
     frameCount: 0,
+    orbitFactor: 1,
+    hoveredId: null as string | null,
+    nodeFocus: new Float32Array(GLOBE_COUNT).fill(1),
   });
 
   // Choreographed 001 -> 100 counter & bloom trigger
@@ -249,7 +252,9 @@ export function CreativeSpace({
         const ringSpeed = 0.008 + easeInOutCubic(st.bootProgress) * 0.032;
         st.ringPhase += ringSpeed;
       } else if (!st.dragging) {
-        applyIncrementalRotation(st.velY + 0.0024, st.velX);
+        const targetOrbit = st.hoveredId ? 0.25 : 1;
+        st.orbitFactor += (targetOrbit - st.orbitFactor) * 0.08;
+        applyIncrementalRotation(st.velY + 0.0024 * st.orbitFactor, st.velX);
         st.velY *= 0.945;
         st.velX *= 0.945;
       }
@@ -336,7 +341,11 @@ export function CreativeSpace({
         const sphereOpacity =
           0.16 + Math.pow(Math.max(0, Math.min(1, depthNorm)), 1.4) * 0.84;
         const ringOpacity = enterEase * 0.94;
-        const opacity = ringOpacity + (sphereOpacity - ringOpacity) * s;
+        const targetFocus =
+          st.hoveredId === null ? 1 : st.hoveredId === n.id ? 1 : 0.42;
+        st.nodeFocus[i] += (targetFocus - st.nodeFocus[i]) * 0.14;
+        const opacity =
+          (ringOpacity + (sphereOpacity - ringOpacity) * s) * st.nodeFocus[i];
 
         const isFront = depthNorm > 0.38;
         const tiltY = (x / Math.max(1, radius)) * 22 * s;
@@ -395,13 +404,19 @@ export function CreativeSpace({
             aria-label={`Open ${node.project.title}`}
             onMouseEnter={(e) => {
               playHover();
+              motionRef.current.hoveredId = node.id;
               motionRef.current.pointerX = e.clientX;
               motionRef.current.pointerY = e.clientY;
               motionRef.current.cursorX = e.clientX;
               motionRef.current.cursorY = e.clientY;
               setHoveredProject(node.project);
             }}
-            onMouseLeave={() => setHoveredProject(null)}
+            onMouseLeave={() => {
+              if (motionRef.current.hoveredId === node.id) {
+                motionRef.current.hoveredId = null;
+              }
+              setHoveredProject(null);
+            }}
             onClick={() => handleCardClick(node.project)}
           >
             <img
