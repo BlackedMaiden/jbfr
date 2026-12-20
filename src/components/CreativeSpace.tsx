@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PROJECTS, Project, SITE_CONFIG } from '../data/portfolio';
 import {
-  getSoundPreference,
-  isAudioUnlocked,
   playClick,
   playHover,
   playReveal,
@@ -180,10 +178,10 @@ export function CreativeSpace({
   });
   isOutgoingRef.current = isOutgoing;
 
-  const fireWaveReveal = (origin?: { x: number; y: number }) => {
+  const fireWaveReveal = (origin?: { x: number; y: number; mode?: 'vertical' | 'center' }) => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (origin) {
-      setWaveOrigin({ x: origin.x, y: origin.y, mode: 'vertical' });
+      setWaveOrigin({ x: origin.x, y: origin.y, mode: origin.mode ?? 'vertical' });
     } else {
       setWaveOrigin({
         x: window.innerWidth / 2,
@@ -240,7 +238,10 @@ export function CreativeSpace({
     }
   };
 
-  const releaseIntro = (withSound: boolean, origin?: { x: number; y: number }) => {
+  const releaseIntro = (
+    withSound: boolean,
+    origin?: { x: number; y: number; mode?: 'vertical' | 'center' },
+  ) => {
     setSoundEnabled(withSound, true);
     setAwaitingSound(false);
     pendingSoundRef.current = withSound;
@@ -281,29 +282,8 @@ export function CreativeSpace({
 
       if (raw < 1) {
         rafId = requestAnimationFrame(step);
-      } else if (
-        getSoundPreference() === null ||
-        (getSoundPreference() === 'on' && !isAudioUnlocked())
-      ) {
-        setAwaitingSound(true);
       } else {
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (reduced) {
-          setWaveDone(true);
-          setSettled(true);
-          motionRef.current.settled = true;
-          motionRef.current.bloomStartTime = now;
-          motionRef.current.velY = 0.044;
-          motionRef.current.velX = 0.008;
-          onIntroComplete();
-        } else {
-          const wantsSound = getSoundPreference() === 'on';
-          pendingSoundRef.current = wantsSound;
-          if (wantsSound && isAudioUnlocked()) {
-            playWaveGather();
-          }
-          fireWaveReveal();
-        }
+        setAwaitingSound(true);
       }
     };
 
@@ -348,7 +328,12 @@ export function CreativeSpace({
       if (!e.isPrimary) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const targetEl = e.target as HTMLElement | null;
-      if (targetEl?.closest('.space-morph-bar') || targetEl?.closest('.intro-sound-gate')) {
+      if (
+        !motionRef.current.settled ||
+        targetEl?.closest('.space-morph-bar') ||
+        targetEl?.closest('.intro-sound-gate') ||
+        targetEl?.closest('.intro-sound-backdrop')
+      ) {
         return;
       }
       motionRef.current.dragging = true;
@@ -650,38 +635,53 @@ export function CreativeSpace({
       </div>
 
       {awaitingSound && (
-        <div
-          className="intro-sound-gate"
-          role="group"
-          aria-label="Choose audio preference"
-        >
-          <button
-            type="button"
-            className="ui-pill intro-sound-gate__yes"
-            onPointerEnter={(e) => {
-              if (e.pointerType === 'mouse') playHover();
-            }}
+        <>
+          <div
+            className="intro-sound-backdrop"
+            aria-hidden="true"
             onClick={(e) => {
-              const r = e.currentTarget.getBoundingClientRect();
-              releaseIntro(true, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+              releaseIntro(true, { x: e.clientX, y: e.clientY, mode: 'center' });
             }}
+          />
+          <div
+            className="intro-sound-gate"
+            role="group"
+            aria-label="Choose audio preference"
           >
-            With sound
-          </button>
-          <button
-            type="button"
-            className="intro-sound-gate__no"
-            onPointerEnter={(e) => {
-              if (e.pointerType === 'mouse') playHover();
-            }}
-            onClick={(e) => {
-              const r = e.currentTarget.getBoundingClientRect();
-              releaseIntro(false, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
-            }}
-          >
-            No sound
-          </button>
-        </div>
+            <button
+              type="button"
+              className="ui-pill intro-sound-gate__yes"
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') playHover();
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                const r = e.currentTarget.getBoundingClientRect();
+                const x = e.clientX || r.left + r.width / 2;
+                const y = e.clientY || r.top + r.height / 2;
+                releaseIntro(true, { x, y });
+              }}
+            >
+              With sound
+            </button>
+            <button
+              type="button"
+              className="intro-sound-gate__no"
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') playHover();
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                const r = e.currentTarget.getBoundingClientRect();
+                const x = e.clientX || r.left + r.width / 2;
+                const y = e.clientY || r.top + r.height / 2;
+                releaseIntro(false, { x, y });
+              }}
+            >
+              No sound
+            </button>
+          </div>
+        </>
       )}
 
       {!waveDone && (

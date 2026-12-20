@@ -84,11 +84,9 @@ const SETTLE = 0.015;
 const ROOM_LENGTH = 0.3;
 const ROOM_GAIN = 6;
 
-const SOUND_PREF_KEY = 'jbfr-sound-pref';
-
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
-let enabled = readSoundPref() === 'on';
+let enabled = false;
 let lastHoverAt = 0;
 let lastScrubAt = 0;
 let lastTickAt = 0;
@@ -276,34 +274,6 @@ export function unlockAudio(): void {
 
 export function isAudioUnlocked(): boolean {
   return Boolean(ctx && ctx.state === 'running');
-}
-
-// If returning visitor already enabled sound, arm passive unlock on first touch/click/key anywhere
-if (enabled) {
-  armAudioUnlock();
-}
-
-function readSoundPref(): 'on' | 'off' | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const val = window.localStorage.getItem(SOUND_PREF_KEY);
-    return val === 'on' || val === 'off' ? val : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeSoundPref(next: boolean): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(SOUND_PREF_KEY, next ? 'on' : 'off');
-  } catch {
-    // ignore storage errors in private mode / restricted WebViews
-  }
-}
-
-export function getSoundPreference(): 'on' | 'off' | null {
-  return readSoundPref();
 }
 
 const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
@@ -683,7 +653,6 @@ export function isSoundEnabled(): boolean {
 export function setSoundEnabled(next: boolean, silent = false): void {
   const changed = next !== enabled;
   enabled = next;
-  writeSoundPref(next);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('jbfr-sound-change', { detail: next }));
   }

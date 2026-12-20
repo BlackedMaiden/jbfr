@@ -724,6 +724,13 @@ button,
   }
 }
 
+.intro-sound-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 32;
+  cursor: pointer;
+}
+
 .intro-sound-gate {
   position: absolute;
   bottom: max(24px, calc(16px + env(safe-area-inset-bottom, 0px)));
