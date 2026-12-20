@@ -1951,9 +1951,9 @@ button,
 .about-wordmark {
   font-family: var(--font-serif);
   font-weight: 300;
-  font-size: clamp(26px, 7.6vw, 152px);
+  font-size: clamp(64px, 22.2vw, 440px);
   line-height: 0.9;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.045em;
   white-space: nowrap;
   color: #ffffff;
   text-align: center;
@@ -2020,7 +2020,10 @@ button,
 }
 
 .about-wordmark-wrap--footer {
-  padding: 24px 16px 0;
+  padding: 28px 0 0;
+}
+
+.about-wordmark-wrap--footer .about-wordmark {
   margin-bottom: -0.22em;
 }
 
@@ -2616,16 +2619,8 @@ button,
     height: 56px;
   }
 
-  .about-wordmark {
-    font-size: clamp(56px, 21vw, 110px);
-  }
-
-  .about-wordmark__first {
-    display: none;
-  }
-
   .about-wordmark-wrap--footer {
-    padding: 20px 12px 0;
+    padding: 20px 0 0;
   }
 }
 

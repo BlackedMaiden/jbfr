@@ -505,9 +505,7 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
           </div>
 
           <div className="about-wordmark-wrap about-wordmark-wrap--footer" aria-hidden="true">
-            <div className="about-wordmark" data-reveal="wordmark">
-              <span className="about-wordmark__first">JOHN BRYAN F. </span>RACOMA
-            </div>
+            <div className="about-wordmark" data-reveal="wordmark">RACOMA</div>
           </div>
         </footer>
       </div>
