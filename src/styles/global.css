@@ -3294,6 +3294,21 @@ button,
   --spring-acc-chevron: cubic-bezier(0.32, 1.28, 0.38, 1);
 }
 
+.ed-section--faqs {
+  padding-bottom: 84px;
+}
+
+@media (min-width: 721px) {
+  .ed-section--faqs .ed-section__kicker {
+    padding-top: 16px;
+  }
+
+  .ed-section--faqs .beui-acc {
+    margin: 0 -20px;
+    width: calc(100% + 40px);
+  }
+}
+
 .beui-acc {
   width: 100%;
 }
@@ -3312,11 +3327,12 @@ button,
   overflow: hidden;
   corner-shape: squircle;
   contain: layout style;
-  background: rgba(0, 0, 0, 0.036);
+  background: rgba(0, 0, 0, 0.024);
   color: var(--ink);
   transition:
     border-radius 0.42s var(--spring-acc-row),
-    background 0.2s ease;
+    background 0.2s ease,
+    box-shadow 0.24s ease;
 }
 
 .beui-acc__card.is-joined-top::before {
@@ -3326,13 +3342,14 @@ button,
   left: 20px;
   right: 20px;
   height: 1px;
-  background: var(--ink-10);
+  background: rgba(0, 0, 0, 0.065);
   pointer-events: none;
   transition: opacity 0.22s ease;
 }
 
 .beui-acc__card.is-open {
-  background: rgba(0, 0, 0, 0.052);
+  background: rgba(0, 0, 0, 0.048);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.075);
 }
 
 .beui-acc__card.is-disabled {
@@ -3360,7 +3377,7 @@ button,
 
 @media (hover: hover) and (pointer: fine) {
   .beui-acc__card:not(.is-open):hover {
-    background: rgba(0, 0, 0, 0.055);
+    background: rgba(0, 0, 0, 0.042);
   }
 }
 
@@ -3426,20 +3443,29 @@ button,
 }
 
 :root[data-theme='bleu'] .beui-acc__card {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme='bleu'] .beui-acc__card.is-joined-top::before {
+  background: rgba(255, 255, 255, 0.14);
 }
 
 :root[data-theme='bleu'] .beui-acc__card.is-open {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
 }
 
 @media (hover: hover) and (pointer: fine) {
   :root[data-theme='bleu'] .beui-acc__card:not(.is-open):hover {
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.12);
   }
 }
 
 @media (max-width: 720px) {
+  .ed-section--faqs {
+    padding-bottom: 56px;
+  }
+
   .beui-acc__trigger {
     padding: 14px 16px;
     gap: 12px;

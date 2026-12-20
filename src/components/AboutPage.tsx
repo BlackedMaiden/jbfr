@@ -398,7 +398,7 @@ export function AboutPage({
           </section>
 
           {/* 06 — FAQs (beUI Bouncy Accordion) */}
-          <section className="ed-section" data-reveal="up">
+          <section className="ed-section ed-section--faqs" data-reveal="up">
             <div className="ed-section__kicker">
               <span className="ed-num">06</span>
               <h2 className="ed-label">FAQs</h2>
