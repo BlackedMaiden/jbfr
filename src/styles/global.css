@@ -326,7 +326,9 @@ button,
 }
 
 .route-layer--pda-out,
-.route-layer--pda-in {
+.route-layer--pda-in,
+.route-layer--slide-out,
+.route-layer--slide-in {
   will-change: transform;
 }
 

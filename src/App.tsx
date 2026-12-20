@@ -11,7 +11,7 @@ import { CreativeSpace, TileFlipPayload } from './components/CreativeSpace';
 import { ProjectsIndex } from './components/ProjectsIndex';
 import { ProjectDetail } from './components/ProjectDetail';
 import { AboutPage } from './components/AboutPage';
-import { playNavigate, playReveal } from './utils/sound';
+import { playNavigate, playReveal, playSwipe } from './utils/sound';
 
 function parseRouteFromLocation(): ActiveRoute {
   // Support legacy /#/... links seamlessly as well as clean History API paths
@@ -67,7 +67,14 @@ interface FlipExpansionState {
   phase: 'init' | 'expanding' | 'choreograph' | 'landed' | 'settled';
 }
 
-type LayerRole = 'idle' | 'entering' | 'exiting' | 'favicon-in' | 'favicon-out';
+type LayerRole =
+  | 'idle'
+  | 'entering'
+  | 'exiting'
+  | 'slide-in'
+  | 'slide-out'
+  | 'favicon-in'
+  | 'favicon-out';
 
 interface StackLayer {
   uid: number;
@@ -78,6 +85,7 @@ interface StackLayer {
 
 const MAX_STACK_LAYERS = 4;
 const CURTAIN_DURATION_MS = 860;
+const SLIDE_DURATION_MS = 760;
 const CURTAIN_EASE = 'cubic-bezier(0.76, 0, 0.24, 1)';
 const FAVICON_EXIT_EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
 const BLUR_LAYERS = [0, 1, 2, 3, 4, 5, 6];
@@ -87,6 +95,16 @@ function readLiveTranslateY(el: HTMLElement): number {
   if (!tf || tf === 'none') return 0;
   try {
     return new DOMMatrixReadOnly(tf).m42;
+  } catch {
+    return 0;
+  }
+}
+
+function readLiveTranslateX(el: HTMLElement): number {
+  const tf = getComputedStyle(el).transform;
+  if (!tf || tf === 'none') return 0;
+  try {
+    return new DOMMatrixReadOnly(tf).m41;
   } catch {
     return 0;
   }
@@ -165,6 +183,7 @@ export function App() {
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const vh = window.innerHeight || 900;
+    const vw = window.innerWidth || 1280;
     const activeUids = new Set(stack.map((l) => l.uid));
 
     // Clean up animation bookkeeping for pruned layers
@@ -253,6 +272,35 @@ export function App() {
           );
         }
         layerAnimsRef.current.set(layer.uid, anims);
+      } else if (layer.role === 'slide-in') {
+        cancelLayerAnims(layer.uid);
+        const anim = el.animate(
+          [
+            { transform: `translate3d(${vw}px, 0, 0)` },
+            { transform: 'translate3d(0px, 0, 0)' },
+          ],
+          {
+            duration: layer.durationMs,
+            easing: CURTAIN_EASE,
+            fill: 'forwards',
+          },
+        );
+        layerAnimsRef.current.set(layer.uid, [anim]);
+      } else if (layer.role === 'slide-out') {
+        const liveX = readLiveTranslateX(el);
+        cancelLayerAnims(layer.uid);
+        const anim = el.animate(
+          [
+            { transform: `translate3d(${liveX.toFixed(2)}px, 0, 0)` },
+            { transform: `translate3d(${-vw}px, 0, 0)` },
+          ],
+          {
+            duration: layer.durationMs,
+            easing: CURTAIN_EASE,
+            fill: 'forwards',
+          },
+        );
+        layerAnimsRef.current.set(layer.uid, [anim]);
       } else if (layer.role === 'favicon-out') {
         cancelLayerAnims(layer.uid);
         const anim = el.animate(
@@ -274,7 +322,7 @@ export function App() {
   const navigate = useCallback(
     (
       next: ActiveRoute,
-      mode?: 'flip' | 'instant' | 'favicon-rise',
+      mode?: 'flip' | 'instant' | 'favicon-rise' | 'side-next',
       fromHashEvent = false,
       _origin?: NavPillRect,
     ) => {
@@ -307,6 +355,8 @@ export function App() {
 
       if (mode === 'favicon-rise') {
         playReveal();
+      } else if (mode === 'side-next') {
+        playSwipe(1);
       } else {
         playNavigate();
       }
@@ -315,8 +365,13 @@ export function App() {
       setFlip(null);
 
       const isFavicon = mode === 'favicon-rise';
+      const isSideNext = mode === 'side-next';
       const uid = nextUidRef.current++;
-      const durationMs = isFavicon ? 1480 : CURTAIN_DURATION_MS;
+      const durationMs = isFavicon
+        ? 1480
+        : isSideNext
+          ? SLIDE_DURATION_MS
+          : CURTAIN_DURATION_MS;
 
       setRoute(next);
 
@@ -342,11 +397,30 @@ export function App() {
             },
           ];
         });
+      } else if (isSideNext) {
+        setStack((cur) => {
+          const demoted = cur.map((layer) =>
+            layer.role === 'exiting' || layer.role === 'slide-out'
+              ? layer
+              : {
+                  ...layer,
+                  role: 'slide-out' as const,
+                  durationMs: SLIDE_DURATION_MS,
+                },
+          );
+          const nextLayer: StackLayer = {
+            uid,
+            route: next,
+            role: 'slide-in',
+            durationMs,
+          };
+          return [...demoted, nextLayer].slice(-MAX_STACK_LAYERS);
+        });
       } else {
         // Stacked Curtain Cascade: already-exiting layers stay untouched; current top glides down from its live Y
         setStack((cur) => {
           const demoted = cur.map((layer) =>
-            layer.role === 'exiting'
+            layer.role === 'exiting' || layer.role === 'slide-out'
               ? layer
               : {
                   ...layer,
@@ -570,7 +644,7 @@ export function App() {
     const proj = PROJECTS.find((p) => p.slug === r.slug) ?? PROJECTS[0];
     const layerTransitionClass = isOutgoing
       ? ''
-      : `${activeFlipClass} ${layerRole === 'favicon-in' ? 'route-layer--favicon-rise' : ''} ${layerRole === 'entering' ? 'route-layer--curtain-chrome' : ''}`.trim();
+      : `${activeFlipClass} ${layerRole === 'favicon-in' ? 'route-layer--favicon-rise' : ''} ${layerRole === 'entering' || layerRole === 'slide-in' ? 'route-layer--curtain-chrome' : ''}`.trim();
     return (
       <ProjectDetail
         project={proj}
@@ -578,7 +652,7 @@ export function App() {
         isOutgoing={isOutgoing}
         transitionClass={layerTransitionClass}
         onBack={() => navigate({ type: 'projects' })}
-        onSelectProject={(slug) => navigate({ type: 'project', slug })}
+        onSelectProject={(slug) => navigate({ type: 'project', slug }, 'side-next')}
       />
     );
   };
@@ -607,12 +681,17 @@ export function App() {
         {stack.map((layer, index) => {
           const isTop = index === stack.length - 1;
           const isOut =
-            !isTop || layer.role === 'exiting' || layer.role === 'favicon-out';
+            !isTop ||
+            layer.role === 'exiting' ||
+            layer.role === 'slide-out' ||
+            layer.role === 'favicon-out';
           const classes = [
             'route-layer',
             isTop ? activeFlipClass : '',
             layer.role === 'favicon-in' ? 'route-layer--favicon-rise' : '',
             layer.role === 'exiting' ? 'route-layer--outgoing route-layer--pda-out' : '',
+            layer.role === 'slide-out' ? 'route-layer--outgoing route-layer--slide-out' : '',
+            layer.role === 'slide-in' ? 'route-layer--slide-in' : '',
             layer.role === 'favicon-out' ? 'route-layer--outgoing' : '',
             layer.role === 'entering' ? 'route-layer--pda-in' : '',
           ]
