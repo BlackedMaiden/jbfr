@@ -46,13 +46,6 @@ function routeKeyOf(route: ActiveRoute): string {
   return route.type === 'project' ? `project-${route.slug}` : route.type;
 }
 
-function routeOrder(route: ActiveRoute): number {
-  if (route.type === 'home') return 0;
-  if (route.type === 'projects') return 1;
-  if (route.type === 'project') return 2;
-  return 3;
-}
-
 interface FlipExpansionState {
   src: string;
   outgoing: ActiveRoute;
@@ -68,11 +61,11 @@ interface FlipExpansionState {
 
 interface SlideState {
   outgoing: ActiveRoute;
-  direction: 'forward' | 'backward' | 'favicon-rise';
+  direction: 'curtain' | 'favicon-rise';
   active: boolean;
   origin?: NavPillRect;
-  outgoingStartX: number;
-  incomingStartX: number;
+  outgoingStartY: number;
+  incomingStartY: number;
   durationMs: number;
 }
 
@@ -110,12 +103,12 @@ export function App() {
     }
   };
 
-  const readLiveTranslateX = (el: HTMLElement | null): number => {
+  const readLiveTranslateY = (el: HTMLElement | null): number => {
     if (!el) return 0;
     const tf = getComputedStyle(el).transform;
     if (!tf || tf === 'none') return 0;
     try {
-      return new DOMMatrixReadOnly(tf).m41;
+      return new DOMMatrixReadOnly(tf).m42;
     } catch {
       return 0;
     }
@@ -151,39 +144,25 @@ export function App() {
       setFlip(null);
 
       const direction: SlideState['direction'] =
-        mode === 'favicon-rise'
-          ? 'favicon-rise'
-          : routeOrder(next) >= routeOrder(prev)
-            ? 'forward'
-            : 'backward';
+        mode === 'favicon-rise' ? 'favicon-rise' : 'curtain';
 
-      // Interruptible mid-flight handoff: capture live pixel positions so rapid tab switches continue seamlessly from in-between state
-      const vw = window.innerWidth || 1;
+      // PDA-style top-to-bottom overlapping curtain slide (with interruptible mid-flight Y handoff)
+      const vh = window.innerHeight || 1;
       const curSlide = slideStateRef.current;
-      const liveInX =
+      const liveInY =
         curSlide && curSlide.direction !== 'favicon-rise'
-          ? readLiveTranslateX(incomingLayerRef.current)
-          : 0;
-      const liveOutX =
-        curSlide && curSlide.direction !== 'favicon-rise'
-          ? readLiveTranslateX(outgoingLayerRef.current)
+          ? readLiveTranslateY(incomingLayerRef.current)
           : 0;
 
-      let outgoingStartX = 0;
-      let incomingStartX = direction === 'forward' ? vw : -vw;
-      let durationMs = 760;
+      let outgoingStartY = 0;
+      let incomingStartY = -vh;
+      let durationMs = 980;
 
-      if (direction !== 'favicon-rise' && Math.abs(liveInX) > 1) {
-        outgoingStartX = liveInX;
-        const isReversing =
-          Boolean(curSlide) && routeKeyOf(next) === routeKeyOf(curSlide!.outgoing);
-        incomingStartX = isReversing
-          ? liveOutX
-          : direction === 'forward'
-            ? liveInX + vw
-            : liveInX - vw;
+      if (direction !== 'favicon-rise' && Math.abs(liveInY) > 1) {
+        outgoingStartY = liveInY;
+        incomingStartY = Math.max(-vh, liveInY - vh);
         durationMs = Math.round(
-          Math.max(360, Math.min(820, (Math.abs(incomingStartX) / vw) * 760)),
+          Math.max(520, Math.min(1040, (Math.abs(incomingStartY) / vh) * 980)),
         );
       }
 
@@ -193,8 +172,8 @@ export function App() {
         direction,
         active: false,
         origin,
-        outgoingStartX,
-        incomingStartX,
+        outgoingStartY,
+        incomingStartY,
         durationMs,
       });
 
@@ -393,18 +372,19 @@ export function App() {
 
   const slideEase = slide
     ? `transform ${slide.durationMs}ms cubic-bezier(0.76, 0, 0.24, 1)`
-    : 'transform 760ms cubic-bezier(0.76, 0, 0.24, 1)';
+    : 'transform 980ms cubic-bezier(0.76, 0, 0.24, 1)';
   const sphereExitEase =
     'transform 0.42s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.42s cubic-bezier(0.23, 1, 0.32, 1)';
 
   const isFaviconRise = slide?.direction === 'favicon-rise';
+  const isPdaCurtain = Boolean(slide) && !isFaviconRise;
 
   const incomingStyle =
     slide && !isFaviconRise
       ? {
           transform: slide.active
-            ? 'translate3d(0px, 0, 0)'
-            : `translate3d(${slide.incomingStartX.toFixed(1)}px, 0, 0)`,
+            ? 'translate3d(0, 0px, 0)'
+            : `translate3d(0, ${slide.incomingStartY.toFixed(1)}px, 0)`,
           transition: slide.active ? slideEase : 'none',
           willChange: 'transform' as const,
         }
@@ -420,10 +400,8 @@ export function App() {
         }
       : {
           transform: slide.active
-            ? slide.direction === 'forward'
-              ? 'translate3d(-100vw, 0, 0)'
-              : 'translate3d(100vw, 0, 0)'
-            : `translate3d(${slide.outgoingStartX.toFixed(1)}px, 0, 0)`,
+            ? 'translate3d(0, 20rem, 0)'
+            : `translate3d(0, ${slide.outgoingStartY.toFixed(1)}px, 0)`,
           transition: slide.active ? slideEase : 'none',
           willChange: 'transform' as const,
         }
@@ -464,12 +442,14 @@ export function App() {
           </div>
         )}
 
-        {/* Simultaneous horizontal outgoing slide during tab switches */}
+        {/* Simultaneous outgoing layer (PDA parallax push-down + darkening veil) */}
         {slide && routeKeyOf(slide.outgoing) !== routeKeyOf(route) && (
           <div
             ref={outgoingLayerRef}
             key={routeKeyOf(slide.outgoing)}
-            className="route-layer route-layer--outgoing"
+            className={`route-layer route-layer--outgoing ${
+              isPdaCurtain ? 'route-layer--pda-out' : ''
+            } ${slide.active ? 'is-active' : ''}`}
             style={outgoingStyle}
             aria-hidden="true"
           >
@@ -483,7 +463,7 @@ export function App() {
           key={routeKeyOf(route)}
           className={`route-layer ${activeFlipClass} ${
             isFaviconRise ? 'route-layer--favicon-rise' : ''
-          }`}
+          } ${isPdaCurtain ? 'route-layer--pda-in' : ''}`}
           style={incomingStyle}
         >
           {renderPage(route)}
