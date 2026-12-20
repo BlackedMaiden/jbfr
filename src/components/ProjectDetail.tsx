@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom';
 import { ASSET_VERSION, Project, ProjectImage, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
-import { playClick } from '../utils/sound';
+import { playClose, playCollapse, playExpand, playOpen, playSwipe } from '../utils/sound';
 
 interface ProjectDetailProps {
   project: Project;
@@ -114,7 +114,7 @@ export function ProjectDetail({
   );
 
   const openLightbox = (img: ProjectImage) => {
-    playClick();
+    playOpen();
     if (closeTimerRef.current !== null) {
       window.clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
@@ -127,7 +127,7 @@ export function ProjectDetail({
 
   const closeLightbox = () => {
     if (lightboxIdx === null || lightboxClosing) return;
-    playClick();
+    playClose();
     setLightboxClosing(true);
     closeTimerRef.current = window.setTimeout(() => {
       setLightboxIdx(null);
@@ -138,7 +138,7 @@ export function ProjectDetail({
 
   const stepLightbox = (delta: 1 | -1) => {
     if (lightboxIdx === null || allImages.length <= 1) return;
-    playClick();
+    playSwipe(delta);
     resetLightboxSwipeStyles(false);
     setLightboxDir(delta > 0 ? 'next' : 'prev');
     setLightboxIdx((i) =>
@@ -174,7 +174,10 @@ export function ProjectDetail({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (lightboxIdx !== null) closeLightbox();
-        else if (infoOpen) setInfoOpen(false);
+        else if (infoOpen) {
+          playCollapse();
+          setInfoOpen(false);
+        }
       } else if (lightboxIdx !== null && allImages.length > 1) {
         if (e.key === 'ArrowRight') {
           e.preventDefault();
@@ -279,7 +282,6 @@ export function ProjectDetail({
               type="button"
               className="ui-pill detail-back-btn"
               onClick={() => {
-                playClick();
                 onBack();
               }}
               aria-label="Go back"
@@ -318,8 +320,9 @@ export function ProjectDetail({
           type="button"
           className="project-info-trigger"
           onClick={() => {
-            playClick();
             measureDrawerHeight();
+            if (infoOpen) playCollapse();
+            else playExpand();
             setInfoOpen((o) => !o);
           }}
           aria-expanded={infoOpen}

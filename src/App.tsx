@@ -11,6 +11,7 @@ import { CreativeSpace, TileFlipPayload } from './components/CreativeSpace';
 import { ProjectsIndex } from './components/ProjectsIndex';
 import { ProjectDetail } from './components/ProjectDetail';
 import { AboutPage } from './components/AboutPage';
+import { playNavigate, playOpen } from './utils/sound';
 
 function parseRouteFromLocation(): ActiveRoute {
   // Support legacy /#/... links seamlessly as well as clean History API paths
@@ -302,6 +303,12 @@ export function App() {
           },
         ]);
         return;
+      }
+
+      if (mode === 'favicon-rise') {
+        playOpen();
+      } else {
+        playNavigate();
       }
 
       clearFlipTimers();

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SITE_CONFIG } from '../data/portfolio';
-import { isSoundEnabled, playClick, playHover, setSoundEnabled } from '../utils/sound';
+import { isSoundEnabled, playHover, playSelect, setSoundEnabled } from '../utils/sound';
 
 export type ActiveRoute =
   | { type: 'home' }
@@ -27,11 +27,14 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
   const wasIntroRef = useRef(isIntro);
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
 
+  const isSameRoute = (a: ActiveRoute, b: ActiveRoute) =>
+    a.type === b.type && (a.type !== 'project' || (b.type === 'project' && a.slug === b.slug));
+
   const navigateFromButton = (
     next: ActiveRoute,
     e: React.MouseEvent<HTMLButtonElement>,
   ) => {
-    playClick();
+    if (isSameRoute(route, next)) playSelect();
     const r = e.currentTarget.getBoundingClientRect();
     onNavigate(next, {
       left: r.left,

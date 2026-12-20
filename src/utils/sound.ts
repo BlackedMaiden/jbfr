@@ -1,19 +1,107 @@
-// Subtle Web Audio micro-sound synthesizer (opt-in, zero external assets)
+// Interface sounds synthesized live with Web Audio (based on beui.dev/sounds).
+// Opt-in, zero external audio files.
+
+export interface PlayOptions {
+  volume?: number;
+  pitch?: number;
+}
+
+interface ToneSpec {
+  type?: OscillatorType;
+  freq: number;
+  to?: number;
+  glide?: number;
+  bend?: number;
+  at?: number;
+  attack?: number;
+  decay: number;
+  gain: number;
+}
+
+interface NoiseSpec {
+  filter?: BiquadFilterType;
+  freq: number;
+  to?: number;
+  q?: number;
+  at?: number;
+  attack?: number;
+  decay: number;
+  gain: number;
+}
+
+interface ClickSpec {
+  freq: number;
+  q?: number;
+  at?: number;
+  decay?: number;
+  gain: number;
+}
+
+interface Material {
+  partials: readonly (readonly [ratio: number, level: number])[];
+  damping: number;
+}
+
+const MATERIALS = {
+  wood: { partials: [[1, 1], [2.76, 0.3], [5.4, 0.08]], damping: 1.3 },
+  plastic: { partials: [[1, 1], [2.43, 0.4], [4.86, 0.14]], damping: 0.9 },
+  glass: {
+    partials: [[1, 1], [2.32, 0.42], [4.25, 0.2], [6.63, 0.08]],
+    damping: 0.55,
+  },
+  metal: {
+    partials: [[1, 1], [2.76, 0.5], [5.4, 0.26], [8.93, 0.1]],
+    damping: 0.4,
+  },
+} satisfies Record<string, Material>;
+
+interface StrikeSpec {
+  freq: number;
+  material?: keyof typeof MATERIALS;
+  bend?: number;
+  at?: number;
+  decay: number;
+  gain: number;
+}
+
+interface Voice {
+  tone(spec: ToneSpec): void;
+  noise(spec: NoiseSpec): void;
+  click(spec: ClickSpec): void;
+  strike(spec: StrikeSpec): void;
+}
+
+interface SoundRecipe {
+  vary?: number;
+  room?: number;
+  build: (voice: Voice) => void;
+}
+
+const MASTER_GAIN = 0.16;
+const SILENT = 0.0001;
+const SETTLE = 0.015;
+const ROOM_LENGTH = 0.3;
+const ROOM_GAIN = 6;
 
 let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
 let enabled = false;
 let lastHoverAt = 0;
 let lastScrubAt = 0;
 
-function getContext(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
+const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
+const roomBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
+const rooms = new WeakMap<AudioNode, ConvolverNode>();
+
+function getContext(force = false): AudioContext | null {
+  if ((!enabled && !force) || typeof window === 'undefined') return null;
   if (!ctx) {
-    const AudioCtx =
-      window.AudioContext ||
+    const Ctor =
+      window.AudioContext ??
       (window as unknown as { webkitAudioContext?: typeof AudioContext })
         .webkitAudioContext;
-    if (!AudioCtx) return null;
-    ctx = new AudioCtx();
+    if (!Ctor) return null;
+    ctx = new Ctor();
   }
   if (ctx.state === 'suspended') {
     void ctx.resume().catch(() => {});
@@ -21,39 +109,366 @@ function getContext(): AudioContext | null {
   return ctx;
 }
 
+function getOutput(context: AudioContext): AudioNode {
+  if (master?.context !== context) {
+    master = context.createGain();
+    master.gain.value = 1;
+    master.connect(context.destination);
+  }
+  return master;
+}
+
+function getNoiseBuffer(context: BaseAudioContext): AudioBuffer {
+  let buffer = noiseBuffers.get(context);
+  if (!buffer) {
+    buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    noiseBuffers.set(context, buffer);
+  }
+  return buffer;
+}
+
+function getRoomBuffer(context: BaseAudioContext): AudioBuffer {
+  let buffer = roomBuffers.get(context);
+  if (!buffer) {
+    const rate = context.sampleRate;
+    const length = Math.ceil(ROOM_LENGTH * rate);
+    buffer = context.createBuffer(2, length, rate);
+    for (let channel = 0; channel < 2; channel++) {
+      const data = buffer.getChannelData(channel);
+      let smooth = 0;
+      for (let i = Math.floor(0.004 * rate); i < length; i++) {
+        const t = i / rate;
+        const brightness = 0.7 * Math.exp(-t / 0.08) + 0.08;
+        smooth += brightness * (Math.random() * 2 - 1 - smooth);
+        data[i] = smooth * Math.exp(-t / 0.043);
+      }
+      for (let r = 0; r < 8; r++) {
+        const at = Math.floor((0.005 + Math.random() * 0.022) * rate);
+        data[at] += (Math.random() < 0.5 ? -1 : 1) * (0.5 - r * 0.05);
+      }
+    }
+    roomBuffers.set(context, buffer);
+  }
+  return buffer;
+}
+
+function getRoom(context: BaseAudioContext, destination: AudioNode): ConvolverNode {
+  let room = rooms.get(destination);
+  if (!room) {
+    room = context.createConvolver();
+    room.buffer = getRoomBuffer(context);
+    room.connect(destination);
+    rooms.set(destination, room);
+  }
+  return room;
+}
+
+function envelope(
+  param: AudioParam,
+  start: number,
+  attack: number,
+  decay: number,
+  peak: number,
+) {
+  param.setValueAtTime(0, start);
+  param.linearRampToValueAtTime(Math.max(peak, SILENT), start + attack);
+  param.exponentialRampToValueAtTime(SILENT, start + attack + decay);
+}
+
+function voiceFor(
+  context: BaseAudioContext,
+  output: AudioNode,
+  when: number,
+  pitch: number,
+): Voice {
+  const ceiling = Math.min(12000, context.sampleRate * 0.45);
+
+  const tone: Voice['tone'] = ({
+    type = 'sine',
+    freq,
+    to,
+    glide,
+    bend,
+    at = 0,
+    attack = 0.002,
+    decay,
+    gain,
+  }) => {
+    const start = when + at;
+    const osc = context.createOscillator();
+    const amp = context.createGain();
+    osc.type = type;
+    const base = freq * pitch;
+    osc.frequency.setValueAtTime(base * (bend ?? 1), start);
+    if (bend !== undefined) {
+      osc.frequency.exponentialRampToValueAtTime(base, start + SETTLE);
+    }
+    if (to !== undefined) {
+      osc.frequency.exponentialRampToValueAtTime(
+        to * pitch,
+        start + Math.max(glide ?? attack + decay, SETTLE),
+      );
+    }
+    envelope(amp.gain, start, attack, decay, gain);
+    osc.connect(amp).connect(output);
+    osc.start(start);
+    osc.stop(start + attack + decay + 0.02);
+  };
+
+  const noise: Voice['noise'] = ({
+    filter = 'bandpass',
+    freq,
+    to,
+    q = 1,
+    at = 0,
+    attack = 0.002,
+    decay,
+    gain,
+  }) => {
+    const start = when + at;
+    const source = context.createBufferSource();
+    const shape = context.createBiquadFilter();
+    const amp = context.createGain();
+    source.buffer = getNoiseBuffer(context);
+    shape.type = filter;
+    shape.Q.value = q;
+    shape.frequency.setValueAtTime(freq * pitch, start);
+    if (to !== undefined) {
+      shape.frequency.exponentialRampToValueAtTime(
+        to * pitch,
+        start + attack + decay,
+      );
+    }
+    envelope(amp.gain, start, attack, decay, gain);
+    source.connect(shape).connect(amp).connect(output);
+    source.start(start, Math.random() * 0.5);
+    source.stop(start + attack + decay + 0.02);
+  };
+
+  return {
+    tone,
+    noise,
+    click({ freq, q = 2, at = 0, decay = 0.005, gain }) {
+      noise({
+        freq: freq * (0.94 + Math.random() * 0.12),
+        q,
+        at,
+        attack: 0.0005,
+        decay,
+        gain,
+      });
+    },
+    strike({ freq, material = 'plastic', bend = 1.01, at = 0, decay, gain }) {
+      const { partials, damping } = MATERIALS[material];
+      for (const [ratio, level] of partials) {
+        if (freq * ratio * pitch * bend > ceiling) continue;
+        tone({
+          freq: freq * ratio * (1 + (Math.random() * 2 - 1) * 0.003),
+          bend,
+          at,
+          attack: 0.001,
+          decay: decay / ratio ** damping,
+          gain: gain * level,
+        });
+      }
+    },
+  };
+}
+
+function defineSound({ vary = 0, room = 0.12, build }: SoundRecipe) {
+  return (options: PlayOptions = {}, force = false): void => {
+    const volume = options.volume ?? 1;
+    const pitch = options.pitch ?? 1;
+    if (volume <= 0) return;
+    const context = getContext(force);
+    if (!context) return;
+
+    const destination = getOutput(context);
+    const output = context.createGain();
+    output.gain.value = MASTER_GAIN * volume;
+    output.connect(destination);
+
+    if (room > 0) {
+      const send = context.createGain();
+      send.gain.value = room * ROOM_GAIN;
+      output.connect(send).connect(getRoom(context, destination));
+    }
+
+    const spread = vary ? 1 + (Math.random() * 2 - 1) * vary : 1;
+    build(voiceFor(context, output, context.currentTime + 0.005, pitch * spread));
+  };
+}
+
+// beUI recipes — https://beui.dev/sounds
+const tap = defineSound({
+  vary: 0.04,
+  room: 0.1,
+  build: (v) => {
+    v.click({ freq: 3600, q: 1.6, decay: 0.004, gain: 0.55 });
+    v.strike({ freq: 2150, material: 'glass', decay: 0.04, gain: 0.32 });
+    v.strike({ freq: 210, material: 'wood', bend: 1.25, decay: 0.03, gain: 0.45 });
+  },
+});
+
+const select = defineSound({
+  room: 0.08,
+  build: (v) => {
+    v.click({ freq: 4500, q: 2.5, decay: 0.003, gain: 0.45 });
+    v.strike({ freq: 1700, material: 'metal', decay: 0.028, gain: 0.3 });
+    v.strike({ freq: 520, material: 'wood', bend: 1.15, decay: 0.012, gain: 0.25 });
+  },
+});
+
+const navigate = defineSound({
+  vary: 0.03,
+  room: 0.15,
+  build: (v) => {
+    v.noise({ freq: 1000, to: 3600, q: 0.7, attack: 0.025, decay: 0.06, gain: 0.55 });
+    v.noise({ freq: 5500, q: 1, attack: 0.02, decay: 0.04, gain: 0.04 });
+    v.click({ freq: 2400, q: 1.2, at: 0.055, decay: 0.004, gain: 0.08 });
+  },
+});
+
+const open = defineSound({
+  room: 0.2,
+  build: (v) => {
+    v.noise({ freq: 600, to: 2600, q: 1.2, attack: 0.035, decay: 0.11, gain: 0.75 });
+    v.noise({ freq: 4500, to: 6000, q: 1, attack: 0.03, decay: 0.07, gain: 0.05 });
+    v.strike({ freq: 1320, material: 'glass', at: 0.05, decay: 0.07, gain: 0.12 });
+  },
+});
+
+const close = defineSound({
+  room: 0.18,
+  build: (v) => {
+    v.noise({ freq: 2600, to: 700, q: 1.2, attack: 0.012, decay: 0.09, gain: 0.7 });
+    v.click({ freq: 1400, q: 1.2, at: 0.05, decay: 0.006, gain: 0.2 });
+    v.strike({ freq: 260, material: 'wood', bend: 1.2, at: 0.05, decay: 0.045, gain: 0.3 });
+  },
+});
+
+const expand = defineSound({
+  room: 0.15,
+  build: (v) => {
+    v.noise({ filter: 'lowpass', freq: 400, to: 1400, attack: 0.02, decay: 0.11, gain: 0.4 });
+    v.tone({ freq: 220, to: 520, attack: 0.015, decay: 0.12, gain: 0.3 });
+  },
+});
+
+const collapse = defineSound({
+  room: 0.14,
+  build: (v) => {
+    v.noise({ filter: 'lowpass', freq: 1200, to: 350, attack: 0.008, decay: 0.09, gain: 0.4 });
+    v.tone({ freq: 520, to: 200, decay: 0.08, gain: 0.28 });
+    v.click({ freq: 1400, q: 1.2, at: 0.065, decay: 0.005, gain: 0.25 });
+    v.strike({ freq: 220, material: 'wood', at: 0.065, decay: 0.04, gain: 0.35 });
+  },
+});
+
+const swipe = defineSound({
+  vary: 0.04,
+  room: 0.1,
+  build: (v) => {
+    v.noise({ filter: 'bandpass', freq: 1600, to: 600, q: 0.8, decay: 0.1, gain: 0.45 });
+    v.tone({ freq: 380, to: 160, attack: 0.005, decay: 0.08, gain: 0.25 });
+  },
+});
+
+const copy = defineSound({
+  room: 0.1,
+  build: (v) => {
+    v.click({ freq: 4200, q: 2, decay: 0.003, gain: 0.3 });
+    v.strike({ freq: 1900, material: 'glass', decay: 0.03, gain: 0.4 });
+    v.click({ freq: 5000, q: 2, at: 0.055, decay: 0.003, gain: 0.3 });
+    v.strike({ freq: 2500, material: 'glass', at: 0.055, decay: 0.035, gain: 0.4 });
+  },
+});
+
+const tick = defineSound({
+  vary: 0.02,
+  room: 0,
+  build: (v) => {
+    v.click({ freq: 5000, q: 3, decay: 0.0025, gain: 0.4 });
+    v.strike({ freq: 3400, material: 'metal', decay: 0.01, gain: 0.32 });
+  },
+});
+
+const toggleOn = defineSound({
+  room: 0.1,
+  build: (v) => {
+    v.click({ freq: 2000, q: 1.5, decay: 0.004, gain: 0.22 });
+    v.click({ freq: 3800, q: 2, at: 0.024, decay: 0.005, gain: 0.5 });
+    v.strike({ freq: 980, material: 'plastic', bend: 1.05, at: 0.024, decay: 0.045, gain: 0.5 });
+    v.strike({ freq: 190, material: 'wood', bend: 1.3, at: 0.024, decay: 0.03, gain: 0.35 });
+  },
+});
+
+const toggleOff = defineSound({
+  room: 0.1,
+  build: (v) => {
+    v.click({ freq: 3800, q: 2, decay: 0.004, gain: 0.22 });
+    v.click({ freq: 2000, q: 1.5, at: 0.024, decay: 0.005, gain: 0.5 });
+    v.strike({ freq: 640, material: 'plastic', bend: 1.05, at: 0.024, decay: 0.045, gain: 0.5 });
+    v.strike({ freq: 160, material: 'wood', bend: 1.3, at: 0.024, decay: 0.03, gain: 0.35 });
+  },
+});
+
+const whisper = defineSound({
+  vary: 0.03,
+  room: 0.06,
+  build: (v) => {
+    v.noise({ filter: 'lowpass', freq: 1100, attack: 0.008, decay: 0.05, gain: 0.25 });
+    v.strike({ freq: 480, material: 'plastic', decay: 0.025, gain: 0.2 });
+  },
+});
+
 export function isSoundEnabled(): boolean {
   return enabled;
 }
 
 export function setSoundEnabled(next: boolean): void {
-  enabled = next;
+  if (next === enabled) return;
   if (next) {
-    const c = getContext();
-    if (c) playConfirm();
+    enabled = true;
+    toggleOn({}, true);
+  } else {
+    toggleOff({}, true);
+    enabled = false;
   }
 }
 
 export function playClick(): void {
-  if (!enabled) return;
-  const c = getContext();
-  if (!c) return;
+  tap();
+}
 
-  const now = c.currentTime;
-  const osc = c.createOscillator();
-  const gain = c.createGain();
+export function playSelect(): void {
+  select();
+}
 
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(520, now);
-  osc.frequency.exponentialRampToValueAtTime(190, now + 0.026);
+export function playNavigate(): void {
+  navigate();
+}
 
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(0.065, now + 0.003);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
+export function playOpen(): void {
+  open();
+}
 
-  osc.connect(gain);
-  gain.connect(c.destination);
-  osc.start(now);
-  osc.stop(now + 0.032);
+export function playClose(): void {
+  close();
+}
+
+export function playExpand(): void {
+  expand();
+}
+
+export function playCollapse(): void {
+  collapse();
+}
+
+export function playSwipe(dir: 1 | -1 = 1): void {
+  swipe({ pitch: dir > 0 ? 1.04 : 0.94 });
 }
 
 export function playHover(): void {
@@ -61,79 +476,18 @@ export function playHover(): void {
   const nowMs = performance.now();
   if (nowMs - lastHoverAt < 90) return;
   lastHoverAt = nowMs;
-
-  const c = getContext();
-  if (!c) return;
-
-  const now = c.currentTime;
-  const osc = c.createOscillator();
-  const gain = c.createGain();
-
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(980, now);
-  osc.frequency.exponentialRampToValueAtTime(640, now + 0.016);
-
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(0.024, now + 0.002);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
-
-  osc.connect(gain);
-  gain.connect(c.destination);
-  osc.start(now);
-  osc.stop(now + 0.022);
+  whisper({ volume: 0.65 });
 }
 
 export function playScrub(speed: number): void {
   if (!enabled) return;
   const nowMs = performance.now();
-  if (nowMs - lastScrubAt < 55) return;
+  if (nowMs - lastScrubAt < 65) return;
   lastScrubAt = nowMs;
-
-  const c = getContext();
-  if (!c) return;
-
-  const now = c.currentTime;
-  const osc = c.createOscillator();
-  const gain = c.createGain();
-
   const clamped = Math.min(1, Math.max(0.1, speed));
-  const freq = 380 + clamped * 420 + (Math.random() - 0.5) * 40;
-
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(freq, now);
-  osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + 0.014);
-
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(0.018 + clamped * 0.016, now + 0.002);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.016);
-
-  osc.connect(gain);
-  gain.connect(c.destination);
-  osc.start(now);
-  osc.stop(now + 0.02);
+  tick({ volume: 0.42 + clamped * 0.34, pitch: 0.88 + clamped * 0.26 });
 }
 
 export function playConfirm(): void {
-  if (!enabled) return;
-  const c = getContext();
-  if (!c) return;
-
-  const now = c.currentTime;
-  [587.33, 880].forEach((freq, idx) => {
-    const t = now + idx * 0.045;
-    const osc = c.createOscillator();
-    const gain = c.createGain();
-
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, t);
-
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(0.04, t + 0.004);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.085);
-
-    osc.connect(gain);
-    gain.connect(c.destination);
-    osc.start(t);
-    osc.stop(t + 0.09);
-  });
+  copy();
 }
