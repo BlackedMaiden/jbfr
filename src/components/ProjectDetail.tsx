@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ASSET_VERSION, Project, ProjectImage, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
 import { playClose, playOpen, playSwipe } from '../utils/sound';
+import { ShareArcButton, TextReveal } from './BeuiPrimitives';
 
 interface ProjectDetailProps {
   project: Project;
@@ -386,6 +387,15 @@ export function ProjectDetail({
           )}
         </div>
       </aside>
+
+            {/* Bottom-Right Floating Fan-Out Share Arc */}
+            <div className="detail-share-portal">
+              <ShareArcButton
+                title={`${project.title} — jbfr`}
+                url={`https://jbfr.vercel.app/projects/${project.slug}`}
+                align="end"
+              />
+            </div>
           </div>,
           document.body,
         )}
@@ -396,7 +406,9 @@ export function ProjectDetail({
         disabled={isOutgoing || Boolean(lightbox)}
       >
         <header className="detail-hero">
-          <h1 className="detail-hero__title">{project.title}</h1>
+          <h1 className="detail-hero__title">
+            <TextReveal text={project.title} delay={80} stagger={46} />
+          </h1>
           <p className="detail-hero__disc">{project.discipline}</p>
           {project.liveUrl && (
             <div className="detail-hero__action">

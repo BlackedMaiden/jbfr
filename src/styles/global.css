@@ -1,3 +1,9 @@
+@property --chromatic-sweep {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: -14%;
+}
+
 :root {
   --bg: #ffffff;
   --ink: #000000;
@@ -2702,4 +2708,553 @@ button,
     stroke-dashoffset: 0 !important;
     transition: none !important;
   }
+
+  .beui-tr__word,
+  .beui-chr__active,
+  .intro-wave__ring,
+  .intro-wave__rim {
+    animation: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+
+  .beui-chr__active {
+    --chromatic-sweep: 114%;
+  }
+
+  .intro-wave {
+    display: none !important;
+  }
+
+  .beui-copy__svg,
+  .beui-copy__ch,
+  .beui-copy__check-path,
+  .beui-mute__wave,
+  .beui-mute__slash,
+  .beui-mute__slash-mask,
+  .beui-share__bubble,
+  .beui-share__icon {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ======================================================
+   beUI ZERO-DEPENDENCY PRIMITIVES
+   ====================================================== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 1. Copy Button (icon blur-morph + check stroke draw + letter-by-letter morph) */
+.beui-copy {
+  gap: 6px;
+  padding: 0 11px;
+  transition:
+    background 0.22s ease,
+    color 0.22s ease,
+    transform 0.14s var(--ease-out);
+}
+
+.beui-copy__icon {
+  position: relative;
+  display: inline-flex;
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.beui-copy__svg {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity 0.18s var(--ease-out),
+    transform 0.28s var(--ease-expo),
+    filter 0.22s var(--ease-out);
+}
+
+.beui-copy__svg--copy {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0px);
+}
+
+.beui-copy__svg--check {
+  opacity: 0;
+  transform: scale(0.5);
+  filter: blur(4px);
+}
+
+.beui-copy__check-path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 0.28s var(--ease-out) 0.06s;
+}
+
+.beui-copy.is-copied .beui-copy__svg--copy {
+  opacity: 0;
+  transform: scale(0.5);
+  filter: blur(4px);
+}
+
+.beui-copy.is-copied .beui-copy__svg--check {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0px);
+}
+
+.beui-copy.is-copied .beui-copy__check-path {
+  stroke-dashoffset: 0;
+}
+
+.beui-copy__label {
+  display: inline-grid;
+  align-items: center;
+  overflow: hidden;
+  line-height: 1;
+}
+
+.beui-copy__word {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  white-space: nowrap;
+}
+
+.beui-copy__ch {
+  display: inline-block;
+  transition:
+    opacity 0.18s var(--ease-out),
+    transform 0.28s var(--ease-expo),
+    filter 0.2s var(--ease-out);
+}
+
+.beui-copy__word--idle .beui-copy__ch {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  filter: blur(0px);
+}
+
+.beui-copy__word--done .beui-copy__ch {
+  opacity: 0;
+  transform: translate3d(0, 7px, 0);
+  filter: blur(3px);
+}
+
+.beui-copy.is-copied .beui-copy__word--idle .beui-copy__ch {
+  opacity: 0;
+  transform: translate3d(0, -7px, 0);
+  filter: blur(3px);
+}
+
+.beui-copy.is-copied .beui-copy__word--done .beui-copy__ch {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  filter: blur(0px);
+}
+
+/* 2. Mute Toggle SVG (gap-cutting slash mask, wave fold/pump, ripple) */
+.beui-mute {
+  overflow: visible;
+}
+
+.beui-mute__speaker {
+  transform-box: fill-box;
+  transform-origin: right center;
+}
+
+@keyframes muteRecoil {
+  0% { transform: translateX(0); }
+  45% { transform: translateX(-1.6px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes mutePump {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+@keyframes muteRipple {
+  from {
+    opacity: 0.72;
+    transform: scale(1) translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.24) translateX(3px);
+  }
+}
+
+.beui-mute.is-muted .beui-mute__speaker {
+  animation: muteRecoil 0.3s var(--ease-out);
+}
+
+.beui-mute.is-unmuted .beui-mute__speaker {
+  animation: mutePump 0.34s var(--ease-out) 0.1s;
+}
+
+.beui-mute__wave {
+  transform-box: fill-box;
+  transform-origin: left center;
+  transition:
+    transform 0.28s var(--ease-expo),
+    opacity 0.18s var(--ease-out);
+}
+
+.beui-mute__wave--inner {
+  transition-delay: 0.12s;
+}
+
+.beui-mute__wave--outer {
+  transition-delay: 0.19s;
+}
+
+.beui-mute.is-muted .beui-mute__wave {
+  opacity: 0;
+  transform: scale(0.3);
+}
+
+.beui-mute.is-muted .beui-mute__wave--outer {
+  transition-delay: 0s;
+}
+
+.beui-mute.is-muted .beui-mute__wave--inner {
+  transition-delay: 0.06s;
+}
+
+.beui-mute__slash,
+.beui-mute__slash-mask {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.18s var(--ease-out);
+}
+
+.beui-mute.is-muted .beui-mute__slash,
+.beui-mute.is-muted .beui-mute__slash-mask {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.22s var(--ease-out) 0.11s;
+}
+
+.beui-mute__ripple {
+  transform-box: fill-box;
+  transform-origin: left center;
+  pointer-events: none;
+  animation: muteRipple 0.56s var(--ease-out) 0.18s forwards;
+}
+
+/* 3. Share Button (arc fan-out + hover labels + icon-to-check) */
+.beui-share {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.beui-share__trigger {
+  position: relative;
+  width: var(--ctrl-h);
+  padding: 0;
+  z-index: 2;
+}
+
+.beui-share__icon {
+  position: absolute;
+  transition:
+    opacity 0.2s var(--ease-out),
+    transform 0.28s var(--ease-expo);
+}
+
+.beui-share__icon--close {
+  opacity: 0;
+  transform: rotate(-45deg) scale(0.6);
+}
+
+.beui-share.is-open .beui-share__icon--share {
+  opacity: 0;
+  transform: rotate(45deg) scale(0.6);
+}
+
+.beui-share.is-open .beui-share__icon--close {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+.beui-share__fan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.beui-share__bubble {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--ctrl-h);
+  height: var(--ctrl-h);
+  padding: 0;
+  transform: translate3d(-50%, -50%, 0) scale(0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.18s var(--ease-out) var(--in-delay, 0ms),
+    opacity 0.14s ease var(--in-delay, 0ms),
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.beui-share.is-open .beui-share__bubble {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(calc(-50% + var(--sx)), calc(-50% + var(--sy)), 0) scale(1);
+  transition:
+    transform 0.38s cubic-bezier(0.34, 1.4, 0.5, 1) var(--out-delay, 0ms),
+    opacity 0.2s ease var(--out-delay, 0ms),
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.beui-share.is-dark .beui-share__trigger,
+.beui-share.is-dark .beui-share__bubble {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .beui-share.is-dark .beui-share__trigger:hover,
+  .beui-share.is-dark .beui-share__bubble:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+}
+
+.beui-share__bubble.is-done,
+.beui-share.is-dark .beui-share__bubble.is-done {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.beui-share__tooltip {
+  position: absolute;
+  padding: 3px 8px;
+  border-radius: 7px;
+  corner-shape: squircle;
+  background: var(--drawer-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  color: #000000;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.22s var(--ease-expo);
+}
+
+.beui-share__tooltip--left {
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translate3d(4px, -50%, 0);
+}
+
+.beui-share__tooltip--right {
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translate3d(-4px, -50%, 0);
+}
+
+.beui-share__tooltip--top {
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translate3d(-50%, 4px, 0);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .beui-share__bubble:hover .beui-share__tooltip,
+  .beui-share__bubble:focus-visible .beui-share__tooltip {
+    opacity: 1;
+  }
+
+  .beui-share__bubble:hover .beui-share__tooltip--left,
+  .beui-share__bubble:focus-visible .beui-share__tooltip--left {
+    transform: translate3d(0, -50%, 0);
+  }
+
+  .beui-share__bubble:hover .beui-share__tooltip--right,
+  .beui-share__bubble:focus-visible .beui-share__tooltip--right {
+    transform: translate3d(0, -50%, 0);
+  }
+
+  .beui-share__bubble:hover .beui-share__tooltip--top,
+  .beui-share__bubble:focus-visible .beui-share__tooltip--top {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.detail-share-portal {
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  z-index: 910;
+}
+
+.ed-presence-row {
+  margin-top: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ed-presence-row .ed-presence {
+  margin-top: 0;
+}
+
+/* 4. Text Reveal (word slide-up + subtle blur) */
+@keyframes beuiTextReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0px);
+  }
+}
+
+.beui-tr {
+  display: inline;
+}
+
+.beui-tr__word {
+  display: inline-block;
+  animation: beuiTextReveal 0.6s var(--ease-expo) both;
+}
+
+/* 5. Dia Chromatic Text Reveal (vibrant cycling gradient sweep) */
+@keyframes beuiChromaticSweep {
+  from {
+    --chromatic-sweep: -14%;
+    opacity: 0.56;
+    filter: blur(6px);
+    transform: translate3d(0, 5px, 0);
+  }
+  28% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    --chromatic-sweep: 114%;
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.beui-chr {
+  position: relative;
+  display: inline-grid;
+  vertical-align: baseline;
+  text-align: left;
+}
+
+.beui-chr__sizer {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+.beui-chr__active {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  contain: paint;
+  animation: beuiChromaticSweep 1.2s var(--ease-in-out) both;
+}
+
+/* 6. Intro Wave Reveal (radial colorful wave bursting from button or center) */
+@keyframes beuiWaveExpand {
+  0% {
+    transform: translate3d(-50%, -50%, 0) scale(0.08);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.92;
+  }
+  72% {
+    opacity: 0.68;
+  }
+  100% {
+    transform: translate3d(-50%, -50%, 0) scale(2.8);
+    opacity: 0;
+  }
+}
+
+@keyframes beuiWaveRim {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.intro-wave {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.intro-wave__ring {
+  position: absolute;
+  left: var(--wx, 50%);
+  top: var(--wy, 50%);
+  width: 110vmax;
+  height: 110vmax;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    transparent 34%,
+    rgba(127, 217, 238, 0.34) 41%,
+    rgba(255, 176, 122, 0.42) 45%,
+    rgba(235, 100, 160, 0.48) 49%,
+    rgba(126, 196, 255, 0.46) 53%,
+    rgba(255, 201, 21, 0.4) 57%,
+    transparent 64%
+  );
+  filter: blur(18px);
+  will-change: transform, opacity;
+  animation: beuiWaveExpand 1.35s cubic-bezier(0.3, 0.1, 0.3, 1) forwards;
+}
+
+.intro-wave__rim {
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    inset 0 0 60px rgba(126, 196, 255, 0.32),
+    inset 0 0 24px rgba(235, 100, 160, 0.24),
+    inset 0 0 12px rgba(255, 201, 21, 0.22);
+  animation: beuiWaveRim 1.6s var(--ease-out) 0.18s forwards;
 }

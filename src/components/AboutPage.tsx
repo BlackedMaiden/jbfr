@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ABOUT_CV, PROJECTS, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
-import { playClick, playConfirm } from '../utils/sound';
+import { playClick } from '../utils/sound';
+import { CopyMorphButton, ShareArcButton, TextReveal } from './BeuiPrimitives';
 
 interface AboutPageProps {
   isOutgoing?: boolean;
@@ -133,46 +134,15 @@ function ElasticCurveDivider({
 }
 
 export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProps) {
-  const [copiedKey, setCopiedKey] = useState<'email' | 'phone' | null>(null);
   const [cebuTime, setCebuTime] = useState<string>(() => formatCebuTime());
-  const copyTimerRef = useRef<number | null>(null);
   const inquiriesRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const id = window.setInterval(() => setCebuTime(formatCebuTime()), 30_000);
     return () => {
       window.clearInterval(id);
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
     };
   }, []);
-
-  const handleCopy = async (key: 'email' | 'phone', value: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-    } catch {
-      try {
-        const el = document.createElement('textarea');
-        el.value = value;
-        el.style.position = 'fixed';
-        el.style.opacity = '0';
-        document.body.appendChild(el);
-        el.select();
-        document.execCommand('copy');
-        document.body.removeChild(el);
-      } catch {
-        // ignore clipboard denial in restricted WebViews
-      }
-    }
-    setCopiedKey(key);
-    playConfirm();
-    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = window.setTimeout(() => {
-      setCopiedKey(null);
-      copyTimerRef.current = null;
-    }, 1800);
-  };
 
   const scrollToInquiries = () => {
     if (!inquiriesRef.current) return;
@@ -184,45 +154,6 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
     );
   };
 
-  const renderCopyButton = (key: 'email' | 'phone', value: string, label: string) => {
-    const isCopied = copiedKey === key;
-    return (
-      <button
-        type="button"
-        className={`ui-pill ed-copy-btn ${isCopied ? 'is-copied' : ''}`}
-        onClick={() => handleCopy(key, value)}
-        aria-label={isCopied ? `${label} copied` : `Copy ${label.toLowerCase()}`}
-        aria-live="polite"
-      >
-        <span className="ed-copy-btn__stack">
-          <span className="ed-copy-btn__layer ed-copy-btn__layer--idle" aria-hidden={isCopied}>
-            Copy
-          </span>
-          <span className="ed-copy-btn__layer ed-copy-btn__layer--done" aria-hidden={!isCopied}>
-            <svg
-              className="ed-copy-check"
-              width="12"
-              height="12"
-              viewBox="0 0 16 16"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                className="ed-copy-check__path"
-                d="M3.25 8.5L6.5 11.75L12.75 4.75"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span>Copied</span>
-          </span>
-        </span>
-      </button>
-    );
-  };
-
   return (
     <SmoothScrollStage resetKey="about-page" disabled={isOutgoing}>
       <div className="about-monograph">
@@ -230,9 +161,10 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
         <section className="about-hero" aria-label="About jbfr">
           <div className="about-hero__center">
             <h1 className="about-statement" data-reveal="up">
-              {ABOUT_CV.statementLead}
+              <TextReveal text={ABOUT_CV.statementLead} delay={120} stagger={48} />
               <br />
-              {ABOUT_CV.statementMid} — <em>{SITE_CONFIG.tagline}.</em>
+              <TextReveal text={`${ABOUT_CV.statementMid} —`} delay={260} stagger={48} />{' '}
+              <TextReveal text={`${SITE_CONFIG.tagline}.`} delay={420} stagger={52} italic />
             </h1>
 
             <div
@@ -448,7 +380,7 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
                       >
                         {SITE_CONFIG.email}
                       </a>
-                      {renderCopyButton('email', SITE_CONFIG.email, 'Email')}
+                      <CopyMorphButton value={SITE_CONFIG.email} label="Email" className="ed-copy-btn" />
                     </div>
                   </div>
 
@@ -458,7 +390,7 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
                       <a href={SITE_CONFIG.phoneHref} className="ed-contact-link">
                         {SITE_CONFIG.phone}
                       </a>
-                      {renderCopyButton('phone', SITE_CONFIG.phone, 'Phone')}
+                      <CopyMorphButton value={SITE_CONFIG.phone} label="Phone" className="ed-copy-btn" />
                     </div>
                   </div>
 
@@ -496,10 +428,18 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
                   </div>
                 </nav>
 
-                <p className="ed-presence">
-                  {SITE_CONFIG.location}
-                  {cebuTime ? ` · ${cebuTime} PHT` : ''} · {ABOUT_CV.availability}
-                </p>
+                <div className="ed-presence-row">
+                  <p className="ed-presence">
+                    {SITE_CONFIG.location}
+                    {cebuTime ? ` · ${cebuTime} PHT` : ''} · {ABOUT_CV.availability}
+                  </p>
+                  <ShareArcButton
+                    title={`${SITE_CONFIG.fullName} — jbfr`}
+                    url="https://jbfr.vercel.app/about"
+                    align="end"
+                    dark
+                  />
+                </div>
               </div>
             </section>
           </div>

@@ -3,6 +3,7 @@ import { ASSET_VERSION, Project, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
 import { TileFlipPayload } from './CreativeSpace';
 import { playClick, playHover } from '../utils/sound';
+import { ChromaticTextReveal, TextReveal } from './BeuiPrimitives';
 
 interface ProjectsIndexProps {
   projects: Project[];
@@ -73,10 +74,14 @@ export function ProjectsIndex({
         disabled={isOutgoing}
       >
         <div className="projects-intro">
-          <span className="projects-intro__sans">A Curated Selection of </span>
-          <span className="projects-intro__serif">
-            Web, Commerce &amp; Digital Systems
+          <span className="projects-intro__sans">
+            <TextReveal text="A Curated Selection of" delay={140} stagger={42} />{' '}
           </span>
+          <ChromaticTextReveal
+            className="projects-intro__serif"
+            words={['Websites', 'Commerce', 'Retail ERP', 'Systems']}
+            pauseMs={1500}
+          />
         </div>
 
         <div className="projects-grid">

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SITE_CONFIG } from '../data/portfolio';
 import { isSoundEnabled, playHover, playSelect, setSoundEnabled } from '../utils/sound';
+import { MuteToggleIcon } from './BeuiPrimitives';
 
 export type ActiveRoute =
   | { type: 'home' }
@@ -198,43 +199,7 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
         aria-label={soundOn ? 'Turn off sound' : 'Turn on sound'}
         title={soundOn ? 'Sound on' : 'Sound off'}
       >
-        {soundOn ? (
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path
-              d="M2.5 6.2H5.2L8.5 3.3V12.7L5.2 9.8H2.5V6.2Z"
-              stroke="currentColor"
-              strokeWidth="1.35"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M11 5.6C11.8 6.2 12.2 7.05 12.2 8C12.2 8.95 11.8 9.8 11 10.4"
-              stroke="currentColor"
-              strokeWidth="1.35"
-              strokeLinecap="round"
-            />
-            <path
-              d="M12.8 4C14 5.05 14.6 6.45 14.6 8C14.6 9.55 14 10.95 12.8 12"
-              stroke="currentColor"
-              strokeWidth="1.35"
-              strokeLinecap="round"
-            />
-          </svg>
-        ) : (
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path
-              d="M2.5 6.2H5.2L8.5 3.3V12.7L5.2 9.8H2.5V6.2Z"
-              stroke="currentColor"
-              strokeWidth="1.35"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M11.2 6.2L14 9.8M14 6.2L11.2 9.8"
-              stroke="currentColor"
-              strokeWidth="1.35"
-              strokeLinecap="round"
-            />
-          </svg>
-        )}
+        <MuteToggleIcon muted={!soundOn} />
       </button>
     </nav>
   );

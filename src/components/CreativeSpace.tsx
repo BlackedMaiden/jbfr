@@ -119,6 +119,7 @@ export function CreativeSpace({
 }: CreativeSpaceProps) {
   const [settled, setSettled] = useState(skipIntro);
   const [awaitingSound, setAwaitingSound] = useState(false);
+  const [waveOrigin, setWaveOrigin] = useState<{ x: number; y: number } | null>(null);
   const [counter, setCounter] = useState(skipIntro ? 100 : 1);
   const [hoveredProject, setHoveredProject] = useState<Project | null>(null);
 
@@ -127,7 +128,20 @@ export function CreativeSpace({
   const cursorRef = useRef<HTMLDivElement | null>(null);
   const isOutgoingRef = useRef(isOutgoing);
   const revealTimerRef = useRef<number | null>(null);
+  const waveTimerRef = useRef<number | null>(null);
   isOutgoingRef.current = isOutgoing;
+
+  const fireWaveReveal = (origin?: { x: number; y: number }) => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const x = origin?.x ?? window.innerWidth / 2;
+    const y = origin?.y ?? window.innerHeight / 2;
+    setWaveOrigin({ x, y });
+    if (waveTimerRef.current !== null) window.clearTimeout(waveTimerRef.current);
+    waveTimerRef.current = window.setTimeout(() => {
+      setWaveOrigin(null);
+      waveTimerRef.current = null;
+    }, 1750);
+  };
 
   const motionRef = useRef({
     // Initial gentle editorial tilt
@@ -153,10 +167,11 @@ export function CreativeSpace({
     nodeFocus: new Float32Array(GLOBE_COUNT).fill(1),
   });
 
-  const releaseIntro = (withSound: boolean) => {
+  const releaseIntro = (withSound: boolean, origin?: { x: number; y: number }) => {
     setSoundEnabled(withSound, !withSound);
     setAwaitingSound(false);
     setSettled(true);
+    fireWaveReveal(origin);
     motionRef.current.settled = true;
     motionRef.current.bloomStartTime = performance.now();
     motionRef.current.velY = 0.044;
@@ -196,6 +211,7 @@ export function CreativeSpace({
         setAwaitingSound(true);
       } else {
         setSettled(true);
+        fireWaveReveal();
         motionRef.current.settled = true;
         motionRef.current.bloomStartTime = now;
         motionRef.current.velY = 0.044;
@@ -210,6 +226,10 @@ export function CreativeSpace({
       if (revealTimerRef.current !== null) {
         window.clearTimeout(revealTimerRef.current);
         revealTimerRef.current = null;
+      }
+      if (waveTimerRef.current !== null) {
+        window.clearTimeout(waveTimerRef.current);
+        waveTimerRef.current = null;
       }
     };
   }, [skipIntro, onIntroComplete]);
@@ -480,17 +500,39 @@ export function CreativeSpace({
           <button
             type="button"
             className="ui-pill intro-sound-gate__yes"
-            onClick={() => releaseIntro(true)}
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              releaseIntro(true, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+            }}
           >
             With sound
           </button>
           <button
             type="button"
             className="intro-sound-gate__no"
-            onClick={() => releaseIntro(false)}
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              releaseIntro(false, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+            }}
           >
             No sound
           </button>
+        </div>
+      )}
+
+      {waveOrigin && (
+        <div
+          className="intro-wave"
+          style={
+            {
+              '--wx': `${waveOrigin.x.toFixed(1)}px`,
+              '--wy': `${waveOrigin.y.toFixed(1)}px`,
+            } as React.CSSProperties
+          }
+          aria-hidden="true"
+        >
+          <span className="intro-wave__ring" />
+          <span className="intro-wave__rim" />
         </div>
       )}
 
