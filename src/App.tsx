@@ -11,7 +11,14 @@ import { CreativeSpace, TileFlipPayload } from './components/CreativeSpace';
 import { ProjectsIndex } from './components/ProjectsIndex';
 import { ProjectDetail } from './components/ProjectDetail';
 import { AboutPage } from './components/AboutPage';
-import { playNavigate, playReveal, playSwipe } from './utils/sound';
+import { WaveRevealOverlay } from './components/WaveRevealOverlay';
+import {
+  playNavigate,
+  playReveal,
+  playSwipe,
+  playWaveBurst,
+  setAmbientScene,
+} from './utils/sound';
 
 function parseRouteFromLocation(): ActiveRoute {
   // Support legacy /#/... links seamlessly as well as clean History API paths
@@ -129,6 +136,17 @@ export function App() {
     () => parseRouteFromLocation().type !== 'home',
   );
   const [flip, setFlip] = useState<FlipExpansionState | null>(null);
+  const [bleuMode, setBleuMode] = useState(false);
+  const [bleuWave, setBleuWave] = useState<{
+    x: number;
+    y: number;
+    mode: 'center';
+    variant: 'bleu';
+    wipeColor: [number, number, number];
+    nextMode: boolean;
+  } | null>(null);
+  const bleuModeRef = useRef(bleuMode);
+  bleuModeRef.current = bleuMode;
 
   const flipTimersRef = useRef<number[]>([]);
   const flipRafsRef = useRef<number[]>([]);
@@ -568,14 +586,45 @@ export function App() {
     };
   }, [flip]);
 
-  // Keep document.title synced and normalize legacy /#/... or unknown URLs to clean paths
+  // Keep document.title, ambient room tone, theme-color, and canonical URL synced
   useEffect(() => {
     document.title = titleForRoute(route);
+    setAmbientScene(bleuMode ? 'bleu' : route.type);
+    const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.content = bleuMode ? '#002fa7' : '#ffffff';
+    }
     const canonical = toPath(route);
     if (window.location.hash.startsWith('#/') || window.location.pathname !== canonical) {
       window.history.replaceState(null, '', canonical);
     }
-  }, [route]);
+  }, [route, bleuMode]);
+
+  // Listen for "sacré bleu" Yves Klein Blue easter egg triggers
+  useEffect(() => {
+    const onToggleBleu = (e: Event) => {
+      const detail = (e as CustomEvent<{ x: number; y: number } | undefined>).detail;
+      const next = !bleuModeRef.current;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      playWaveBurst();
+      if (reduced) {
+        setBleuMode(next);
+        document.documentElement.dataset.theme = next ? 'bleu' : '';
+        return;
+      }
+      setBleuWave({
+        x: detail?.x ?? window.innerWidth / 2,
+        y: detail?.y ?? window.innerHeight / 2,
+        mode: 'center',
+        variant: 'bleu',
+        // Wipe out the previous surface color (white -> Klein Blue, or Klein Blue -> white)
+        wipeColor: next ? [1, 1, 1] : [0, 47 / 255, 167 / 255],
+        nextMode: next,
+      });
+    };
+    window.addEventListener('jbfr-toggle-bleu', onToggleBleu);
+    return () => window.removeEventListener('jbfr-toggle-bleu', onToggleBleu);
+  }, []);
 
   useEffect(() => {
     const onLocationChange = () => {
@@ -794,6 +843,19 @@ export function App() {
           <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
         ))}
       </div>
+
+      {/* Yves Klein International Blue ("sacré bleu") WebGL Wave Edition Wash */}
+      {bleuWave && (
+        <WaveRevealOverlay
+          trigger={bleuWave}
+          zIndexClass="beui-wave-bleu"
+          onRelease={() => {
+            setBleuMode(bleuWave.nextMode);
+            document.documentElement.dataset.theme = bleuWave.nextMode ? 'bleu' : '';
+          }}
+          onComplete={() => setBleuWave(null)}
+        />
+      )}
     </>
   );
 }

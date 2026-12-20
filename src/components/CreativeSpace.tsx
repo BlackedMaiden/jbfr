@@ -5,7 +5,10 @@ import {
   playClick,
   playHover,
   playOpen,
+  playReveal,
   playScrub,
+  playSelect,
+  playTick,
   playWaveBurst,
   setSoundEnabled,
 } from '../utils/sound';
@@ -25,17 +28,25 @@ interface CreativeSpaceProps {
   onSelectFavicon: (slug: string) => void;
 }
 
+type GlobeFormation = 'sphere' | 'helix' | 'ring';
+
 interface GlobeLogoNode {
   id: string;
   project: Project;
   ux: number;
   uy: number;
   uz: number;
+  hx: number;
+  hy: number;
+  hz: number;
+  rx: number;
+  ry: number;
+  rz: number;
   ringAngle: number;
   stagger: number;
 }
 
-// 16 evenly spaced points on a unit Fibonacci sphere (4 high-res logos per project)
+// 16 evenly spaced points across 3 morphable 3D sculptures (Sphere, Helix, Orbital Ring)
 const GLOBE_COUNT = 16;
 const GLOBE_NODES: GlobeLogoNode[] = Array.from({ length: GLOBE_COUNT }, (_, i) => {
   const project = PROJECTS[i % PROJECTS.length];
@@ -43,13 +54,32 @@ const GLOBE_NODES: GlobeLogoNode[] = Array.from({ length: GLOBE_COUNT }, (_, i) 
   const uy = 1 - ((i + 0.5) / GLOBE_COUNT) * 2;
   const ringR = Math.sqrt(Math.max(0, 1 - uy * uy));
   const theta = i * goldenAngle;
+
+  // Architectural 2-turn helix
+  const hAngle = i * 0.86;
+  const hy = ((i / (GLOBE_COUNT - 1)) * 2 - 1) * 0.94;
+  const hx = Math.cos(hAngle) * 0.86;
+  const hz = Math.sin(hAngle) * 0.86;
+
+  // Wide gently undulating orbital ring
+  const rAngle = (i / GLOBE_COUNT) * Math.PI * 2;
+  const rx = Math.cos(rAngle) * 1.18;
+  const ry = Math.sin(rAngle * 2) * 0.16;
+  const rz = Math.sin(rAngle) * 1.18;
+
   return {
     id: `${project.slug}-globe-${i}`,
     project,
     ux: Math.cos(theta) * ringR,
     uy,
     uz: Math.sin(theta) * ringR,
-    ringAngle: (i / GLOBE_COUNT) * Math.PI * 2,
+    hx,
+    hy,
+    hz,
+    rx,
+    ry,
+    rz,
+    ringAngle: rAngle,
     stagger: i / GLOBE_COUNT,
   };
 });
@@ -120,6 +150,7 @@ export function CreativeSpace({
   onSelectFavicon,
 }: CreativeSpaceProps) {
   const [settled, setSettled] = useState(skipIntro);
+  const [formation, setFormation] = useState<GlobeFormation>('sphere');
   const [awaitingSound, setAwaitingSound] = useState(false);
   const [waveOrigin, setWaveOrigin] = useState<{
     x: number;
@@ -182,6 +213,16 @@ export function CreativeSpace({
     orbitFactor: 1,
     hoveredId: null as string | null,
     nodeFocus: new Float32Array(GLOBE_COUNT).fill(1),
+    formation: 'sphere' as GlobeFormation,
+    curPos: new Float32Array(
+      GLOBE_NODES.flatMap((n) => [n.ux, n.uy, n.uz]),
+    ),
+    holdStart: 0,
+    holding: false,
+    charge: 0,
+    radialOffset: 0,
+    radialVel: 0,
+    lastChargeTick: 0,
   });
 
   const launchBloom = () => {
@@ -296,11 +337,21 @@ export function CreativeSpace({
       if (isOutgoingRef.current) return;
       if (!e.isPrimary) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const targetEl = e.target as HTMLElement | null;
+      if (targetEl?.closest('.space-morph-bar') || targetEl?.closest('.intro-sound-gate')) {
+        return;
+      }
       motionRef.current.dragging = true;
       motionRef.current.activePointerId = e.pointerId;
       motionRef.current.dragDist = 0;
       motionRef.current.lastX = e.clientX;
       motionRef.current.lastY = e.clientY;
+      // Press-and-hold on empty stage charges gravity implosion
+      if (motionRef.current.settled && !targetEl?.closest('.space-card')) {
+        motionRef.current.holding = true;
+        motionRef.current.holdStart = performance.now();
+        motionRef.current.lastChargeTick = 0;
+      }
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -317,6 +368,9 @@ export function CreativeSpace({
         const dx = e.clientX - motionRef.current.lastX;
         const dy = e.clientY - motionRef.current.lastY;
         motionRef.current.dragDist += Math.hypot(dx, dy);
+        if (motionRef.current.dragDist > 8) {
+          motionRef.current.holding = false;
+        }
         motionRef.current.lastX = e.clientX;
         motionRef.current.lastY = e.clientY;
         const sensitivity = e.pointerType === 'touch' ? 0.0072 : 0.0056;
@@ -335,8 +389,16 @@ export function CreativeSpace({
         motionRef.current.activePointerId === null ||
         motionRef.current.activePointerId === e.pointerId
       ) {
-        motionRef.current.dragging = false;
-        motionRef.current.activePointerId = null;
+        const st = motionRef.current;
+        if (st.holding && st.charge > 0.14) {
+          // Spring-burst back outward with rotational energy
+          st.radialVel += 0.16 + st.charge * 0.22;
+          st.velY += (Math.random() < 0.5 ? -1 : 1) * (0.025 + st.charge * 0.045);
+          playReveal();
+        }
+        st.holding = false;
+        st.dragging = false;
+        st.activePointerId = null;
       }
     };
 
@@ -370,12 +432,30 @@ export function CreativeSpace({
             ? 0.014
             : 0.008 + easeInOutCubic(st.bootProgress) * 0.032;
         st.ringPhase += ringSpeed;
-      } else if (!st.dragging) {
-        const targetOrbit = st.hoveredId ? 0.25 : 1;
-        st.orbitFactor += (targetOrbit - st.orbitFactor) * 0.08;
-        applyIncrementalRotation(st.velY + 0.0024 * st.orbitFactor, st.velX);
-        st.velY *= 0.945;
-        st.velX *= 0.945;
+      } else {
+        // Press-and-hold gravity implosion + elastic spring burst physics
+        if (st.holding && now - st.holdStart > 190) {
+          const nextCharge = Math.min(1, (now - st.holdStart - 190) / 820);
+          st.charge += (nextCharge - st.charge) * 0.16;
+          applyIncrementalRotation(0.004 + st.charge * 0.022, 0.0015 * st.charge);
+          if (now - st.lastChargeTick > 115 - st.charge * 55) {
+            st.lastChargeTick = now;
+            playTick(0.85 + st.charge * 0.55, 0.34 + st.charge * 0.25);
+          }
+        } else {
+          st.charge *= 0.82;
+        }
+        const targetOffset = -st.charge * 0.62;
+        st.radialVel = (st.radialVel + (targetOffset - st.radialOffset) * 0.11) * 0.78;
+        st.radialOffset += st.radialVel;
+
+        if (!st.dragging) {
+          const targetOrbit = st.hoveredId ? 0.25 : 1;
+          st.orbitFactor += (targetOrbit - st.orbitFactor) * 0.08;
+          applyIncrementalRotation(st.velY + 0.0024 * st.orbitFactor, st.velX);
+          st.velY *= 0.945;
+          st.velX *= 0.945;
+        }
       }
 
       st.frameCount++;
@@ -432,11 +512,24 @@ export function CreativeSpace({
           ? Math.max(0, Math.min(1, (bloomElapsed - bloomDelay) / 0.95))
           : 0;
         const s = easeOutQuint(bloomRaw);
-        const radialBreath = 1 + Math.sin(bloomRaw * Math.PI) * 0.08;
+        const radialBreath = (1 + Math.sin(bloomRaw * Math.PI) * 0.08) * (1 + st.radialOffset);
 
-        const rx = n.ux * radius * radialBreath;
-        const ry = n.uy * radius * radialBreath;
-        const rz = n.uz * radius * radialBreath;
+        // Smooth staggered morph between Sphere, Helix, and Ring formations
+        const tx =
+          st.formation === 'helix' ? n.hx : st.formation === 'ring' ? n.rx : n.ux;
+        const ty =
+          st.formation === 'helix' ? n.hy : st.formation === 'ring' ? n.ry : n.uy;
+        const tz =
+          st.formation === 'helix' ? n.hz : st.formation === 'ring' ? n.rz : n.uz;
+        const morphRate = 0.068 + (i % 4) * 0.014;
+        const baseIdx = i * 3;
+        st.curPos[baseIdx] += (tx - st.curPos[baseIdx]) * morphRate;
+        st.curPos[baseIdx + 1] += (ty - st.curPos[baseIdx + 1]) * morphRate;
+        st.curPos[baseIdx + 2] += (tz - st.curPos[baseIdx + 2]) * morphRate;
+
+        const rx = st.curPos[baseIdx] * radius * radialBreath;
+        const ry = st.curPos[baseIdx + 1] * radius * radialBreath;
+        const rz = st.curPos[baseIdx + 2] * radius * radialBreath;
 
         const sx = m[0] * rx + m[1] * ry + m[2] * rz;
         const sy = m[3] * rx + m[4] * ry + m[5] * rz;
@@ -513,6 +606,8 @@ export function CreativeSpace({
     if (!isOutgoing) return;
     motionRef.current.dragging = false;
     motionRef.current.activePointerId = null;
+    motionRef.current.holding = false;
+    motionRef.current.charge = 0;
     motionRef.current.hoveredId = null;
     setHoveredProject(null);
   }, [isOutgoing]);
@@ -640,6 +735,36 @@ export function CreativeSpace({
       >
         {hoveredProject ? `View · ${hoveredProject.title}` : 'View'}
       </div>
+
+      {settled && (
+        <div className="space-morph-bar" role="group" aria-label="3D formation">
+          {(['sphere', 'helix', 'ring'] as const).map((shape) => {
+            const active = formation === shape;
+            const label =
+              shape === 'sphere' ? 'Sphere' : shape === 'helix' ? 'Helix' : 'Ring';
+            return (
+              <button
+                key={shape}
+                type="button"
+                className={`ui-pill space-morph-btn ${active ? 'is-active' : ''}`}
+                aria-pressed={active}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === 'mouse') playHover();
+                }}
+                onClick={() => {
+                  if (formation === shape) return;
+                  playSelect();
+                  setFormation(shape);
+                  motionRef.current.formation = shape;
+                  motionRef.current.velY += 0.022;
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

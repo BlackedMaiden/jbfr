@@ -6,6 +6,7 @@ import { MutableRefObject, RefObject, useLayoutEffect, useRef } from 'react';
 // at 60–120fps with zero SVG feDisplacementMap lag.
 
 const COLORS = ['#ffc915', '#7ec4ff', '#eb64a0', '#ffb07a', '#7fd9ee'];
+const BLEU_COLORS = ['#002fa7', '#2563eb', '#60a5fa', '#93c5fd', '#ffffff'];
 const GATHER_S = 0.22;
 const TRAVEL_S = 1.48;
 const LINGER_S = 0.82;
@@ -87,6 +88,8 @@ uniform vec2 uOrigin;
 uniform vec2 uArc;
 uniform float uBandScale;
 uniform float uIsCenter;
+uniform float uIsBleu;
+uniform vec3 uWipeColor;
 uniform float uTime;
 uniform float uRadius;
 uniform float uProgress;
@@ -99,11 +102,11 @@ uniform float uGatherScale;
 
 vec3 paletteColor(float u) {
   float x = fract(u) * 5.0;
-  vec3 c0 = vec3(1.000, 0.788, 0.082); // #ffc915
-  vec3 c1 = vec3(0.494, 0.769, 1.000); // #7ec4ff
-  vec3 c2 = vec3(0.922, 0.392, 0.627); // #eb64a0
-  vec3 c3 = vec3(1.000, 0.690, 0.478); // #ffb07a
-  vec3 c4 = vec3(0.498, 0.851, 0.933); // #7fd9ee
+  vec3 c0 = mix(vec3(1.000, 0.788, 0.082), vec3(0.000, 0.184, 0.655), uIsBleu);
+  vec3 c1 = mix(vec3(0.494, 0.769, 1.000), vec3(0.145, 0.388, 0.922), uIsBleu);
+  vec3 c2 = mix(vec3(0.922, 0.392, 0.627), vec3(0.376, 0.647, 0.980), uIsBleu);
+  vec3 c3 = mix(vec3(1.000, 0.690, 0.478), vec3(0.576, 0.773, 0.992), uIsBleu);
+  vec3 c4 = mix(vec3(0.498, 0.851, 0.933), vec3(1.000, 1.000, 1.000), uIsBleu);
   if (x < 1.0) return mix(c0, c1, x);
   if (x < 2.0) return mix(c1, c2, x - 1.0);
   if (x < 3.0) return mix(c2, c3, x - 2.0);
@@ -172,15 +175,15 @@ void main() {
 
   vec4 acc = vec4(0.0);
 
-  // 0. Dark-to-light intro wipe with feathered seam
+  // 0. Wipe seam (obsidian #000000 on intro, or outgoing theme tint on Klein Blue wash)
   if (uProgress < 0.995) {
     float darkFade = 1.0 - smoothstep(0.84, 0.995, uProgress);
     float seam = 24.0 * uBandScale;
     float outside = uReleased > 0.001
       ? smoothstep(-seam, 0.0, offClean)
       : 1.0;
-    float da = outside * darkFade;
-    acc = vec4(0.0, 0.0, 0.0, da);
+    float da = outside * darkFade * mix(1.0, 0.88, uIsBleu);
+    acc = vec4(uWipeColor * da, da);
   }
 
   // 1. Rippled luminous rainbow wave band + ahead/behind tints + white-hot core
@@ -307,9 +310,16 @@ function compileShader(
 }
 
 interface WaveRevealOverlayProps {
-  trigger: { x: number; y: number; mode: 'vertical' | 'center' } | null;
-  stageRef: RefObject<HTMLElement | null>;
+  trigger: {
+    x: number;
+    y: number;
+    mode: 'vertical' | 'center';
+    variant?: 'intro' | 'bleu';
+    wipeColor?: [number, number, number];
+  } | null;
+  stageRef?: RefObject<HTMLElement | null>;
   waveStateRef?: MutableRefObject<LiveWaveState>;
+  zIndexClass?: string;
   onRelease?: () => void;
   onComplete: () => void;
 }
@@ -318,6 +328,7 @@ export function WaveRevealOverlay({
   trigger,
   stageRef,
   waveStateRef,
+  zIndexClass = '',
   onRelease,
   onComplete,
 }: WaveRevealOverlayProps) {
@@ -408,6 +419,8 @@ export function WaveRevealOverlay({
       'uArc',
       'uBandScale',
       'uIsCenter',
+      'uIsBleu',
+      'uWipeColor',
       'uTime',
       'uRadius',
       'uProgress',
@@ -436,9 +449,12 @@ export function WaveRevealOverlay({
     const sparkCanvas = sparkCanvasRef.current;
     if (!glCanvas || !sparkCanvas) return;
 
-    const stageEl = stageRef.current;
+    const stageEl = stageRef?.current ?? null;
     const ox = trigger.x;
     const oy = trigger.y;
+    const isBleu = trigger.variant === 'bleu';
+    const wipe = trigger.wipeColor ?? [0, 0, 0];
+    const palette = isBleu ? BLEU_COLORS : COLORS;
     const w = glCanvas.clientWidth || window.innerWidth;
     const h = glCanvas.clientHeight || window.innerHeight;
     const dpr = Math.min(1.5, window.devicePixelRatio || 1);
@@ -488,6 +504,8 @@ export function WaveRevealOverlay({
       gl.uniform2f(locs.uArc, arcX, arcY);
       gl.uniform1f(locs.uBandScale, bandScale);
       gl.uniform1f(locs.uIsCenter, isCenter ? 1 : 0);
+      gl.uniform1f(locs.uIsBleu, isBleu ? 1 : 0);
+      gl.uniform3f(locs.uWipeColor, wipe[0], wipe[1], wipe[2]);
     }
 
     const dots: Dot[] = Array.from({ length: DOTS }, (_, idx) => ({
@@ -495,7 +513,7 @@ export function WaveRevealOverlay({
       reach: 46 + Math.random() * 90,
       delay: Math.random() * GATHER_S * 0.45,
       size: 1.1 + Math.random() * 1.1,
-      color: COLORS[idx % COLORS.length],
+      color: palette[idx % palette.length],
     }));
 
     const sparks: Spark[] = Array.from({ length: SPARKS }, (_, idx) => ({
@@ -503,7 +521,7 @@ export function WaveRevealOverlay({
       angle: Math.random() * Math.PI * 2,
       drift: 14 + Math.random() * 30,
       size: 0.75 + Math.random() * 1.15,
-      color: idx % 3 === 0 ? '#ffffff' : COLORS[idx % COLORS.length],
+      color: idx % 3 === 0 ? '#ffffff' : palette[idx % palette.length],
     }));
 
     if (stageEl) {
@@ -646,13 +664,13 @@ export function WaveRevealOverlay({
     <>
       <canvas
         ref={glCanvasRef}
-        className="beui-wave-canvas"
+        className={`beui-wave-canvas ${zIndexClass}`.trim()}
         style={trigger ? undefined : { visibility: 'hidden' }}
         aria-hidden="true"
       />
       <canvas
         ref={sparkCanvasRef}
-        className="beui-wave-sparks"
+        className={`beui-wave-sparks ${zIndexClass ? `${zIndexClass}-sparks` : ''}`.trim()}
         style={trigger ? undefined : { visibility: 'hidden' }}
         aria-hidden="true"
       />

@@ -90,6 +90,126 @@ let master: GainNode | null = null;
 let enabled = readSoundPref() === 'on';
 let lastHoverAt = 0;
 let lastScrubAt = 0;
+let lastTickAt = 0;
+
+export type AmbientScene = 'home' | 'projects' | 'project' | 'about' | 'bleu';
+let currentScene: AmbientScene = 'home';
+
+interface AmbientNodes {
+  context: AudioContext;
+  gain: GainNode;
+  filter: BiquadFilterNode;
+  oscillators: OscillatorNode[];
+  lfo: OscillatorNode;
+}
+let ambient: AmbientNodes | null = null;
+let ambientActive = false;
+let visibilityBound = false;
+
+const SCENE_CUTOFF: Record<AmbientScene, number> = {
+  home: 560,
+  projects: 440,
+  project: 330,
+  about: 480,
+  bleu: 780,
+};
+
+function startAmbient(context: AudioContext): void {
+  if (ambient?.context === context) {
+    if (ambientActive) return;
+    ambientActive = true;
+    const now = context.currentTime;
+    ambient.gain.gain.cancelScheduledValues(now);
+    ambient.gain.gain.setValueAtTime(ambient.gain.gain.value, now);
+    ambient.gain.gain.linearRampToValueAtTime(0.024, now + 1.1);
+    ambient.filter.frequency.setTargetAtTime(SCENE_CUTOFF[currentScene], now, 0.35);
+    return;
+  }
+
+  const filter = context.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = SCENE_CUTOFF[currentScene];
+  filter.Q.value = 0.7;
+
+  const gain = context.createGain();
+  gain.gain.value = 0.0001;
+
+  // Serene architectural open fifth + ninth (D3, A3, E4, subtle high A4 shimmer)
+  const voices: Array<[number, OscillatorType, number]> = [
+    [146.83, 'sine', 0.42],
+    [220.0, 'triangle', 0.22],
+    [329.63, 'sine', 0.24],
+    [440.0, 'sine', 0.12],
+  ];
+
+  const oscillators: OscillatorNode[] = [];
+  for (const [freq, type, level] of voices) {
+    const osc = context.createOscillator();
+    const vg = context.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    vg.gain.value = level;
+    osc.connect(vg).connect(filter);
+    osc.start();
+    oscillators.push(osc);
+  }
+
+  // Glacial breathing LFO on filter cutoff
+  const lfo = context.createOscillator();
+  const lfoGain = context.createGain();
+  lfo.type = 'sine';
+  lfo.frequency.value = 0.075;
+  lfoGain.gain.value = 62;
+  lfo.connect(lfoGain).connect(filter.frequency);
+  lfo.start();
+
+  filter.connect(gain).connect(getOutput(context));
+  const now = context.currentTime;
+  gain.gain.linearRampToValueAtTime(0.024, now + 1.4);
+
+  ambient = { context, gain, filter, oscillators, lfo };
+  ambientActive = true;
+
+  if (!visibilityBound && typeof document !== 'undefined') {
+    visibilityBound = true;
+    document.addEventListener('visibilitychange', () => {
+      if (!ambient) return;
+      const t = ambient.context.currentTime;
+      const target = !enabled || document.hidden ? 0.0001 : 0.024;
+      ambient.gain.gain.cancelScheduledValues(t);
+      ambient.gain.gain.setValueAtTime(ambient.gain.gain.value, t);
+      ambient.gain.gain.linearRampToValueAtTime(target, t + 0.45);
+    });
+  }
+}
+
+function stopAmbient(): void {
+  ambientActive = false;
+  if (!ambient) return;
+  const { context, gain } = ambient;
+  const now = context.currentTime;
+  gain.gain.cancelScheduledValues(now);
+  gain.gain.setValueAtTime(gain.gain.value, now);
+  gain.gain.linearRampToValueAtTime(0.0001, now + 0.4);
+}
+
+export function setAmbientScene(scene: AmbientScene): void {
+  currentScene = scene;
+  if (!ambient || !enabled) return;
+  const now = ambient.context.currentTime;
+  ambient.filter.frequency.setTargetAtTime(SCENE_CUTOFF[scene], now, 0.35);
+}
+
+function ensureAmbientRunning(context: AudioContext): void {
+  if (!enabled || (typeof document !== 'undefined' && document.hidden)) return;
+  if (context.state === 'running') {
+    startAmbient(context);
+  } else if (context.state === 'suspended') {
+    void context.resume().then(() => {
+      if (enabled && context.state === 'running') startAmbient(context);
+    }).catch(() => {});
+  }
+}
 
 function readSoundPref(): 'on' | 'off' | null {
   if (typeof window === 'undefined') return null;
@@ -131,6 +251,7 @@ function getContext(force = false): AudioContext | null {
   if (ctx.state === 'suspended') {
     void ctx.resume().catch(() => {});
   }
+  if (enabled) ensureAmbientRunning(ctx);
   return ctx;
 }
 
@@ -476,11 +597,15 @@ export function setSoundEnabled(next: boolean, silent = false): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('jbfr-sound-change', { detail: next }));
   }
+  if (next) {
+    const c = getContext(true);
+    if (c) ensureAmbientRunning(c);
+  } else {
+    stopAmbient();
+  }
   if (!silent && changed) {
     if (next) toggleOn({}, true);
     else toggleOff({}, true);
-  } else if (next) {
-    getContext(true);
   }
 }
 
@@ -531,6 +656,14 @@ export function playScrub(speed: number): void {
   lastScrubAt = nowMs;
   const clamped = Math.min(1, Math.max(0.1, speed));
   tick({ volume: 0.42 + clamped * 0.34, pitch: 0.88 + clamped * 0.26 });
+}
+
+export function playTick(pitch = 1, volume = 0.55): void {
+  if (!enabled) return;
+  const nowMs = performance.now();
+  if (nowMs - lastTickAt < 45) return;
+  lastTickAt = nowMs;
+  tick({ volume, pitch });
 }
 
 export function playConfirm(): void {

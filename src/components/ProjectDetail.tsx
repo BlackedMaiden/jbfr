@@ -654,7 +654,23 @@ export function ProjectDetail({
             <span className="next-link__label">Next —</span>
             <span className="next-link__title">{nextProject.title}</span>
           </button>
-          <p className="footer-copy">{SITE_CONFIG.copyright}</p>
+          <p className="footer-copy">
+            jbfr ©2026 ·{' '}
+            <button
+              type="button"
+              className="sacre-bleu-trigger"
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                window.dispatchEvent(
+                  new CustomEvent('jbfr-toggle-bleu', {
+                    detail: { x: r.left + r.width / 2, y: r.top + r.height / 2 },
+                  }),
+                );
+              }}
+            >
+              {SITE_CONFIG.tagline}
+            </button>
+          </p>
         </footer>
       </SmoothScrollStage>
 

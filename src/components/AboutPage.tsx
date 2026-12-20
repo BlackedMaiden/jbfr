@@ -173,12 +173,26 @@ export function AboutPage({
                 delay={enterDelayMs + 160}
                 stagger={52}
               />{' '}
-              <TextReveal
-                text={`${SITE_CONFIG.tagline}.`}
-                delay={enterDelayMs + 340}
-                stagger={56}
-                italic
-              />
+              <button
+                type="button"
+                className="sacre-bleu-trigger sacre-bleu-trigger--hero"
+                title="Toggle International Klein Blue edition"
+                onClick={(e) => {
+                  const r = e.currentTarget.getBoundingClientRect();
+                  window.dispatchEvent(
+                    new CustomEvent('jbfr-toggle-bleu', {
+                      detail: { x: r.left + r.width / 2, y: r.top + r.height / 2 },
+                    }),
+                  );
+                }}
+              >
+                <TextReveal
+                  text={`${SITE_CONFIG.tagline}.`}
+                  delay={enterDelayMs + 340}
+                  stagger={56}
+                  italic
+                />
+              </button>
             </h1>
 
             <div
@@ -368,7 +382,7 @@ export function AboutPage({
 
         </div>
 
-        <ElasticCurveDivider bg="#ffffff" fill="#000000" disabled={isOutgoing} />
+        <ElasticCurveDivider bg="var(--bg)" fill="#000000" disabled={isOutgoing} />
 
         {/* Black Inquiries Footer + Display Wordmark */}
         <footer className="about-footer">
