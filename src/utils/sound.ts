@@ -78,6 +78,7 @@ interface SoundRecipe {
 }
 
 const MASTER_GAIN = 0.3;
+const AMBIENT_GAIN = 0.048;
 const SILENT = 0.0001;
 const SETTLE = 0.015;
 const ROOM_LENGTH = 0.3;
@@ -91,6 +92,7 @@ let enabled = readSoundPref() === 'on';
 let lastHoverAt = 0;
 let lastScrubAt = 0;
 let lastTickAt = 0;
+let unlockArmed = false;
 
 export type AmbientScene = 'home' | 'projects' | 'project' | 'about' | 'bleu';
 let currentScene: AmbientScene = 'home';
@@ -115,13 +117,19 @@ const SCENE_CUTOFF: Record<AmbientScene, number> = {
 };
 
 function startAmbient(context: AudioContext): void {
+  if (!enabled || (typeof document !== 'undefined' && document.hidden)) return;
+  if (context.state !== 'running') {
+    armAudioUnlock();
+    return;
+  }
+
   if (ambient?.context === context) {
     if (ambientActive) return;
     ambientActive = true;
     const now = context.currentTime;
     ambient.gain.gain.cancelScheduledValues(now);
-    ambient.gain.gain.setValueAtTime(ambient.gain.gain.value, now);
-    ambient.gain.gain.linearRampToValueAtTime(0.024, now + 1.1);
+    ambient.gain.gain.setValueAtTime(Math.max(SILENT, ambient.gain.gain.value), now);
+    ambient.gain.gain.linearRampToValueAtTime(AMBIENT_GAIN, now + 1.1);
     ambient.filter.frequency.setTargetAtTime(SCENE_CUTOFF[currentScene], now, 0.35);
     return;
   }
@@ -132,7 +140,7 @@ function startAmbient(context: AudioContext): void {
   filter.Q.value = 0.7;
 
   const gain = context.createGain();
-  gain.gain.value = 0.0001;
+  gain.gain.value = SILENT;
 
   // Serene architectural open fifth + ninth (D3, A3, E4, subtle high A4 shimmer)
   const voices: Array<[number, OscillatorType, number]> = [
@@ -159,13 +167,14 @@ function startAmbient(context: AudioContext): void {
   const lfoGain = context.createGain();
   lfo.type = 'sine';
   lfo.frequency.value = 0.075;
-  lfoGain.gain.value = 62;
+  lfoGain.gain.value = 65;
   lfo.connect(lfoGain).connect(filter.frequency);
   lfo.start();
 
   filter.connect(gain).connect(getOutput(context));
   const now = context.currentTime;
-  gain.gain.linearRampToValueAtTime(0.024, now + 1.4);
+  gain.gain.setValueAtTime(SILENT, now);
+  gain.gain.linearRampToValueAtTime(AMBIENT_GAIN, now + 1.4);
 
   ambient = { context, gain, filter, oscillators, lfo };
   ambientActive = true;
@@ -174,11 +183,23 @@ function startAmbient(context: AudioContext): void {
     visibilityBound = true;
     document.addEventListener('visibilitychange', () => {
       if (!ambient) return;
-      const t = ambient.context.currentTime;
-      const target = !enabled || document.hidden ? 0.0001 : 0.024;
-      ambient.gain.gain.cancelScheduledValues(t);
-      ambient.gain.gain.setValueAtTime(ambient.gain.gain.value, t);
-      ambient.gain.gain.linearRampToValueAtTime(target, t + 0.45);
+      const c = ambient.context;
+      const t = c.currentTime;
+      if (!enabled || document.hidden) {
+        ambientActive = false;
+        ambient.gain.gain.cancelScheduledValues(t);
+        ambient.gain.gain.setValueAtTime(Math.max(SILENT, ambient.gain.gain.value), t);
+        ambient.gain.gain.linearRampToValueAtTime(SILENT, t + 0.4);
+      } else {
+        if (c.state === 'suspended') {
+          void c.resume().catch(() => {});
+          armAudioUnlock();
+        }
+        ambientActive = true;
+        ambient.gain.gain.cancelScheduledValues(t);
+        ambient.gain.gain.setValueAtTime(Math.max(SILENT, ambient.gain.gain.value), t);
+        ambient.gain.gain.linearRampToValueAtTime(AMBIENT_GAIN, t + 0.9);
+      }
     });
   }
 }
@@ -189,8 +210,8 @@ function stopAmbient(): void {
   const { context, gain } = ambient;
   const now = context.currentTime;
   gain.gain.cancelScheduledValues(now);
-  gain.gain.setValueAtTime(gain.gain.value, now);
-  gain.gain.linearRampToValueAtTime(0.0001, now + 0.4);
+  gain.gain.setValueAtTime(Math.max(SILENT, gain.gain.value), now);
+  gain.gain.linearRampToValueAtTime(SILENT, now + 0.4);
 }
 
 export function setAmbientScene(scene: AmbientScene): void {
@@ -204,11 +225,62 @@ function ensureAmbientRunning(context: AudioContext): void {
   if (!enabled || (typeof document !== 'undefined' && document.hidden)) return;
   if (context.state === 'running') {
     startAmbient(context);
-  } else if (context.state === 'suspended') {
-    void context.resume().then(() => {
-      if (enabled && context.state === 'running') startAmbient(context);
-    }).catch(() => {});
+  } else {
+    armAudioUnlock();
   }
+}
+
+function handleGestureUnlock(): void {
+  if (!enabled) {
+    disarmAudioUnlock();
+    return;
+  }
+  const c = getContext(true);
+  if (!c) return;
+  if (c.state === 'running') {
+    disarmAudioUnlock();
+    startAmbient(c);
+  } else {
+    void c
+      .resume()
+      .then(() => {
+        if (c.state === 'running') {
+          disarmAudioUnlock();
+          if (enabled) startAmbient(c);
+        }
+      })
+      .catch(() => {});
+  }
+}
+
+function armAudioUnlock(): void {
+  if (unlockArmed || typeof window === 'undefined' || !enabled) return;
+  unlockArmed = true;
+  window.addEventListener('pointerdown', handleGestureUnlock, { capture: true, passive: true });
+  window.addEventListener('touchstart', handleGestureUnlock, { capture: true, passive: true });
+  window.addEventListener('keydown', handleGestureUnlock, { capture: true, passive: true });
+}
+
+function disarmAudioUnlock(): void {
+  if (!unlockArmed || typeof window === 'undefined') return;
+  unlockArmed = false;
+  window.removeEventListener('pointerdown', handleGestureUnlock, { capture: true });
+  window.removeEventListener('touchstart', handleGestureUnlock, { capture: true });
+  window.removeEventListener('keydown', handleGestureUnlock, { capture: true });
+}
+
+export function unlockAudio(): void {
+  if (!enabled) return;
+  handleGestureUnlock();
+}
+
+export function isAudioUnlocked(): boolean {
+  return Boolean(ctx && ctx.state === 'running');
+}
+
+// If returning visitor already enabled sound, arm passive unlock on first touch/click/key anywhere
+if (enabled) {
+  armAudioUnlock();
 }
 
 function readSoundPref(): 'on' | 'off' | null {
@@ -246,7 +318,17 @@ function getContext(force = false): AudioContext | null {
       (window as unknown as { webkitAudioContext?: typeof AudioContext })
         .webkitAudioContext;
     if (!Ctor) return null;
-    ctx = new Ctor();
+    const created = new Ctor();
+    created.addEventListener('statechange', () => {
+      if (created.state === 'running') {
+        disarmAudioUnlock();
+        if (enabled && !document.hidden) startAmbient(created);
+      } else {
+        ambientActive = false;
+        if (enabled) armAudioUnlock();
+      }
+    });
+    ctx = created;
   }
   if (ctx.state === 'suspended') {
     void ctx.resume().catch(() => {});
@@ -519,13 +601,21 @@ const reveal = defineSound({
   },
 });
 
-const waveBurst = defineSound({
-  room: 0.26,
+const waveGather = defineSound({
+  room: 0.14,
   build: (v) => {
-    v.noise({ freq: 460, to: 3200, q: 0.9, attack: 0.04, decay: 0.32, gain: 0.65 });
-    v.tone({ freq: 293.66, to: 587.33, glide: 0.18, attack: 0.02, decay: 0.28, gain: 0.36 });
-    v.strike({ freq: 1174.66, material: 'glass', at: 0.04, decay: 0.22, gain: 0.34 });
-    v.strike({ freq: 1760, material: 'glass', at: 0.1, decay: 0.26, gain: 0.28 });
+    v.noise({ filter: 'bandpass', freq: 520, to: 1650, q: 1.1, attack: 0.06, decay: 0.17, gain: 0.34 });
+    v.tone({ freq: 220, to: 293.66, glide: 0.19, attack: 0.05, decay: 0.16, gain: 0.18 });
+  },
+});
+
+const waveBurst = defineSound({
+  room: 0.18,
+  build: (v) => {
+    v.noise({ filter: 'bandpass', freq: 620, to: 2900, q: 0.85, attack: 0.03, decay: 0.34, gain: 0.48 });
+    v.tone({ freq: 293.66, to: 587.33, glide: 0.2, attack: 0.015, decay: 0.32, gain: 0.3 });
+    v.strike({ freq: 880, material: 'glass', at: 0.03, decay: 0.26, gain: 0.24 });
+    v.strike({ freq: 1318.5, material: 'glass', at: 0.09, decay: 0.28, gain: 0.18 });
   },
 });
 
@@ -598,9 +688,9 @@ export function setSoundEnabled(next: boolean, silent = false): void {
     window.dispatchEvent(new CustomEvent('jbfr-sound-change', { detail: next }));
   }
   if (next) {
-    const c = getContext(true);
-    if (c) ensureAmbientRunning(c);
+    unlockAudio();
   } else {
+    disarmAudioUnlock();
     stopAmbient();
   }
   if (!silent && changed) {
@@ -631,6 +721,10 @@ export function playClose(): void {
 
 export function playReveal(): void {
   reveal();
+}
+
+export function playWaveGather(): void {
+  waveGather();
 }
 
 export function playWaveBurst(): void {

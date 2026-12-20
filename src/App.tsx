@@ -17,6 +17,7 @@ import {
   playReveal,
   playSwipe,
   playWaveBurst,
+  playWaveGather,
   setAmbientScene,
 } from './utils/sound';
 
@@ -606,12 +607,13 @@ export function App() {
       const detail = (e as CustomEvent<{ x: number; y: number } | undefined>).detail;
       const next = !bleuModeRef.current;
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      playWaveBurst();
       if (reduced) {
+        playWaveBurst();
         setBleuMode(next);
         document.documentElement.dataset.theme = next ? 'bleu' : '';
         return;
       }
+      playWaveGather();
       setBleuWave({
         x: detail?.x ?? window.innerWidth / 2,
         y: detail?.y ?? window.innerHeight / 2,
@@ -850,6 +852,7 @@ export function App() {
           trigger={bleuWave}
           zIndexClass="beui-wave-bleu"
           onRelease={() => {
+            playWaveBurst();
             setBleuMode(bleuWave.nextMode);
             document.documentElement.dataset.theme = bleuWave.nextMode ? 'bleu' : '';
           }}

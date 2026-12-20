@@ -2,15 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { PROJECTS, Project, SITE_CONFIG } from '../data/portfolio';
 import {
   getSoundPreference,
+  isAudioUnlocked,
   playClick,
   playHover,
-  playOpen,
   playReveal,
   playScrub,
   playSelect,
   playTick,
   playWaveBurst,
+  playWaveGather,
   setSoundEnabled,
+  unlockAudio,
 } from '../utils/sound';
 import { LiveWaveState, WaveRevealOverlay } from './WaveRevealOverlay';
 
@@ -239,7 +241,7 @@ export function CreativeSpace({
   };
 
   const releaseIntro = (withSound: boolean, origin?: { x: number; y: number }) => {
-    setSoundEnabled(withSound, !withSound);
+    setSoundEnabled(withSound, true);
     setAwaitingSound(false);
     pendingSoundRef.current = withSound;
 
@@ -251,8 +253,9 @@ export function CreativeSpace({
     }
 
     if (withSound) {
-      // Soft rising whoosh during the 0.22s gather pull
-      playOpen();
+      unlockAudio();
+      // Cohesive rising gather during the 0.22s pull, handing cleanly into playWaveBurst() on release
+      playWaveGather();
     }
     fireWaveReveal(origin);
   };
@@ -278,7 +281,10 @@ export function CreativeSpace({
 
       if (raw < 1) {
         rafId = requestAnimationFrame(step);
-      } else if (getSoundPreference() === null) {
+      } else if (
+        getSoundPreference() === null ||
+        (getSoundPreference() === 'on' && !isAudioUnlocked())
+      ) {
         setAwaitingSound(true);
       } else {
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -291,7 +297,11 @@ export function CreativeSpace({
           motionRef.current.velX = 0.008;
           onIntroComplete();
         } else {
-          pendingSoundRef.current = getSoundPreference() === 'on';
+          const wantsSound = getSoundPreference() === 'on';
+          pendingSoundRef.current = wantsSound;
+          if (wantsSound && isAudioUnlocked()) {
+            playWaveGather();
+          }
           fireWaveReveal();
         }
       }
