@@ -1,29 +1,17 @@
-import { RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { RefObject, useLayoutEffect, useRef } from 'react';
 
-// Authentic zero-dependency port of beUI Wave Reveal (beui.dev/components/motion/wave-reveal)
-const DEFAULT_COLORS = ['#ffc915', '#7ec4ff', '#eb64a0', '#ffb07a', '#7fd9ee'];
-const AHEAD = 'rgb(255 122 182 / 0.55)';
-const BEHIND = 'rgb(90 190 255 / 0.5)';
-
+// High-FPS single-canvas port of beUI Wave Reveal (beui.dev/components/motion/wave-reveal).
+// Eliminates expensive full-viewport SVG feDisplacementMap & per-frame CSS mask rebuilds.
+const COLORS = ['#ffc915', '#7ec4ff', '#eb64a0', '#ffb07a', '#7fd9ee'];
 const GATHER_S = 0.42;
-const TRAVEL_S = 1.6;
-const LINGER_S = 0.9;
+const TRAVEL_S = 1.45;
+const LINGER_S = 0.85;
 const PULL = 0.962;
-
-const LEAD = 110;
-const TAIL = 280;
 const OVERSHOOT = 140;
-const RIM = 18;
-const BLUR = 8;
-const LENS_FRONT = 0.8;
 const DOTS = 26;
 const SPARKS = 44;
-const SPARK_LIFE_S = 0.9;
-const RIPPLE = 18;
-const PAD = 24;
-const NOISE_PERIOD = 1024;
-const NOISE_SPAN = 2048;
-const DISTORTION = 26;
+const SPARK_LIFE_S = 0.85;
+const SEGMENTS = 72;
 
 type Dot = { angle: number; reach: number; delay: number; size: number; color: string };
 type Spark = { at: number; angle: number; drift: number; size: number; color: string };
@@ -33,16 +21,15 @@ const smooth = (e0: number, e1: number, v: number) => {
   const x = clamp01((v - e0) / (e1 - e0));
   return x * x * (3 - 2 * x);
 };
-const a = (alpha: number) => `rgb(0 0 0 / ${alpha})`;
 
-// cubic-bezier(0.3, 0.1, 0.3, 1) exact evaluator
-function cubicBezierY(x: number): number {
+// cubic-bezier(0.3, 0.1, 0.3, 1)
+function waveEase(x: number): number {
   const t0 = clamp01(x);
   if (t0 === 0 || t0 === 1) return t0;
   let lo = 0;
   let hi = 1;
   let t = t0;
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 12; i++) {
     t = (lo + hi) * 0.5;
     const inv = 1 - t;
     const bx = 3 * inv * inv * t * 0.3 + 3 * inv * t * t * 0.3 + t * t * t;
@@ -50,91 +37,59 @@ function cubicBezierY(x: number): number {
     else hi = t;
   }
   const inv = 1 - t;
-  return 3 * inv * inv * t * 0.1 + 3 * inv * t * t * 1.0 + t * t * t;
+  return 3 * inv * inv * t * 0.1 + 3 * inv * t * t + t * t * t;
 }
 
-// cubic-bezier(0.23, 1, 0.32, 1) for gather pull
-function easeOutGather(t: number): number {
+function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - clamp01(t), 3);
 }
 
-let cachedLensMap: string | null = null;
-function getLensMap(): string | null {
-  if (cachedLensMap || typeof document === 'undefined') return cachedLensMap;
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  const image = ctx.createImageData(size, size);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const nx = ((x + 0.5) / size) * 2 - 1;
-      const ny = ((y + 0.5) / size) * 2 - 1;
-      const d = Math.hypot(nx, ny);
-      const u = (d - LENS_FRONT) / (d > LENS_FRONT ? 0.07 : 0.17);
-      const lift = d < 1 ? Math.exp(-u * u) : 0;
-      const ux = d > 0 ? nx / d : 0;
-      const uy = d > 0 ? ny / d : 0;
-      const i = (y * size + x) * 4;
-      image.data[i] = 128 - 127 * ux * lift;
-      image.data[i + 1] = 128 - 127 * uy * lift;
-      image.data[i + 2] = 128;
-      image.data[i + 3] = 255;
-    }
-  }
-  ctx.putImageData(image, 0, 0);
-  cachedLensMap = canvas.toDataURL();
-  return cachedLensMap;
-}
-
-let cachedNoiseMap: string | null = null;
-function getNoiseMap(): string | null {
-  if (cachedNoiseMap || typeof document === 'undefined') return cachedNoiseMap;
-  const size = NOISE_SPAN / 8;
-  const period = NOISE_PERIOD / 8;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  const image = ctx.createImageData(size, size);
-  const turn = (Math.PI * 2) / period;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const r =
-        0.6 * Math.sin(turn * (x + y) + 1.3) +
-        0.4 * Math.sin(turn * (2 * x - y) + 4.1);
-      const g =
-        0.6 * Math.sin(turn * (x - y) + 2.2) +
-        0.4 * Math.sin(turn * (x + 2 * y) + 0.7);
-      const i = (y * size + x) * 4;
-      image.data[i] = 128 + 127 * r;
-      image.data[i + 1] = 128 + 127 * g;
-      image.data[i + 2] = 128;
-      image.data[i + 3] = 255;
-    }
-  }
-  ctx.putImageData(image, 0, 0);
-  cachedNoiseMap = canvas.toDataURL();
-  return cachedNoiseMap;
-}
-
-function circleGrad(
-  radius: number,
+// Traces an organic rippled circle matching beUI's scrolling noise crest
+function traceRippledRing(
+  ctx: CanvasRenderingContext2D,
   ox: number,
   oy: number,
-  stops: Array<[number, string]>,
-): string {
-  const list = stops
-    .map(([offset, color]) => `${color} ${(radius + offset).toFixed(1)}px`)
-    .join(', ');
-  return `radial-gradient(${radius.toFixed(1)}px ${radius.toFixed(1)}px at ${ox.toFixed(1)}px ${oy.toFixed(1)}px, ${list})`;
+  radius: number,
+  time: number,
+  amp: number,
+  phaseOffset = 0,
+) {
+  ctx.beginPath();
+  for (let i = 0; i <= SEGMENTS; i++) {
+    const a = (i / SEGMENTS) * Math.PI * 2;
+    const ripple =
+      amp *
+      (0.55 * Math.sin(a * 5 + time * 2.2 + phaseOffset) +
+        0.3 * Math.sin(a * 3 - time * 1.5 - phaseOffset) +
+        0.15 * Math.sin(a * 8 + time * 3.1));
+    const r = Math.max(0.5, radius + ripple);
+    const x = ox + Math.cos(a) * r;
+    const y = oy + Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
 }
 
-const PALETTE_LOOP = [...DEFAULT_COLORS, DEFAULT_COLORS[0]].join(', ');
-const GATHER_FILL = `radial-gradient(circle, rgb(255 255 255 / 0.9) 0%, ${DEFAULT_COLORS[0]} 22%, ${DEFAULT_COLORS[2]} 42%, transparent 70%)`;
+function makePaletteGradient(
+  ctx: CanvasRenderingContext2D,
+  ox: number,
+  oy: number,
+  w: number,
+  h: number,
+  angleOffset: number,
+): CanvasGradient {
+  if (typeof ctx.createConicGradient === 'function') {
+    const g = ctx.createConicGradient(angleOffset, ox, oy);
+    const n = COLORS.length;
+    for (let i = 0; i < n; i++) g.addColorStop(i / n, COLORS[i]);
+    g.addColorStop(1, COLORS[0]);
+    return g;
+  }
+  const g = ctx.createLinearGradient(0, 0, w, h);
+  COLORS.forEach((c, i) => g.addColorStop(i / (COLORS.length - 1), c));
+  return g;
+}
 
 interface WaveRevealOverlayProps {
   origin: { x: number; y: number };
@@ -147,41 +102,33 @@ export function WaveRevealOverlay({
   stageRef,
   onComplete,
 }: WaveRevealOverlayProps) {
-  const filterId = `wave-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const [maps, setMaps] = useState<{ lens: string | null; noise: string | null }>({
-    lens: null,
-    noise: null,
-  });
-
-  const blurRef = useRef<HTMLDivElement | null>(null);
-  const bandRef = useRef<HTMLDivElement | null>(null);
-  const coreRef = useRef<HTMLDivElement | null>(null);
-  const rimRef = useRef<HTMLDivElement | null>(null);
-  const hairRef = useRef<HTMLDivElement | null>(null);
-  const gatherRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const imageRef = useRef<SVGFEImageElement | null>(null);
-  const noiseRef = useRef<SVGFEImageElement | null>(null);
-  const displaceRefs = useRef<Array<SVGFEDisplacementMapElement | null>>([null, null, null]);
   const completeRef = useRef(onComplete);
   completeRef.current = onComplete;
 
-  useEffect(() => {
-    setMaps({ lens: getLensMap(), noise: getNoiseMap() });
-  }, []);
-
   useLayoutEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) return;
+
     const stageEl = stageRef.current;
     const ox = origin.x;
     const oy = origin.y;
-    const width = window.innerWidth;
-    const height = window.innerHeight;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    // Cap DPR at 1.5 for silky 60–120fps on 3x mobile displays while staying razor soft
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
     let far = 0;
     for (const [cx, cy] of [
       [0, 0],
-      [width, 0],
-      [0, height],
-      [width, height],
+      [w, 0],
+      [0, h],
+      [w, h],
     ]) {
       far = Math.max(far, Math.hypot(cx - ox, cy - oy));
     }
@@ -191,30 +138,21 @@ export function WaveRevealOverlay({
       angle: (idx / DOTS) * Math.PI * 2 + Math.random() * 0.4,
       reach: 46 + Math.random() * 90,
       delay: Math.random() * GATHER_S * 0.45,
-      size: 1 + Math.random() * 1,
-      color: DEFAULT_COLORS[idx % DEFAULT_COLORS.length],
+      size: 1.1 + Math.random() * 1.1,
+      color: COLORS[idx % COLORS.length],
     }));
 
     const sparks: Spark[] = Array.from({ length: SPARKS }, (_, idx) => ({
-      at: GATHER_S + Math.random() * TRAVEL_S * 0.7,
+      at: GATHER_S + Math.random() * TRAVEL_S * 0.72,
       angle: Math.random() * Math.PI * 2,
-      drift: 14 + Math.random() * 30,
-      size: 0.7 + Math.random() * 1.1,
-      color: idx % 3 === 0 ? '#ffffff' : DEFAULT_COLORS[idx % DEFAULT_COLORS.length],
+      drift: 14 + Math.random() * 32,
+      size: 0.8 + Math.random() * 1.2,
+      color: idx % 3 === 0 ? '#ffffff' : COLORS[idx % COLORS.length],
     }));
-
-    const canvas = canvasRef.current;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    if (canvas) {
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-    }
 
     if (stageEl) {
       stageEl.style.transformOrigin = `${ox}px ${oy}px`;
-      if (maps.lens) {
-        stageEl.style.filter = `url(#${filterId})`;
-      }
+      stageEl.style.willChange = 'transform';
     }
 
     const totalS = GATHER_S + TRAVEL_S + LINGER_S;
@@ -224,178 +162,164 @@ export function WaveRevealOverlay({
     const tick = (now: number) => {
       const time = Math.min(totalS, (now - start) / 1000);
       const progress = clamp01((time - GATHER_S) / TRAVEL_S);
-      const front = cubicBezierY(progress);
+      const front = waveEase(progress);
       const radius = Math.max(0.5, front * reach);
       const released = smooth(GATHER_S, GATHER_S + 0.14, time);
       const bandOpacity = released * (1 - smooth(0.62, 1, progress));
       const coreOpacity = bandOpacity * smooth(24, 110, radius);
-      const energy = released * (1 - smooth(0.45, 1, progress));
       const rimOpacity =
         released * (1 - smooth(0, LINGER_S, time - GATHER_S - TRAVEL_S));
       const gatherOpacity =
-        0.55 * smooth(0, GATHER_S, time) * (1 - smooth(GATHER_S, GATHER_S + 0.3, time));
-      const gatherScale = 0.55 + 0.45 * smooth(0, GATHER_S, time);
+        0.72 * smooth(0, GATHER_S, time) * (1 - smooth(GATHER_S, GATHER_S + 0.28, time));
+      const gatherScale = 0.52 + 0.48 * smooth(0, GATHER_S, time);
 
-      // Subtle screen gather pull -> spring release
+      // Cheap GPU-only gather pull -> damped spring bounce on stage
       if (stageEl) {
         let s = 1;
         if (time < GATHER_S) {
-          s = 1 - (1 - PULL) * easeOutGather(time / GATHER_S);
+          s = 1 - (1 - PULL) * easeOutCubic(time / GATHER_S);
         } else {
           const rt = time - GATHER_S;
-          const damped = Math.exp(-rt * 7.5) * Math.cos(rt * 11);
-          s = 1 - (1 - PULL) * damped;
+          s = 1 - (1 - PULL) * Math.exp(-rt * 7.5) * Math.cos(rt * 11);
         }
-        stageEl.style.transform = Math.abs(s - 1) > 0.0002 ? `scale(${s.toFixed(4)})` : '';
+        stageEl.style.transform = Math.abs(s - 1) > 0.0003 ? `scale(${s.toFixed(4)})` : '';
       }
 
-      // RGB Chromatic Lens Displacement Filter
-      if (maps.lens && imageRef.current) {
-        const lw = Math.max(1, (radius * 2) / LENS_FRONT);
-        imageRef.current.setAttribute('x', String(ox - lw / 2));
-        imageRef.current.setAttribute('y', String(oy - lw / 2));
-        imageRef.current.setAttribute('width', String(lw));
-        imageRef.current.setAttribute('height', String(lw));
-        const strength = energy * DISTORTION * 2;
-        for (let i = 0; i < 3; i++) {
-          displaceRefs.current[i]?.setAttribute(
-            'scale',
-            String(strength * (0.72 + i * 0.28)),
-          );
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. Gathering light orb at the pressed button
+      if (gatherOpacity > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = gatherOpacity;
+        const gr = 56 * gatherScale;
+        const g = ctx.createRadialGradient(ox, oy, 0, ox, oy, gr);
+        g.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+        g.addColorStop(0.24, 'rgba(255, 201, 21, 0.72)');
+        g.addColorStop(0.48, 'rgba(235, 100, 160, 0.45)');
+        g.addColorStop(1, 'rgba(235, 100, 160, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(ox, oy, gr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 2. Iridescent rippled conic wave band + soft ahead/behind chromatic halo + white core
+      if (bandOpacity > 0.01 && radius > 2) {
+        const conic = makePaletteGradient(ctx, ox, oy, w, h, time * 0.7);
+        const rippleAmp = 10 * (1 - progress * 0.4);
+
+        ctx.save();
+        // Ultra-soft wide feathered wake
+        traceRippledRing(ctx, ox, oy, Math.max(1, radius - 42), time, rippleAmp, 0.5);
+        ctx.strokeStyle = conic;
+        ctx.lineWidth = Math.min(260, 96 + radius * 0.22);
+        ctx.globalAlpha = bandOpacity * 0.14;
+        ctx.stroke();
+
+        // Mid soft tail glow
+        traceRippledRing(ctx, ox, oy, Math.max(1, radius - 22), time, rippleAmp, 0.3);
+        ctx.strokeStyle = conic;
+        ctx.lineWidth = Math.min(150, 56 + radius * 0.12);
+        ctx.globalAlpha = bandOpacity * 0.26;
+        ctx.stroke();
+
+        // Main chromatic rippled crest
+        traceRippledRing(ctx, ox, oy, radius, time, rippleAmp);
+        ctx.strokeStyle = conic;
+        ctx.lineWidth = Math.min(84, 24 + radius * 0.07);
+        ctx.globalAlpha = bandOpacity * 0.52;
+        ctx.stroke();
+
+        // Ahead pink & behind sky chromatic fringes (zero SVG filter lag)
+        traceRippledRing(ctx, ox, oy, radius + 16, time, rippleAmp, 0.25);
+        ctx.strokeStyle = 'rgba(255, 122, 182, 0.42)';
+        ctx.lineWidth = 22;
+        ctx.globalAlpha = bandOpacity * 0.45;
+        ctx.stroke();
+
+        traceRippledRing(ctx, ox, oy, Math.max(1, radius - 18), time, rippleAmp, -0.25);
+        ctx.strokeStyle = 'rgba(90, 190, 255, 0.38)';
+        ctx.lineWidth = 26;
+        ctx.globalAlpha = bandOpacity * 0.45;
+        ctx.stroke();
+
+        // Bright white-hot core seam + soft white halo
+        if (coreOpacity > 0.01) {
+          traceRippledRing(ctx, ox, oy, radius, time, rippleAmp * 0.85);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 22;
+          ctx.globalAlpha = coreOpacity * 0.32;
+          ctx.stroke();
+
+          ctx.lineWidth = 6;
+          ctx.globalAlpha = coreOpacity * 0.86;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 3. Lingering iridescent viewport edge rim glow + crisp 1.5px hairline
+      if (rimOpacity > 0.01 && radius > far * 0.35) {
+        const edgeProg = smooth(far * 0.35, far * 0.92, radius);
+        const rimAlpha = rimOpacity * edgeProg;
+        if (rimAlpha > 0.01) {
+          const rimGrad = makePaletteGradient(ctx, w / 2, h / 2, w, h, time * 0.95);
+          ctx.save();
+          // Outer soft bleed via wide inset stroke
+          ctx.strokeStyle = rimGrad;
+          ctx.lineWidth = 28;
+          ctx.globalAlpha = rimAlpha * 0.22;
+          ctx.strokeRect(0, 0, w, h);
+
+          ctx.lineWidth = 10;
+          ctx.globalAlpha = rimAlpha * 0.38;
+          ctx.strokeRect(0, 0, w, h);
+
+          // Crisp pastel/white hairline outline
+          ctx.lineWidth = 2.5;
+          ctx.globalAlpha = rimAlpha * 0.85;
+          ctx.strokeRect(0.5, 0.5, w - 1, h - 1);
+          ctx.restore();
         }
       }
 
-      // Ripple noise scroll
-      if (noiseRef.current) {
-        noiseRef.current.setAttribute('x', String(-((time * 70) % NOISE_PERIOD)));
-        noiseRef.current.setAttribute('y', String(-((time * 40) % NOISE_PERIOD)));
+      // 4. 44 crest sparks drifting outward
+      for (const spark of sparks) {
+        const age = time - spark.at;
+        if (age <= 0 || age >= SPARK_LIFE_S) continue;
+        const born = waveEase(clamp01((spark.at - GATHER_S) / TRAVEL_S)) * reach;
+        const out = born + spark.drift * (1 - Math.exp(-age * 3));
+        const sx = ox + Math.cos(spark.angle) * out;
+        const sy = oy + Math.sin(spark.angle) * out;
+        ctx.globalAlpha = Math.sin(Math.PI * (age / SPARK_LIFE_S)) * 0.9;
+        ctx.fillStyle = spark.color;
+        ctx.beginPath();
+        ctx.arc(
+          sx,
+          sy,
+          spark.size * (1 - (age / SPARK_LIFE_S) * 0.45),
+          0,
+          Math.PI * 2,
+        );
+        ctx.fill();
       }
 
-      // Backdrop blur ring
-      if (blurRef.current) {
-        const bMask = circleGrad(radius, ox, oy, [
-          [-320, a(0)],
-          [-230, a(0.2)],
-          [-110, a(0.7)],
-          [0, a(1)],
-          [40, a(0.55)],
-          [95, a(0)],
-        ]);
-        blurRef.current.style.opacity = String(bandOpacity);
-        blurRef.current.style.maskImage = bMask;
-        blurRef.current.style.webkitMaskImage = bMask;
-      }
-
-      // Flowing conic rainbow color band + rippled crest
-      if (bandRef.current) {
-        const tints = circleGrad(radius, ox + PAD, oy + PAD, [
-          [-160, 'transparent'],
-          [-84, BEHIND],
-          [-24, 'transparent'],
-          [8, 'transparent'],
-          [32, AHEAD],
-          [84, 'transparent'],
-        ]);
-        const bMask = `${circleGrad(radius, ox + PAD, oy + PAD, [
-          [-TAIL, a(0)],
-          [-TAIL * 0.72, a(0.14)],
-          [-TAIL * 0.42, a(0.45)],
-          [-TAIL * 0.14, a(0.84)],
-          [0, a(0.97)],
-          [LEAD * 0.22, a(0.6)],
-          [LEAD * 0.58, a(0.2)],
-          [LEAD, a(0)],
-        ])}, radial-gradient(closest-side at 50% 50%, ${a(0.62)} 35%, #000 100%)`;
-        bandRef.current.style.opacity = String(bandOpacity);
-        bandRef.current.style.background = `${tints}, conic-gradient(from ${(time * 40).toFixed(1)}deg at ${(ox + PAD).toFixed(1)}px ${(oy + PAD).toFixed(1)}px, ${PALETTE_LOOP})`;
-        bandRef.current.style.maskImage = bMask;
-        bandRef.current.style.webkitMaskImage = bMask;
-      }
-
-      // Bright white hot core seam riding the crest
-      if (coreRef.current) {
-        const cMask = circleGrad(radius, ox + PAD, oy + PAD, [
-          [-36, a(0)],
-          [-10, a(0.55)],
-          [2, a(0.8)],
-          [14, a(0)],
-        ]);
-        coreRef.current.style.opacity = String(coreOpacity);
-        coreRef.current.style.maskImage = cMask;
-        coreRef.current.style.webkitMaskImage = cMask;
-      }
-
-      // Lingering uneven edge rim glow + 1.5px hairline
-      const reached = circleGrad(radius, ox, oy, [
-        [LEAD * 0.25, '#000'],
-        [LEAD * 0.7, 'transparent'],
-      ]);
-      const rimFill = `conic-gradient(from ${(time * 55).toFixed(1)}deg at 50% 50%, ${PALETTE_LOOP})`;
-
-      if (rimRef.current) {
-        const lumps = `conic-gradient(from ${(-time * 25).toFixed(1)}deg at 50% 50%, ${a(0.35)}, #000 10%, ${a(0.5)} 24%, #000 41%, ${a(0.3)} 57%, #000 73%, ${a(0.55)} 86%, ${a(0.35)})`;
-        const rMask = `${reached}, ${lumps}, linear-gradient(to right, #000, ${a(0.45)} ${RIM * 0.45}px, transparent ${RIM}px, transparent calc(100% - ${RIM}px), ${a(0.45)} calc(100% - ${RIM * 0.45}px), #000), linear-gradient(to bottom, #000, ${a(0.45)} ${RIM * 0.45}px, transparent ${RIM}px, transparent calc(100% - ${RIM}px), ${a(0.45)} calc(100% - ${RIM * 0.45}px), #000)`;
-        rimRef.current.style.opacity = String(rimOpacity);
-        rimRef.current.style.background = rimFill;
-        rimRef.current.style.maskImage = rMask;
-        rimRef.current.style.webkitMaskImage = rMask;
-      }
-
-      if (hairRef.current) {
-        const hMask = `${reached}, linear-gradient(#000, #000), linear-gradient(#000, #000)`;
-        hairRef.current.style.opacity = String(rimOpacity);
-        hairRef.current.style.background = `linear-gradient(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.6)), ${rimFill}`;
-        hairRef.current.style.maskImage = hMask;
-        hairRef.current.style.webkitMaskImage = hMask;
-      }
-
-      // Gathering light orb at button
-      if (gatherRef.current) {
-        gatherRef.current.style.opacity = String(gatherOpacity);
-        gatherRef.current.style.transform = `translate(-50%, -50%) scale(${gatherScale.toFixed(3)})`;
-      }
-
-      // Canvas sparks & gathering dots
-      const ctx = canvas?.getContext('2d');
-      if (canvas && ctx) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        for (const spark of sparks) {
-          const age = time - spark.at;
-          if (age <= 0 || age >= SPARK_LIFE_S) continue;
-          const born = cubicBezierY(clamp01((spark.at - GATHER_S) / TRAVEL_S)) * reach;
-          const out = born + spark.drift * (1 - Math.exp(-age * 3));
-          const sx = ox + Math.cos(spark.angle) * out;
-          const sy = oy + Math.sin(spark.angle) * out;
-          ctx.globalAlpha = Math.sin(Math.PI * (age / SPARK_LIFE_S)) * 0.9;
-          ctx.fillStyle = spark.color;
+      // 5. 26 gather dots pulling inward into the button
+      if (time <= GATHER_S + 0.1) {
+        const fadeTail = 1 - smooth(GATHER_S, GATHER_S + 0.1, time);
+        for (const dot of dots) {
+          const span = GATHER_S - dot.delay;
+          const k = clamp01((time - dot.delay) / span);
+          if (k <= 0) continue;
+          const dist = dot.reach * (1 - easeOutCubic(k));
+          const dx = ox + Math.cos(dot.angle) * dist;
+          const dy = oy + Math.sin(dot.angle) * dist;
+          ctx.globalAlpha = Math.sin(Math.PI * k) * fadeTail;
+          ctx.fillStyle = dot.color;
           ctx.beginPath();
-          ctx.arc(
-            sx * dpr,
-            sy * dpr,
-            spark.size * dpr * (1 - (age / SPARK_LIFE_S) * 0.5),
-            0,
-            Math.PI * 2,
-          );
+          ctx.arc(dx, dy, dot.size, 0, Math.PI * 2);
           ctx.fill();
-        }
-
-        if (time <= GATHER_S + 0.1) {
-          for (const dot of dots) {
-            const span = GATHER_S - dot.delay;
-            const k = clamp01((time - dot.delay) / span);
-            if (k <= 0) continue;
-            const eased = 1 - Math.pow(1 - k, 3);
-            const dist = dot.reach * (1 - eased);
-            const dx = ox + Math.cos(dot.angle) * dist;
-            const dy = oy + Math.sin(dot.angle) * dist;
-            ctx.globalAlpha =
-              Math.sin(Math.PI * k) * (1 - smooth(GATHER_S, GATHER_S + 0.1, time));
-            ctx.fillStyle = dot.color;
-            ctx.beginPath();
-            ctx.arc(dx * dpr, dy * dpr, dot.size * dpr, 0, Math.PI * 2);
-            ctx.fill();
-          }
         }
       }
 
@@ -403,9 +327,9 @@ export function WaveRevealOverlay({
         rafId = requestAnimationFrame(tick);
       } else {
         if (stageEl) {
-          stageEl.style.filter = '';
           stageEl.style.transform = '';
           stageEl.style.transformOrigin = '';
+          stageEl.style.willChange = '';
         }
         completeRef.current();
       }
@@ -415,134 +339,18 @@ export function WaveRevealOverlay({
     return () => {
       cancelAnimationFrame(rafId);
       if (stageEl) {
-        stageEl.style.filter = '';
         stageEl.style.transform = '';
         stageEl.style.transformOrigin = '';
+        stageEl.style.willChange = '';
       }
     };
-  }, [origin.x, origin.y, stageRef, maps.lens, filterId]);
+  }, [origin.x, origin.y, stageRef]);
 
   return (
-    <div className="beui-wave" aria-hidden="true">
-      <div
-        ref={blurRef}
-        className="beui-wave__blur"
-        style={{
-          backdropFilter: `blur(${BLUR}px)`,
-          WebkitBackdropFilter: `blur(${BLUR}px)`,
-        }}
-      />
-
-      <div
-        className="beui-wave__rippled"
-        style={{
-          inset: -PAD,
-          filter: maps.noise ? `url(#${filterId}-ripple)` : undefined,
-        }}
-      >
-        <div ref={bandRef} className="beui-wave__band" />
-        <div ref={coreRef} className="beui-wave__core" />
-      </div>
-
-      <div ref={rimRef} className="beui-wave__rim" />
-      <div ref={hairRef} className="beui-wave__hair" />
-
-      <div
-        ref={gatherRef}
-        className="beui-wave__gather"
-        style={{
-          left: origin.x,
-          top: origin.y,
-          background: GATHER_FILL,
-        }}
-      />
-
-      <canvas ref={canvasRef} className="beui-wave__canvas" />
-
-      {maps.lens && (
-        <svg
-          aria-hidden="true"
-          className="beui-wave__defs"
-          focusable="false"
-        >
-          {maps.noise && (
-            <filter
-              id={`${filterId}-ripple`}
-              x="0"
-              y="0"
-              width="100%"
-              height="100%"
-              colorInterpolationFilters="sRGB"
-            >
-              <feImage
-                ref={noiseRef}
-                href={maps.noise}
-                width={NOISE_SPAN}
-                height={NOISE_SPAN}
-                preserveAspectRatio="none"
-                result="noise"
-              />
-              <feFlood floodColor="rgb(128, 128, 128)" result="still" />
-              <feComposite in="noise" in2="still" operator="over" result="ripple" />
-              <feDisplacementMap
-                in="SourceGraphic"
-                in2="ripple"
-                scale={RIPPLE * 2}
-                xChannelSelector="R"
-                yChannelSelector="G"
-              />
-            </filter>
-          )}
-          <filter
-            id={filterId}
-            x="-10%"
-            y="-10%"
-            width="120%"
-            height="120%"
-            colorInterpolationFilters="sRGB"
-          >
-            <feFlood floodColor="rgb(128, 128, 128)" result="flat" />
-            <feImage
-              ref={imageRef}
-              href={maps.lens}
-              preserveAspectRatio="none"
-              result="lens"
-            />
-            <feComposite in="lens" in2="flat" operator="over" result="map" />
-            {(['r', 'g', 'b'] as const).map((channel, index) => (
-              <feDisplacementMap
-                key={channel}
-                ref={(node) => {
-                  displaceRefs.current[index] = node;
-                }}
-                in="SourceGraphic"
-                in2="map"
-                scale={0}
-                xChannelSelector="R"
-                yChannelSelector="G"
-                result={`shift-${channel}`}
-              />
-            ))}
-            <feColorMatrix
-              in="shift-r"
-              values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"
-              result="only-r"
-            />
-            <feColorMatrix
-              in="shift-g"
-              values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0"
-              result="only-g"
-            />
-            <feColorMatrix
-              in="shift-b"
-              values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0"
-              result="only-b"
-            />
-            <feBlend in="only-r" in2="only-g" mode="screen" result="rg" />
-            <feBlend in="rg" in2="only-b" mode="screen" />
-          </filter>
-        </svg>
-      )}
-    </div>
+    <canvas
+      ref={canvasRef}
+      className="beui-wave-canvas"
+      aria-hidden="true"
+    />
   );
 }
