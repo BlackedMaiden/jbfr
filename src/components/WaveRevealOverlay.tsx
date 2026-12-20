@@ -475,11 +475,9 @@ export function WaveRevealOverlay({
 
     const isCenter = trigger.mode === 'center';
     const isPortrait = h > w * 1.08;
-    // Adapt ellipse aspect to portrait phones so the wave reaches all 4 edges harmoniously (never boxed!)
-    const arcX = isPortrait ? 1 : isCenter ? 1 : ARC;
-    const arcY = isPortrait
-      ? Math.min(1.42, Math.max(1.08, (h / Math.max(1, w)) * (isCenter ? 0.76 : 0.8)))
-      : 1;
+    // Keep a true 1:1 circle on portrait mobile; wide arc on landscape desktop vertical sweeps
+    const arcX = isPortrait || isCenter ? 1 : ARC;
+    const arcY = 1;
     const bandScale = Math.min(1, Math.max(0.58, Math.min(w, h) / 620));
 
     let far = 0;
@@ -503,7 +501,7 @@ export function WaveRevealOverlay({
       gl.uniform2f(locs.uOrigin, ox, oy);
       gl.uniform2f(locs.uArc, arcX, arcY);
       gl.uniform1f(locs.uBandScale, bandScale);
-      gl.uniform1f(locs.uIsCenter, isCenter ? 1 : 0);
+      gl.uniform1f(locs.uIsCenter, isCenter || isPortrait ? 1 : 0);
       gl.uniform1f(locs.uIsBleu, isBleu ? 1 : 0);
       gl.uniform3f(locs.uWipeColor, wipe[0], wipe[1], wipe[2]);
     }
