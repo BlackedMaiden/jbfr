@@ -13,6 +13,7 @@ import { ProjectDetail } from './components/ProjectDetail';
 import { AboutPage } from './components/AboutPage';
 import { WaveRevealOverlay } from './components/WaveRevealOverlay';
 import {
+  playHover,
   playNavigate,
   playReveal,
   playSwipe,
@@ -150,6 +151,9 @@ export function App() {
   bleuModeRef.current = bleuMode;
   const bleuWaveRef = useRef(bleuWave);
   bleuWaveRef.current = bleuWave;
+  const [bleuHovered, setBleuHovered] = useState(false);
+  const bleuCursorRef = useRef<HTMLDivElement | null>(null);
+  const bleuCursorPosRef = useRef({ tx: 0, ty: 0, cx: 0, cy: 0 });
 
   const flipTimersRef = useRef<number[]>([]);
   const flipRafsRef = useRef<number[]>([]);
@@ -603,6 +607,89 @@ export function App() {
     }
   }, [route, bleuMode]);
 
+  // Floating pill cursor ("Klein Blue" / "Gallery White") when hovering any sacré bleu trigger on desktop
+  useEffect(() => {
+    const hasFinePointer = window.matchMedia(
+      '(hover: hover) and (pointer: fine)',
+    ).matches;
+    if (!hasFinePointer) return;
+
+    let rafId = 0;
+    let activeTrigger: Element | null = null;
+
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      const p = bleuCursorPosRef.current;
+      p.cx += (p.tx - p.cx) * 0.3;
+      p.cy += (p.ty - p.cy) * 0.3;
+      if (bleuCursorRef.current) {
+        bleuCursorRef.current.style.transform = `translate3d(${p.cx + 16}px, ${p.cy - 16}px, 0)`;
+      }
+    };
+
+    const onPointerOver = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || bleuWaveRef.current) return;
+      const trigger = (e.target as Element | null)?.closest('.sacre-bleu-trigger');
+      if (!trigger || trigger === activeTrigger) return;
+      activeTrigger = trigger;
+      playHover();
+      bleuCursorPosRef.current = {
+        tx: e.clientX,
+        ty: e.clientY,
+        cx: e.clientX,
+        cy: e.clientY,
+      };
+      if (bleuCursorRef.current) {
+        bleuCursorRef.current.style.transform = `translate3d(${e.clientX + 16}px, ${e.clientY - 16}px, 0)`;
+      }
+      setBleuHovered(true);
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!activeTrigger || e.pointerType !== 'mouse') return;
+      bleuCursorPosRef.current.tx = e.clientX;
+      bleuCursorPosRef.current.ty = e.clientY;
+    };
+
+    const hideCursor = () => {
+      if (!activeTrigger) return;
+      activeTrigger = null;
+      setBleuHovered(false);
+      stopLoop();
+    };
+
+    const onPointerOut = (e: PointerEvent) => {
+      if (!activeTrigger) return;
+      const next = (e.relatedTarget as Element | null)?.closest('.sacre-bleu-trigger');
+      if (next === activeTrigger) return;
+      hideCursor();
+    };
+
+    document.addEventListener('pointerover', onPointerOver);
+    document.addEventListener('pointerout', onPointerOut);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerdown', hideCursor);
+    return () => {
+      stopLoop();
+      document.removeEventListener('pointerover', onPointerOver);
+      document.removeEventListener('pointerout', onPointerOut);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerdown', hideCursor);
+    };
+  }, []);
+
+  useEffect(() => {
+    setBleuHovered(false);
+  }, [route, bleuWave]);
+
   // Listen for "sacré bleu" Yves Klein Blue easter egg triggers
   useEffect(() => {
     const onToggleBleu = (e: Event) => {
@@ -850,6 +937,18 @@ export function App() {
         {BLUR_LAYERS.map((i) => (
           <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
         ))}
+      </div>
+
+      {/* Floating "Klein Blue / Gallery White" Cursor Pill for sacré bleu triggers */}
+      <div
+        ref={bleuCursorRef}
+        className={`view-cursor view-cursor--bleu ${bleuHovered && !bleuWave ? 'is-visible' : ''}`}
+        aria-hidden="true"
+      >
+        <span
+          className={`bleu-cursor-dot ${bleuMode ? 'is-white' : ''}`}
+        />
+        <span>{bleuMode ? 'Gallery White' : 'Klein Blue'}</span>
       </div>
 
       {/* Yves Klein International Blue ("sacré bleu") WebGL Wave Edition Wash */}

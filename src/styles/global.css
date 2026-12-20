@@ -1246,6 +1246,26 @@ button,
   opacity: 1;
 }
 
+.view-cursor--bleu {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.bleu-cursor-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #002fa7;
+  flex-shrink: 0;
+}
+
+.bleu-cursor-dot.is-white {
+  background: #ffffff;
+  box-shadow: 0 0 6px rgba(147, 197, 253, 0.7);
+}
+
 /* ======================================================
    FLIP TILE-CLICK EXPANSION OVERLAY
    ====================================================== */
@@ -3207,20 +3227,51 @@ button,
   font: inherit;
   color: inherit;
   cursor: pointer;
-  transition: opacity 0.2s ease, color 0.2s ease;
+  text-decoration: underline;
+  text-decoration-color: rgba(0, 47, 167, 0.55);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition:
+    opacity 0.2s ease,
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
 }
 
 .sacre-bleu-trigger--hero {
   text-decoration: none;
 }
 
+.sacre-bleu-trigger--hero .beui-tr__word {
+  text-decoration: underline;
+  text-decoration-color: rgba(0, 47, 167, 0.55);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.14em;
+  transition:
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
+}
+
+:root[data-theme='bleu'] .sacre-bleu-trigger,
+:root[data-theme='bleu'] .sacre-bleu-trigger--hero .beui-tr__word {
+  text-decoration-color: rgba(147, 197, 253, 0.72);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .sacre-bleu-trigger:hover {
     color: #002fa7;
+    text-decoration-color: #002fa7;
+  }
+
+  .sacre-bleu-trigger--hero:hover .beui-tr__word {
+    text-decoration-color: #002fa7;
   }
 
   :root[data-theme='bleu'] .sacre-bleu-trigger:hover {
-    opacity: 0.72;
-    color: #ffffff;
+    color: #93c5fd;
+    text-decoration-color: #93c5fd;
+  }
+
+  :root[data-theme='bleu'] .sacre-bleu-trigger--hero:hover .beui-tr__word {
+    text-decoration-color: #ffffff;
   }
 }
