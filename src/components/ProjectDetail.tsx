@@ -9,6 +9,7 @@ interface ProjectDetailProps {
   project: Project;
   projects: Project[];
   isOutgoing?: boolean;
+  enterDelayMs?: number;
   transitionClass?: string;
   onBack: () => void;
   onSelectProject: (slug: string) => void;
@@ -45,6 +46,7 @@ export function ProjectDetail({
   project,
   projects,
   isOutgoing = false,
+  enterDelayMs = 80,
   transitionClass = '',
   onBack,
   onSelectProject,
@@ -398,7 +400,12 @@ export function ProjectDetail({
       >
         <header className="detail-hero">
           <h1 className="detail-hero__title">
-            <TextReveal text={project.title} delay={80} stagger={46} />
+            <TextReveal
+              key={project.slug}
+              text={project.title}
+              delay={enterDelayMs}
+              stagger={48}
+            />
           </h1>
           <p className="detail-hero__disc">{project.discipline}</p>
           {project.liveUrl && (

@@ -612,6 +612,14 @@ export function App() {
     route.type !== 'home' || stack.some((l) => l.route.type !== 'home');
   const showEdgeBlur = hasScrollableContent || Boolean(showFlipGhost);
 
+  const enterDelayOf = (role?: LayerRole, hasFlip = false): number => {
+    if (hasFlip) return 480;
+    if (role === 'entering') return 740;
+    if (role === 'slide-in') return 660;
+    if (role === 'favicon-in') return 560;
+    return 80;
+  };
+
   const renderPage = (
     r: ActiveRoute,
     isOutgoing = false,
@@ -629,11 +637,13 @@ export function App() {
         />
       );
     }
+    const textEnterDelay = isOutgoing ? 0 : enterDelayOf(layerRole, Boolean(flip));
     if (r.type === 'projects') {
       return (
         <ProjectsIndex
           projects={PROJECTS}
           isOutgoing={isOutgoing}
+          enterDelayMs={textEnterDelay}
           onSelectProject={handleTileFlipToProject}
         />
       );
@@ -642,6 +652,7 @@ export function App() {
       return (
         <AboutPage
           isOutgoing={isOutgoing}
+          enterDelayMs={textEnterDelay}
           onSelectProject={(slug) => navigate({ type: 'project', slug })}
         />
       );
@@ -655,6 +666,7 @@ export function App() {
         project={proj}
         projects={PROJECTS}
         isOutgoing={isOutgoing}
+        enterDelayMs={textEnterDelay}
         transitionClass={layerTransitionClass}
         onBack={() => navigate({ type: projectOriginRef.current })}
         onSelectProject={(slug) => navigate({ type: 'project', slug }, 'side-next')}

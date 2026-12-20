@@ -369,15 +369,10 @@ button,
   }
 }
 
-.route-layer--pda-in .smooth-content .about-statement[data-reveal],
 .route-layer--pda-in .smooth-content .about-byline[data-reveal],
 .route-layer--pda-in .smooth-content .about-hero__cta[data-reveal] {
   transform: none;
   transition: none;
-}
-
-.route-layer--pda-in .projects-intro {
-  animation: curtainContentSettle 0.38s var(--ease-expo) 0.2s both;
 }
 
 .route-layer--pda-in .project-card:nth-child(1) {
@@ -396,16 +391,12 @@ button,
   animation: curtainContentSettle 0.36s var(--ease-expo) 0.34s both;
 }
 
-.route-layer--pda-in .about-statement {
-  animation: curtainContentSettle 0.44s var(--ease-expo) 0.32s both;
-}
-
 .route-layer--pda-in .about-byline {
-  animation: curtainContentSettle 0.44s var(--ease-expo) 0.38s both;
+  animation: curtainContentSettle 0.42s var(--ease-expo) 0.42s both;
 }
 
 .route-layer--pda-in .about-hero__cta {
-  animation: curtainContentSettle 0.42s var(--ease-expo) 0.44s both;
+  animation: curtainContentSettle 0.38s var(--ease-expo) 0.48s both;
 }
 
 .route-layer--flip-bg {
@@ -467,14 +458,9 @@ button,
   }
 }
 
-.route-layer--flip-entering .detail-hero__title,
-.route-layer--favicon-rise .detail-hero__title {
-  animation: detailTextGlide 0.72s var(--ease-expo) 0.04s both;
-}
-
 .route-layer--flip-entering .detail-hero__disc,
 .route-layer--favicon-rise .detail-hero__disc {
-  animation: detailTextGlide 0.72s var(--ease-expo) 0.12s both;
+  animation: detailTextGlide 0.72s var(--ease-expo) 0.14s both;
 }
 
 .route-layer--flip-entering .detail-hero__action,
@@ -507,12 +493,8 @@ button,
   background: transparent;
 }
 
-.route-layer--favicon-rise .detail-hero__title {
-  animation-delay: 0.47s;
-}
-
 .route-layer--favicon-rise .detail-hero__disc {
-  animation-delay: 0.55s;
+  animation-delay: 0.58s;
 }
 
 .route-layer--favicon-rise .detail-hero__action {
@@ -2947,11 +2929,11 @@ button,
 @keyframes beuiChromaticSweep {
   from {
     --chromatic-sweep: -14%;
-    opacity: 0.56;
+    opacity: 0;
     filter: blur(6px);
     transform: translate3d(0, 5px, 0);
   }
-  28% {
+  18% {
     opacity: 1;
     filter: blur(0px);
     transform: translate3d(0, 0, 0);

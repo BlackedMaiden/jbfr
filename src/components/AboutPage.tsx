@@ -6,6 +6,7 @@ import { CopyMorphButton, TextReveal } from './BeuiPrimitives';
 
 interface AboutPageProps {
   isOutgoing?: boolean;
+  enterDelayMs?: number;
   onSelectProject: (slug: string) => void;
 }
 
@@ -133,7 +134,11 @@ function ElasticCurveDivider({
   );
 }
 
-export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProps) {
+export function AboutPage({
+  isOutgoing = false,
+  enterDelayMs = 80,
+  onSelectProject,
+}: AboutPageProps) {
   const [cebuTime, setCebuTime] = useState<string>(() => formatCebuTime());
   const inquiriesRef = useRef<HTMLElement | null>(null);
 
@@ -160,11 +165,20 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
         {/* Black 100dvh Landing Hero + Café Troebel-style Display Wordmark */}
         <section className="about-hero" aria-label="About jbfr">
           <div className="about-hero__center">
-            <h1 className="about-statement" data-reveal="up">
-              <TextReveal text={ABOUT_CV.statementLead} delay={120} stagger={48} />
+            <h1 className="about-statement">
+              <TextReveal text={ABOUT_CV.statementLead} delay={enterDelayMs} stagger={52} />
               <br />
-              <TextReveal text={`${ABOUT_CV.statementMid} —`} delay={260} stagger={48} />{' '}
-              <TextReveal text={`${SITE_CONFIG.tagline}.`} delay={420} stagger={52} italic />
+              <TextReveal
+                text={`${ABOUT_CV.statementMid} —`}
+                delay={enterDelayMs + 160}
+                stagger={52}
+              />{' '}
+              <TextReveal
+                text={`${SITE_CONFIG.tagline}.`}
+                delay={enterDelayMs + 340}
+                stagger={56}
+                italic
+              />
             </h1>
 
             <div

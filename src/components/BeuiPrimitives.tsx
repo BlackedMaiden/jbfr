@@ -189,10 +189,12 @@ interface TextRevealProps {
 export function TextReveal({
   text,
   delay = 0,
-  stagger = 42,
+  stagger = 46,
   className = '',
   italic = false,
 }: TextRevealProps) {
+  // Freeze mount-time delay so removing a parent transition class never restarts or snaps words
+  const [baseDelay] = useState(delay);
   const words = text.split(' ');
   return (
     <span className={`beui-tr ${className}`.trim()}>
@@ -200,7 +202,7 @@ export function TextReveal({
         <span
           key={`${word}-${idx}`}
           className="beui-tr__word"
-          style={{ animationDelay: `${delay + idx * stagger}ms` }}
+          style={{ animationDelay: `${baseDelay + idx * stagger}ms` }}
         >
           {italic ? <em>{word}</em> : word}
           {idx < words.length - 1 ? '\u00A0' : ''}
@@ -231,6 +233,7 @@ const CHROMATIC_GRADIENT = buildChromaticGradient();
 
 interface ChromaticTextRevealProps {
   words: string[];
+  startDelayMs?: number;
   pauseMs?: number;
   paused?: boolean;
   className?: string;
@@ -238,10 +241,12 @@ interface ChromaticTextRevealProps {
 
 export function ChromaticTextReveal({
   words,
+  startDelayMs = 0,
   pauseMs = 1500,
   paused = false,
   className = '',
 }: ChromaticTextRevealProps) {
+  const [initialDelay] = useState(startDelayMs);
   const [index, setIndex] = useState(0);
   const timerRef = useRef<number | null>(null);
 
@@ -276,7 +281,10 @@ export function ChromaticTextReveal({
       <span
         key={`${activeWord}-${index}`}
         className="beui-chr__active"
-        style={{ backgroundImage: CHROMATIC_GRADIENT }}
+        style={{
+          backgroundImage: CHROMATIC_GRADIENT,
+          animationDelay: index === 0 ? `${initialDelay}ms` : '0ms',
+        }}
         onAnimationEnd={scheduleNext}
         aria-hidden="true"
       >

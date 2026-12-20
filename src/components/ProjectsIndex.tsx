@@ -8,12 +8,14 @@ import { ChromaticTextReveal, TextReveal } from './BeuiPrimitives';
 interface ProjectsIndexProps {
   projects: Project[];
   isOutgoing?: boolean;
+  enterDelayMs?: number;
   onSelectProject: (payload: TileFlipPayload) => void;
 }
 
 export function ProjectsIndex({
   projects,
   isOutgoing = false,
+  enterDelayMs = 80,
   onSelectProject,
 }: ProjectsIndexProps) {
   const [hovered, setHovered] = useState(false);
@@ -75,11 +77,12 @@ export function ProjectsIndex({
       >
         <div className="projects-intro">
           <span className="projects-intro__sans">
-            <TextReveal text="A Curated Selection of" delay={140} stagger={42} />{' '}
+            <TextReveal text="A Curated Selection of" delay={enterDelayMs} stagger={48} />{' '}
           </span>
           <ChromaticTextReveal
             className="projects-intro__serif"
             words={['Websites', 'Commerce', 'Retail ERP', 'Systems']}
+            startDelayMs={enterDelayMs + 220}
             pauseMs={1500}
             paused={isOutgoing}
           />
