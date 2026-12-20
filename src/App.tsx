@@ -148,6 +148,8 @@ export function App() {
   } | null>(null);
   const bleuModeRef = useRef(bleuMode);
   bleuModeRef.current = bleuMode;
+  const bleuWaveRef = useRef(bleuWave);
+  bleuWaveRef.current = bleuWave;
 
   const flipTimersRef = useRef<number[]>([]);
   const flipRafsRef = useRef<number[]>([]);
@@ -604,6 +606,7 @@ export function App() {
   // Listen for "sacré bleu" Yves Klein Blue easter egg triggers
   useEffect(() => {
     const onToggleBleu = (e: Event) => {
+      if (bleuWaveRef.current) return;
       const detail = (e as CustomEvent<{ x: number; y: number } | undefined>).detail;
       const next = !bleuModeRef.current;
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -619,8 +622,8 @@ export function App() {
         y: detail?.y ?? window.innerHeight / 2,
         mode: 'center',
         variant: 'bleu',
-        // Wipe out the previous surface color (white -> Klein Blue, or Klein Blue -> white)
-        wipeColor: next ? [1, 1, 1] : [0, 47 / 255, 167 / 255],
+        // Incoming color fills inside the expanding wave (Klein Blue or Gallery White)
+        wipeColor: next ? [0, 47 / 255, 167 / 255] : [1, 1, 1],
         nextMode: next,
       });
     };
@@ -851,8 +854,8 @@ export function App() {
         <WaveRevealOverlay
           trigger={bleuWave}
           zIndexClass="beui-wave-bleu"
-          onRelease={() => {
-            playWaveBurst();
+          onRelease={playWaveBurst}
+          onCovered={() => {
             setBleuMode(bleuWave.nextMode);
             document.documentElement.dataset.theme = bleuWave.nextMode ? 'bleu' : '';
           }}

@@ -16,6 +16,7 @@ const ARC = 1.45;
 const DOTS = 26;
 const SPARKS = 44;
 const SPARK_LIFE_S = 0.85;
+const COVER_FADE_S = 0.52;
 
 export interface LiveWaveState {
   active: boolean;
@@ -97,6 +98,7 @@ uniform float uReleased;
 uniform float uBandOpacity;
 uniform float uCoreOpacity;
 uniform float uRimOpacity;
+uniform float uCoverFade;
 uniform float uGatherOpacity;
 uniform float uGatherScale;
 
@@ -175,14 +177,24 @@ void main() {
 
   vec4 acc = vec4(0.0);
 
-  // 0. Wipe seam (obsidian #000000 on intro, or outgoing theme tint on Klein Blue wash)
-  if (uProgress < 0.995) {
+  // 0. Wipe seam:
+  // - Intro: obsidian #000000 outside the expanding wave -> reveals bright light scene
+  // - Sacré bleu: solid incoming color inside the expanding wave -> paints over the live page,
+  //   flips theme invisibly at 100% coverage, then fades out smoothly via uCoverFade
+  if (uIsBleu > 0.5) {
+    if (uReleased > 0.001 && uCoverFade > 0.001) {
+      float seam = 24.0 * uBandScale;
+      float inside = smoothstep(0.0, -seam, offClean);
+      float ba = inside * uReleased * uCoverFade;
+      acc = vec4(uWipeColor * ba, ba);
+    }
+  } else if (uProgress < 0.995) {
     float darkFade = 1.0 - smoothstep(0.84, 0.995, uProgress);
     float seam = 24.0 * uBandScale;
     float outside = uReleased > 0.001
       ? smoothstep(-seam, 0.0, offClean)
       : 1.0;
-    float da = outside * darkFade * mix(1.0, 0.88, uIsBleu);
+    float da = outside * darkFade;
     acc = vec4(uWipeColor * da, da);
   }
 
@@ -218,8 +230,11 @@ void main() {
           ? mix(0.0, 0.50, (offScaled + 160.0) / 76.0)
           : mix(0.50, 0.0, (offScaled + 84.0) / 60.0);
       }
-      col = mix(col, vec3(1.0, 0.478, 0.714), aheadA);
-      col = mix(col, vec3(0.353, 0.745, 1.0), behindA);
+      // Ahead/behind tints: pink + sky on intro; pure electric azure + ice white on sacré bleu
+      vec3 aheadTint = mix(vec3(1.0, 0.478, 0.714), vec3(0.376, 0.647, 0.980), uIsBleu);
+      vec3 behindTint = mix(vec3(0.353, 0.745, 1.0), vec3(0.855, 0.925, 1.000), uIsBleu);
+      col = mix(col, aheadTint, aheadA);
+      col = mix(col, behindTint, behindA);
 
       float ba = bMask * edgeBoost * uBandOpacity;
       acc = over(vec4(col * ba, ba), acc);
@@ -271,17 +286,19 @@ void main() {
     if (gd < 1.0) {
       vec3 gCol;
       float gAlpha;
+      vec3 gMid = mix(vec3(1.0, 0.788, 0.082), vec3(0.376, 0.647, 0.980), uIsBleu);
+      vec3 gOuter = mix(vec3(0.922, 0.392, 0.627), vec3(0.000, 0.184, 0.655), uIsBleu);
       if (gd < 0.24) {
         float k = gd / 0.24;
-        gCol = mix(vec3(1.0), vec3(1.0, 0.788, 0.082), k);
+        gCol = mix(vec3(1.0), gMid, k);
         gAlpha = mix(0.92, 0.85, k);
       } else if (gd < 0.48) {
         float k = (gd - 0.24) / 0.24;
-        gCol = mix(vec3(1.0, 0.788, 0.082), vec3(0.922, 0.392, 0.627), k);
+        gCol = mix(gMid, gOuter, k);
         gAlpha = mix(0.85, 0.52, k);
       } else {
         float k = (gd - 0.48) / 0.52;
-        gCol = vec3(0.922, 0.392, 0.627);
+        gCol = gOuter;
         gAlpha = mix(0.52, 0.0, smoothstep(0.0, 1.0, k));
       }
       float ga = gAlpha * uGatherOpacity;
@@ -321,6 +338,7 @@ interface WaveRevealOverlayProps {
   waveStateRef?: MutableRefObject<LiveWaveState>;
   zIndexClass?: string;
   onRelease?: () => void;
+  onCovered?: () => void;
   onComplete: () => void;
 }
 
@@ -330,6 +348,7 @@ export function WaveRevealOverlay({
   waveStateRef,
   zIndexClass = '',
   onRelease,
+  onCovered,
   onComplete,
 }: WaveRevealOverlayProps) {
   const glCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -341,8 +360,10 @@ export function WaveRevealOverlay({
     locs: Record<string, WebGLUniformLocation | null>;
   } | null>(null);
   const releaseRef = useRef(onRelease);
+  const coveredRef = useRef(onCovered);
   const completeRef = useRef(onComplete);
   releaseRef.current = onRelease;
+  coveredRef.current = onCovered;
   completeRef.current = onComplete;
 
   // Pre-warm WebGL context, framebuffer & compiled shader on mount (during 001->100) so clicking has 0ms hitch!
@@ -428,6 +449,7 @@ export function WaveRevealOverlay({
       'uBandOpacity',
       'uCoreOpacity',
       'uRimOpacity',
+      'uCoverFade',
       'uGatherOpacity',
       'uGatherScale',
     ]) {
@@ -530,26 +552,38 @@ export function WaveRevealOverlay({
     const totalS = GATHER_S + TRAVEL_S + LINGER_S;
     const start = performance.now();
     let releasedFired = false;
+    let coveredAt = -1;
     let rafId = 0;
 
     const tick = (now: number) => {
-      const time = Math.min(totalS, (now - start) / 1000);
+      const time = (now - start) / 1000;
+      const clampedTime = Math.min(totalS, time);
       if (!releasedFired && time >= GATHER_S) {
         releasedFired = true;
         releaseRef.current?.();
       }
-      const progress = clamp01((time - GATHER_S) / TRAVEL_S);
+      const progress = clamp01((clampedTime - GATHER_S) / TRAVEL_S);
       const front = waveEase(progress);
       const radius = Math.max(0.5, front * reach);
-      const released = smooth(GATHER_S, GATHER_S + 0.12, time);
+      const released = smooth(GATHER_S, GATHER_S + 0.12, clampedTime);
+      if (isBleu && coveredAt < 0 && releasedFired && radius >= far + 28 * bandScale) {
+        coveredAt = time;
+        coveredRef.current?.();
+      }
+      const coverFade =
+        isBleu && coveredAt >= 0
+          ? 1 - smooth(0, COVER_FADE_S, time - coveredAt)
+          : 1;
       const bandOpacity = released * (1 - smooth(0.62, 1, progress));
       const coreOpacity = bandOpacity * smooth(24, 110, radius);
       const energy = released * (1 - smooth(0.45, 1, progress));
       const rimOpacity =
-        released * (1 - smooth(0, LINGER_S, time - GATHER_S - TRAVEL_S));
+        released * (1 - smooth(0, LINGER_S, clampedTime - GATHER_S - TRAVEL_S));
       const gatherOpacity =
-        0.78 * smooth(0, GATHER_S, time) * (1 - smooth(GATHER_S, GATHER_S + 0.24, time));
-      const gatherScale = 0.55 + 0.45 * smooth(0, GATHER_S, time);
+        0.78 *
+        smooth(0, GATHER_S, clampedTime) *
+        (1 - smooth(GATHER_S, GATHER_S + 0.24, clampedTime));
+      const gatherScale = 0.55 + 0.45 * smooth(0, GATHER_S, clampedTime);
 
       // Share exact wave crest geometry with CreativeSpace for zero-lag analytical 3D logo swell
       if (waveStateRef) {
@@ -577,13 +611,14 @@ export function WaveRevealOverlay({
       // GPU WebGL fragment shader pass (<0.2ms/frame)
       if (res) {
         const { gl, locs } = res;
-        gl.uniform1f(locs.uTime, time);
+        gl.uniform1f(locs.uTime, clampedTime);
         gl.uniform1f(locs.uRadius, radius);
         gl.uniform1f(locs.uProgress, progress);
         gl.uniform1f(locs.uReleased, released);
         gl.uniform1f(locs.uBandOpacity, bandOpacity);
         gl.uniform1f(locs.uCoreOpacity, coreOpacity);
         gl.uniform1f(locs.uRimOpacity, rimOpacity);
+        gl.uniform1f(locs.uCoverFade, coverFade);
         gl.uniform1f(locs.uGatherOpacity, gatherOpacity);
         gl.uniform1f(locs.uGatherScale, gatherScale);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -632,7 +667,8 @@ export function WaveRevealOverlay({
         }
       }
 
-      if (time < totalS) {
+      const coverDone = !isBleu || (coveredAt >= 0 && time - coveredAt >= COVER_FADE_S);
+      if (time < totalS || !coverDone) {
         rafId = requestAnimationFrame(tick);
       } else {
         if (waveStateRef) waveStateRef.current.active = false;
