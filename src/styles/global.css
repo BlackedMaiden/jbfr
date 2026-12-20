@@ -2619,8 +2619,16 @@ button,
     height: 56px;
   }
 
+  .edge-blur--bottom {
+    height: clamp(38px, 5dvh, 52px);
+  }
+
   .about-wordmark-wrap--footer {
-    padding: 20px 0 0;
+    padding: 36px 0 max(20px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .about-wordmark-wrap--footer .about-wordmark {
+    margin-bottom: 0;
   }
 }
 
