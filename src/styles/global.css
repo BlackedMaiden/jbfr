@@ -1249,21 +1249,22 @@ button,
 .view-cursor--bleu {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  white-space: nowrap;
+  justify-content: center;
+  padding: 7px;
+  border-radius: 50%;
 }
 
 .bleu-cursor-dot {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: #002fa7;
-  flex-shrink: 0;
+  display: block;
 }
 
 .bleu-cursor-dot.is-white {
   background: #ffffff;
-  box-shadow: 0 0 6px rgba(147, 197, 253, 0.7);
+  box-shadow: 0 0 6px rgba(147, 197, 253, 0.75);
 }
 
 /* ======================================================
@@ -3227,51 +3228,49 @@ button,
   font: inherit;
   color: inherit;
   cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: rgba(0, 47, 167, 0.55);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
+  border-bottom: 1px solid rgba(0, 47, 167, 0.55);
+  padding-bottom: 1px;
   transition:
     opacity 0.2s ease,
     color 0.2s ease,
-    text-decoration-color 0.2s ease;
+    border-color 0.2s ease;
 }
 
 .sacre-bleu-trigger--hero {
-  text-decoration: none;
+  border-bottom: none;
+  padding-bottom: 0;
+  white-space: nowrap;
 }
 
 .sacre-bleu-trigger--hero .beui-tr__word {
-  text-decoration: underline;
-  text-decoration-color: rgba(0, 47, 167, 0.55);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 0.14em;
+  border-bottom: 1.5px solid rgba(0, 47, 167, 0.58);
+  padding-bottom: 0.04em;
   transition:
     color 0.2s ease,
-    text-decoration-color 0.2s ease;
+    border-color 0.2s ease;
 }
 
 :root[data-theme='bleu'] .sacre-bleu-trigger,
 :root[data-theme='bleu'] .sacre-bleu-trigger--hero .beui-tr__word {
-  text-decoration-color: rgba(147, 197, 253, 0.72);
+  border-bottom-color: rgba(147, 197, 253, 0.72);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .sacre-bleu-trigger:hover {
     color: #002fa7;
-    text-decoration-color: #002fa7;
+    border-bottom-color: #002fa7;
   }
 
   .sacre-bleu-trigger--hero:hover .beui-tr__word {
-    text-decoration-color: #002fa7;
+    border-bottom-color: #002fa7;
   }
 
   :root[data-theme='bleu'] .sacre-bleu-trigger:hover {
     color: #93c5fd;
-    text-decoration-color: #93c5fd;
+    border-bottom-color: #93c5fd;
   }
 
   :root[data-theme='bleu'] .sacre-bleu-trigger--hero:hover .beui-tr__word {
-    text-decoration-color: #ffffff;
+    border-bottom-color: #ffffff;
   }
 }

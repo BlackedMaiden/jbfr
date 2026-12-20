@@ -939,16 +939,13 @@ export function App() {
         ))}
       </div>
 
-      {/* Floating "Klein Blue / Gallery White" Cursor Pill for sacré bleu triggers */}
+      {/* Floating dot cursor pill for sacré bleu triggers */}
       <div
         ref={bleuCursorRef}
         className={`view-cursor view-cursor--bleu ${bleuHovered && !bleuWave ? 'is-visible' : ''}`}
         aria-hidden="true"
       >
-        <span
-          className={`bleu-cursor-dot ${bleuMode ? 'is-white' : ''}`}
-        />
-        <span>{bleuMode ? 'Gallery White' : 'Klein Blue'}</span>
+        <span className={`bleu-cursor-dot ${bleuMode ? 'is-white' : ''}`} />
       </div>
 
       {/* Yves Klein International Blue ("sacré bleu") WebGL Wave Edition Wash */}
