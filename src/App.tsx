@@ -609,6 +609,9 @@ export function App() {
       if (bleuWaveRef.current) return;
       const detail = (e as CustomEvent<{ x: number; y: number } | undefined>).detail;
       const next = !bleuModeRef.current;
+      if (next) {
+        void document.fonts?.load('18px "VT323"').catch(() => {});
+      }
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reduced) {
         playWaveBurst();

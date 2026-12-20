@@ -30,18 +30,139 @@
   --ease-smooth: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-/* Yves Klein International Blue ("sacré bleu") gallery edition */
+/* Yves Klein International Blue ("sacré bleu") 80s CRT monitor edition */
 :root[data-theme='bleu'] {
   --bg: #002fa7;
   --ink: #ffffff;
-  --ink-70: rgba(255, 255, 255, 0.78);
-  --ink-50: rgba(255, 255, 255, 0.56);
+  --ink-70: rgba(255, 255, 255, 0.8);
+  --ink-50: rgba(255, 255, 255, 0.58);
   --ink-25: rgba(255, 255, 255, 0.28);
   --ink-10: rgba(255, 255, 255, 0.14);
   --pill-bg: rgba(255, 255, 255, 0.14);
   --pill-hover: rgba(255, 255, 255, 0.24);
   --drawer-bg: rgba(0, 34, 126, 0.9);
   --mat-default: #00258a;
+  --font-sans: 'VT323', 'Courier New', monospace;
+  --font-serif: 'VT323', 'Courier New', monospace;
+}
+
+:root[data-theme='bleu'] body {
+  text-shadow:
+    0 0 8px rgba(147, 197, 253, 0.34),
+    0 0 1px rgba(255, 255, 255, 0.32);
+  -webkit-font-smoothing: none;
+  letter-spacing: 0.015em;
+}
+
+/* Whisper-light static CRT scanlines & subtle screen vignette */
+:root[data-theme='bleu'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 10, 42, 0) 0px,
+      rgba(0, 10, 42, 0) 2px,
+      rgba(0, 10, 42, 0.13) 2px,
+      rgba(0, 10, 42, 0.13) 4px
+    ),
+    radial-gradient(ellipse at center, transparent 62%, rgba(0, 10, 42, 0.22) 100%);
+}
+
+/* Keep background-clip: text chromatic sweep clean without text-shadow bleed */
+:root[data-theme='bleu'] .beui-chr__active {
+  text-shadow: none;
+}
+
+/* Optical size & spacing calibration so VT323 stays crisp and readable everywhere */
+:root[data-theme='bleu'] .brand-mark,
+:root[data-theme='bleu'] .nav-pill__label,
+:root[data-theme='bleu'] .project-info-trigger,
+:root[data-theme='bleu'] .space-morph-btn,
+:root[data-theme='bleu'] .detail-hero__link,
+:root[data-theme='bleu'] .about-hero__cta,
+:root[data-theme='bleu'] .next-link,
+:root[data-theme='bleu'] .lightbox__close {
+  font-size: 18px;
+  letter-spacing: 0.02em;
+}
+
+:root[data-theme='bleu'] .nav-pill__num {
+  font-size: 14px;
+  transform: translateY(-2px);
+}
+
+:root[data-theme='bleu'] .projects-intro,
+:root[data-theme='bleu'] .detail-hero__title,
+:root[data-theme='bleu'] .detail-hero__disc,
+:root[data-theme='bleu'] .project-card__title,
+:root[data-theme='bleu'] .project-card__disc,
+:root[data-theme='bleu'] .project-info__title,
+:root[data-theme='bleu'] .project-info__disc,
+:root[data-theme='bleu'] .project-info__summary,
+:root[data-theme='bleu'] .project-info__credit-row,
+:root[data-theme='bleu'] .about-byline__name,
+:root[data-theme='bleu'] .about-byline__meta,
+:root[data-theme='bleu'] .ed-label,
+:root[data-theme='bleu'] .ed-row__title,
+:root[data-theme='bleu'] .ed-row__sub,
+:root[data-theme='bleu'] .ed-row__desc,
+:root[data-theme='bleu'] .ed-pillar__list li {
+  font-size: 19px;
+  letter-spacing: 0.015em;
+  line-height: 1.32;
+}
+
+:root[data-theme='bleu'] .project-card__badge,
+:root[data-theme='bleu'] .view-cursor,
+:root[data-theme='bleu'] .footer-copy,
+:root[data-theme='bleu'] .detail-hero__note,
+:root[data-theme='bleu'] .detail-sub-num,
+:root[data-theme='bleu'] .project-info__credits-label,
+:root[data-theme='bleu'] .project-info__live,
+:root[data-theme='bleu'] .project-info__note,
+:root[data-theme='bleu'] .ed-num,
+:root[data-theme='bleu'] .ed-pillar__title,
+:root[data-theme='bleu'] .ed-row__date,
+:root[data-theme='bleu'] .ed-contact-label,
+:root[data-theme='bleu'] .ed-copy-btn,
+:root[data-theme='bleu'] .ed-colophon,
+:root[data-theme='bleu'] .lightbox__counter,
+:root[data-theme='bleu'] .lightbox__title,
+:root[data-theme='bleu'] .lightbox__desc {
+  font-size: 16px;
+  letter-spacing: 0.02em;
+}
+
+:root[data-theme='bleu'] .ed-summary,
+:root[data-theme='bleu'] .ed-contact-link {
+  font-size: clamp(24px, 2.5vw, 30px);
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+}
+
+:root[data-theme='bleu'] .about-statement {
+  font-size: clamp(42px, 6vw, 88px);
+  letter-spacing: 0.01em;
+  line-height: 1.02;
+}
+
+:root[data-theme='bleu'] .about-statement em,
+:root[data-theme='bleu'] .beui-tr--italic {
+  font-style: normal;
+  color: #93c5fd;
+  text-shadow: 0 0 12px rgba(147, 197, 253, 0.55);
+}
+
+:root[data-theme='bleu'] .about-wordmark {
+  font-size: clamp(72px, 24vw, 460px);
+  letter-spacing: -0.02em;
+  text-shadow:
+    0 0 18px rgba(147, 197, 253, 0.42),
+    0 0 2px rgba(255, 255, 255, 0.4);
 }
 
 :root[data-theme='bleu'] .view-cursor,
