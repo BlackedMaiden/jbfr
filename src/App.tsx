@@ -138,7 +138,6 @@ export function App() {
   const layerAnimsRef = useRef<Map<number, Animation[]>>(new Map());
   const startedAnimsRef = useRef<Set<string>>(new Set());
   const nextUidRef = useRef(2);
-  const projectOriginRef = useRef<'home' | 'projects' | 'about'>('projects');
   const routeRef = useRef<ActiveRoute>(route);
   routeRef.current = route;
 
@@ -329,10 +328,6 @@ export function App() {
     ) => {
       const prev = routeRef.current;
       if (routeKeyOf(prev) === routeKeyOf(next)) return;
-
-      if (next.type === 'project' && prev.type !== 'project') {
-        projectOriginRef.current = prev.type;
-      }
 
       setIntroDone(true);
       if (!fromHashEvent) {
@@ -656,7 +651,7 @@ export function App() {
         projects={PROJECTS}
         isOutgoing={isOutgoing}
         transitionClass={layerTransitionClass}
-        onBack={() => navigate({ type: projectOriginRef.current })}
+        onBack={() => navigate({ type: 'projects' })}
         onSelectProject={(slug) => navigate({ type: 'project', slug }, 'side-next')}
       />
     );
