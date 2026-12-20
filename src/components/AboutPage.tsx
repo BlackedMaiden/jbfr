@@ -167,11 +167,16 @@ export function AboutPage({
   }, []);
 
   const scrollToInquiries = () => {
-    if (!inquiriesRef.current) return;
+    const el = inquiriesRef.current;
+    if (!el) return;
     playClick();
+    const content = el.closest<HTMLElement>('.smooth-content');
+    const y = content
+      ? el.getBoundingClientRect().top - content.getBoundingClientRect().top
+      : el.offsetTop;
     window.dispatchEvent(
       new CustomEvent('smooth-scroll-to', {
-        detail: Math.max(0, inquiriesRef.current.offsetTop - 72),
+        detail: Math.max(0, y - 72),
       }),
     );
   };
