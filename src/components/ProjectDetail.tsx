@@ -56,6 +56,7 @@ export function ProjectDetail({
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const [drawerHeight, setDrawerHeight] = useState<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
+  const swipeResetTimersRef = useRef<number[]>([]);
   const lightboxElRef = useRef<HTMLDivElement | null>(null);
   const lightboxFigureRef = useRef<HTMLElement | null>(null);
   const touchStartRef = useRef<{
@@ -64,7 +65,13 @@ export function ProjectDetail({
     axis: 'none' | 'x' | 'y';
   } | null>(null);
 
+  const clearSwipeResetTimers = () => {
+    for (const id of swipeResetTimersRef.current) window.clearTimeout(id);
+    swipeResetTimersRef.current = [];
+  };
+
   const resetLightboxSwipeStyles = (animateBack: boolean) => {
+    clearSwipeResetTimers();
     const fig = lightboxFigureRef.current;
     const bg = lightboxElRef.current;
     if (fig) {
@@ -74,23 +81,25 @@ export function ProjectDetail({
       fig.style.transform = animateBack ? 'translate3d(0, 0, 0) scale(1)' : '';
       fig.style.opacity = '';
       if (animateBack) {
-        window.setTimeout(() => {
+        const tid = window.setTimeout(() => {
           if (lightboxFigureRef.current === fig && !touchStartRef.current) {
             fig.style.transition = '';
             fig.style.transform = '';
           }
         }, 360);
+        swipeResetTimersRef.current.push(tid);
       }
     }
     if (bg) {
       bg.style.transition = animateBack ? 'background-color 0.28s var(--ease-out)' : '';
       bg.style.backgroundColor = '';
       if (animateBack) {
-        window.setTimeout(() => {
+        const tid = window.setTimeout(() => {
           if (lightboxElRef.current === bg && !touchStartRef.current) {
             bg.style.transition = '';
           }
         }, 300);
+        swipeResetTimersRef.current.push(tid);
       }
     }
   };
@@ -130,6 +139,7 @@ export function ProjectDetail({
   const stepLightbox = (delta: 1 | -1) => {
     if (lightboxIdx === null || allImages.length <= 1) return;
     playClick();
+    resetLightboxSwipeStyles(false);
     setLightboxDir(delta > 0 ? 'next' : 'prev');
     setLightboxIdx((i) =>
       i === null ? null : (i + delta + allImages.length) % allImages.length,
@@ -143,6 +153,8 @@ export function ProjectDetail({
       window.clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
+    clearSwipeResetTimers();
+    touchStartRef.current = null;
     setInfoOpen(false);
     setLightboxClosing(false);
     setLightboxIdx(null);
@@ -153,6 +165,7 @@ export function ProjectDetail({
       if (closeTimerRef.current !== null) {
         window.clearTimeout(closeTimerRef.current);
       }
+      clearSwipeResetTimers();
     };
   }, []);
 
@@ -183,6 +196,8 @@ export function ProjectDetail({
       window.clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
+    clearSwipeResetTimers();
+    touchStartRef.current = null;
     setInfoOpen(false);
     setLightboxClosing(false);
     setLightboxIdx(null);
@@ -211,7 +226,7 @@ export function ProjectDetail({
     if (!bodyEl) return;
     const isMobile = window.innerWidth <= 900;
     const maxH = window.innerHeight - (isMobile ? 88 : 56);
-    const triggerOpenH = isMobile ? 36 : 29;
+    const triggerOpenH = window.innerWidth <= 380 ? 32 : isMobile ? 36 : 29;
     setDrawerHeight(Math.min(maxH, triggerOpenH + Math.ceil(bodyEl.scrollHeight)));
   }, []);
 
@@ -644,6 +659,7 @@ export function ProjectDetail({
             onClick={closeLightbox}
             onTouchStart={(e) => {
               if (e.touches.length === 1 && !lightboxClosing) {
+                clearSwipeResetTimers();
                 touchStartRef.current = {
                   x: e.touches[0].clientX,
                   y: e.touches[0].clientY,

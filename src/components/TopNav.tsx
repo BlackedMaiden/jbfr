@@ -121,13 +121,17 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
     return () => window.clearTimeout(id);
   }, [isIntro]);
 
+  const handleHover = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse') playHover();
+  };
+
   return (
     <nav ref={navRef} className="top-nav" aria-label="Main">
       <button
         ref={brandRef}
         type="button"
         className={`ui-pill brand-mark ${isIntro ? 'is-intro-center' : ''}`}
-        onMouseEnter={playHover}
+        onPointerEnter={handleHover}
         onClick={(e) => navigateFromButton({ type: 'home' }, e)}
       >
         {SITE_CONFIG.brandMark}
@@ -137,7 +141,7 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
         <button
           type="button"
           className={`ui-pill nav-pill ${isHome ? 'is-active' : ''}`}
-          onMouseEnter={playHover}
+          onPointerEnter={handleHover}
           onClick={(e) => navigateFromButton({ type: 'home' }, e)}
           aria-current={isHome ? 'page' : undefined}
         >
@@ -150,7 +154,7 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
         <button
           type="button"
           className={`ui-pill nav-pill ${isProjects ? 'is-active' : ''}`}
-          onMouseEnter={playHover}
+          onPointerEnter={handleHover}
           onClick={(e) => navigateFromButton({ type: 'projects' }, e)}
           aria-current={isProjects ? 'page' : undefined}
         >
@@ -163,7 +167,7 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
         <button
           type="button"
           className={`ui-pill nav-pill ${isAbout ? 'is-active' : ''}`}
-          onMouseEnter={playHover}
+          onPointerEnter={handleHover}
           onClick={(e) => navigateFromButton({ type: 'about' }, e)}
           aria-current={isAbout ? 'page' : undefined}
         >
@@ -177,7 +181,7 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
       <button
         type="button"
         className={`ui-pill sound-toggle-btn ${soundOn ? 'is-on' : ''} ${isIntro ? 'is-intro-hidden' : ''}`}
-        onMouseEnter={playHover}
+        onPointerEnter={handleHover}
         onClick={toggleSound}
         aria-pressed={soundOn}
         aria-label={soundOn ? 'Turn off sound' : 'Turn on sound'}

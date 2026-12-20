@@ -41,7 +41,10 @@ export function SmoothScrollStage({
     scrollState.current.currentY = saved;
     scrollState.current.touchVel = 0;
     scrollState.current.lastWrittenY = saved;
-    if (contentRef.current) {
+    if (
+      contentRef.current &&
+      window.matchMedia('(hover: hover) and (pointer: fine)').matches
+    ) {
       contentRef.current.style.transform = `translate3d(0, ${-saved}px, 0)`;
     }
   }, [resetKey, rememberScroll]);

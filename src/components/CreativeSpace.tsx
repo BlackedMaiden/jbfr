@@ -126,6 +126,7 @@ export function CreativeSpace({
     velY: 0,
     velX: 0,
     dragging: false,
+    activePointerId: null as number | null,
     dragDist: 0,
     lastX: 0,
     lastY: 0,
@@ -192,8 +193,10 @@ export function CreativeSpace({
 
     const onPointerDown = (e: PointerEvent) => {
       if (isOutgoingRef.current) return;
+      if (!e.isPrimary) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       motionRef.current.dragging = true;
+      motionRef.current.activePointerId = e.pointerId;
       motionRef.current.dragDist = 0;
       motionRef.current.lastX = e.clientX;
       motionRef.current.lastY = e.clientY;
@@ -201,9 +204,15 @@ export function CreativeSpace({
 
     const onPointerMove = (e: PointerEvent) => {
       if (isOutgoingRef.current) return;
-      motionRef.current.pointerX = e.clientX;
-      motionRef.current.pointerY = e.clientY;
-      if (motionRef.current.dragging && motionRef.current.settled) {
+      if (e.pointerType === 'mouse') {
+        motionRef.current.pointerX = e.clientX;
+        motionRef.current.pointerY = e.clientY;
+      }
+      if (
+        motionRef.current.dragging &&
+        motionRef.current.activePointerId === e.pointerId &&
+        motionRef.current.settled
+      ) {
         const dx = e.clientX - motionRef.current.lastX;
         const dy = e.clientY - motionRef.current.lastY;
         motionRef.current.dragDist += Math.hypot(dx, dy);
@@ -220,8 +229,14 @@ export function CreativeSpace({
       }
     };
 
-    const onPointerUp = () => {
-      motionRef.current.dragging = false;
+    const onPointerUp = (e: PointerEvent) => {
+      if (
+        motionRef.current.activePointerId === null ||
+        motionRef.current.activePointerId === e.pointerId
+      ) {
+        motionRef.current.dragging = false;
+        motionRef.current.activePointerId = null;
+      }
     };
 
     const onWheel = (e: WheelEvent) => {
@@ -372,9 +387,18 @@ export function CreativeSpace({
     };
   }, []);
 
+  useEffect(() => {
+    if (!isOutgoing) return;
+    motionRef.current.dragging = false;
+    motionRef.current.activePointerId = null;
+    motionRef.current.hoveredId = null;
+    setHoveredProject(null);
+  }, [isOutgoing]);
+
   const handleCardClick = (project: Project) => {
     if (isOutgoing || motionRef.current.dragDist > 8) return;
     playClick();
+    motionRef.current.hoveredId = null;
     setHoveredProject(null);
     onSelectFavicon(project.slug);
   };
@@ -402,7 +426,8 @@ export function CreativeSpace({
             className="space-card space-card--logo"
             style={{ background: node.project.logoBg }}
             aria-label={`Open ${node.project.title}`}
-            onMouseEnter={(e) => {
+            onPointerEnter={(e) => {
+              if (e.pointerType !== 'mouse') return;
               playHover();
               motionRef.current.hoveredId = node.id;
               motionRef.current.pointerX = e.clientX;
@@ -411,7 +436,8 @@ export function CreativeSpace({
               motionRef.current.cursorY = e.clientY;
               setHoveredProject(node.project);
             }}
-            onMouseLeave={() => {
+            onPointerLeave={(e) => {
+              if (e.pointerType !== 'mouse') return;
               if (motionRef.current.hoveredId === node.id) {
                 motionRef.current.hoveredId = null;
               }

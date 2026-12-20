@@ -112,6 +112,23 @@ button,
   transform: scale(0.965);
 }
 
+.ui-pill:focus-visible,
+.project-card:focus-visible,
+.project-info-trigger:focus-visible,
+.detail-full-media:focus-visible,
+.detail-mat-cell:focus-visible,
+.ed-project-row:focus-visible,
+.ed-contact-link:focus-visible,
+.space-card:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.detail-full-media:focus-visible,
+.detail-mat-cell:focus-visible {
+  outline-offset: -2px;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .ui-pill:hover {
     background: var(--pill-hover);
@@ -336,6 +353,15 @@ button,
     opacity: 1;
     translate: 0 0;
   }
+}
+
+.route-layer--pda-in .smooth-content .projects-intro[data-reveal],
+.route-layer--pda-in .smooth-content .project-card[data-reveal],
+.route-layer--pda-in .smooth-content .about-statement[data-reveal],
+.route-layer--pda-in .smooth-content .about-byline[data-reveal],
+.route-layer--pda-in .smooth-content .about-hero__cta[data-reveal] {
+  transform: none;
+  transition: none;
 }
 
 .route-layer--pda-in .projects-intro {
@@ -1217,6 +1243,7 @@ button,
   flex: 0 0 auto;
   padding: 25px 18px 22px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   opacity: 0;
   pointer-events: none;
@@ -1423,7 +1450,7 @@ button,
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 76vh;
+  min-height: 76svh;
   cursor: zoom-in;
 }
 
@@ -1632,6 +1659,8 @@ button,
   justify-items: center;
   padding: 28px 32px 24px;
   gap: 18px;
+  touch-action: none;
+  overscroll-behavior: contain;
   animation: lightboxFade 0.4s var(--ease-expo) both;
 }
 
@@ -2306,6 +2335,7 @@ button,
   font-weight: 300;
   letter-spacing: -0.015em;
   color: var(--ink);
+  overflow-wrap: anywhere;
   transition: opacity 0.2s ease;
 }
 
@@ -2332,7 +2362,7 @@ button,
 
   .sound-toggle-btn {
     top: max(10px, env(safe-area-inset-top, 0px));
-    right: 10px;
+    right: max(10px, env(safe-area-inset-right, 0px));
   }
 
   .brand-mark {
@@ -2355,7 +2385,7 @@ button,
   /* Keep Back arrow pinned top-left cleanly beside header */
   .detail-back-btn {
     top: max(10px, env(safe-area-inset-top, 0px));
-    left: 10px;
+    left: max(10px, env(safe-area-inset-left, 0px));
     width: var(--ctrl-h);
     height: var(--ctrl-h);
     z-index: 910;
@@ -2407,7 +2437,7 @@ button,
   }
 
   .project-info-wrap.is-open .project-info-trigger {
-    height: 36px;
+    height: var(--ctrl-h);
   }
 
   .project-info-body {
@@ -2470,13 +2500,13 @@ button,
   }
 
   .detail-mat-cell {
-    min-height: 44vh;
+    min-height: 44svh;
     padding: 28px 18px;
   }
 
   .lightbox {
     grid-template-rows: minmax(0, 1fr) var(--ctrl-h);
-    padding: 20px 16px max(20px, env(safe-area-inset-bottom));
+    padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
     gap: 14px;
   }
 
@@ -2542,6 +2572,41 @@ button,
 
   .about-wordmark-wrap--footer {
     padding: 20px 12px 0;
+  }
+}
+
+@media (max-width: 380px) {
+  :root {
+    --ctrl-h: 32px;
+  }
+
+  .top-nav {
+    gap: 3px;
+  }
+
+  .sound-toggle-btn {
+    right: max(8px, env(safe-area-inset-right, 0px));
+  }
+
+  .detail-back-btn {
+    left: max(8px, env(safe-area-inset-left, 0px));
+  }
+
+  .brand-mark {
+    font-size: 13.5px;
+    padding: 0 8px;
+  }
+
+  .nav-pill {
+    padding: 0 8px;
+  }
+
+  .nav-pill__label {
+    font-size: 14px;
+  }
+
+  .about-statement {
+    font-size: 32px;
   }
 }
 

@@ -37,6 +37,7 @@ function ElasticCurveDivider({
 
   useEffect(() => {
     if (disabled) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let curBend = inverted ? 160 : -40;
     let bendVel = 0;
     let lastWritten = NaN;
@@ -151,14 +152,18 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
     try {
       await navigator.clipboard.writeText(value);
     } catch {
-      const el = document.createElement('textarea');
-      el.value = value;
-      el.style.position = 'fixed';
-      el.style.opacity = '0';
-      document.body.appendChild(el);
-      el.select();
-      document.execCommand('copy');
-      document.body.removeChild(el);
+      try {
+        const el = document.createElement('textarea');
+        el.value = value;
+        el.style.position = 'fixed';
+        el.style.opacity = '0';
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+      } catch {
+        // ignore clipboard denial in restricted WebViews
+      }
     }
     setCopiedKey(key);
     playConfirm();

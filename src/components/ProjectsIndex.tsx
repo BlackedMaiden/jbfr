@@ -87,7 +87,8 @@ export function ProjectsIndex({
               className="project-card"
               data-reveal="up"
               style={{ transitionDelay: `${60 + idx * 65}ms` }}
-              onMouseEnter={(e) => {
+              onPointerEnter={(e) => {
+                if (e.pointerType !== 'mouse') return;
                 playHover();
                 cursorPosRef.current = {
                   tx: e.clientX,
@@ -97,7 +98,10 @@ export function ProjectsIndex({
                 };
                 setHovered(true);
               }}
-              onMouseLeave={() => setHovered(false)}
+              onPointerLeave={(e) => {
+                if (e.pointerType !== 'mouse') return;
+                setHovered(false);
+              }}
               onPointerDown={() => setHovered(false)}
               onClick={(e) => handleCardClick(project, e.currentTarget)}
             >
