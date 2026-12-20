@@ -149,6 +149,44 @@ export const ABOUT_CV = {
       date: 'May 2025',
     },
   ],
+  faqs: [
+    {
+      id: 'work',
+      title: 'What kind of work do you take on?',
+      description:
+        'I build websites, e-commerce stores, booking platforms, and retail POS tools, along with Google Apps Script and AI automations that take over repetitive document or spreadsheet work. I also take on bookkeeping and accounting projects.',
+    },
+    {
+      id: 'pricing',
+      title: 'How do you price projects?',
+      description:
+        'If it is a reskin of something I have already built, ₱800 to ₱1,200 is usually enough. Custom projects built around specific requirements start at ₱2,000 and up. Send me a quick message with what you need and I will give you a proper quote.',
+    },
+    {
+      id: 'timeline',
+      title: 'How long does a typical project take?',
+      description:
+        'Reskins take about a week, and custom websites or larger systems take around two weeks. Good work takes time (and a lot of AI tokens, so I have to wait for my quota resets too).',
+    },
+    {
+      id: 'remote',
+      title: 'Are you open to remote or international clients?',
+      description:
+        'Yes. I am based in Cebu, Philippines (PHT), and I work remotely with clients across the country or overseas, including US clients like Col Paints.',
+    },
+    {
+      id: 'process',
+      title: 'How do we get started and how do payments work?',
+      description:
+        'Message me through email, phone, or any of my socials below with what you have in mind, plus any reference sites or inspirations you like. I will build a free preview first, and you only pay in full through GCash once you are happy with how it looks.',
+    },
+    {
+      id: 'why-accounting-code',
+      title: 'Why does an accountancy student build websites and software?',
+      description:
+        'It started when I got tired of doing repetitive spreadsheet and document checks by hand for school orgs, so I began automating them. Somewhere along the way I realized building working software for real businesses was a lot more fun, and it helps pay for college.',
+    },
+  ],
   availability:
     'Open for freelance web systems, workflow automation & accounting projects',
 };

@@ -1,5 +1,13 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { playConfirm } from '../utils/sound';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { playClose, playConfirm, playHover, playOpen } from '../utils/sound';
 
 /* ======================================================
    1. COPY BUTTON (beui.dev/micro-interactions/copy-button)
@@ -292,5 +300,184 @@ export function ChromaticTextReveal({
       </span>
       <span className="sr-only">{activeWord}</span>
     </span>
+  );
+}
+
+/* ======================================================
+   5. BOUNCY ACCORDION (beui.dev/components/motion/bouncy-accordion)
+   ====================================================== */
+export interface BouncyAccordionItem {
+  id: string;
+  title: ReactNode;
+  description?: ReactNode;
+  disabled?: boolean;
+}
+
+interface BouncyAccordionProps {
+  items: BouncyAccordionItem[];
+  defaultValue?: string | null;
+  collapsible?: boolean;
+  className?: string;
+}
+
+function BouncyAccordionRow({
+  item,
+  open,
+  closing,
+  startsGroup,
+  endsGroup,
+  separatedFromPrevious,
+  contentId,
+  triggerId,
+  onToggle,
+}: {
+  item: BouncyAccordionItem;
+  open: boolean;
+  closing: boolean;
+  startsGroup: boolean;
+  endsGroup: boolean;
+  separatedFromPrevious: boolean;
+  contentId: string;
+  triggerId: string;
+  onToggle: () => void;
+}) {
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const [contentHeight, setContentHeight] = useState(0);
+
+  useLayoutEffect(() => {
+    const node = contentRef.current;
+    if (!node) return;
+    const updateHeight = () => setContentHeight(node.offsetHeight);
+    updateHeight();
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const topR = startsGroup ? 24 : 0;
+  const botR = endsGroup ? 24 : 0;
+
+  return (
+    <div
+      className={`beui-acc__row ${separatedFromPrevious ? 'is-separated' : ''} ${closing ? 'is-closing' : ''}`.trim()}
+    >
+      <div
+        className={`beui-acc__card ${open ? 'is-open' : ''} ${!startsGroup ? 'is-joined-top' : ''} ${item.disabled ? 'is-disabled' : ''}`.trim()}
+        data-state={open ? 'open' : 'closed'}
+        style={{
+          borderTopLeftRadius: topR,
+          borderTopRightRadius: topR,
+          borderBottomLeftRadius: botR,
+          borderBottomRightRadius: botR,
+        }}
+      >
+        <button
+          id={triggerId}
+          type="button"
+          disabled={item.disabled}
+          aria-expanded={open}
+          aria-controls={contentId}
+          className="beui-acc__trigger"
+          onPointerEnter={(e) => {
+            if (e.pointerType === 'mouse') playHover();
+          }}
+          onClick={onToggle}
+        >
+          <span className="beui-acc__title">{item.title}</span>
+          <span className={`beui-acc__chevron ${open ? 'is-open' : ''}`} aria-hidden="true">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
+        </button>
+
+        <section
+          id={contentId}
+          aria-labelledby={triggerId}
+          aria-hidden={!open}
+          inert={!open}
+          className={`beui-acc__panel ${open ? 'is-open' : ''}`}
+          style={{
+            height: item.description ? (open ? contentHeight : 0) : 0,
+          }}
+        >
+          <div ref={contentRef} className="beui-acc__body">
+            <p className="beui-acc__desc">{item.description}</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export function BouncyAccordion({
+  items,
+  defaultValue = null,
+  collapsible = true,
+  className = '',
+}: BouncyAccordionProps) {
+  const baseId = useId();
+  const [activeValue, setActiveValue] = useState<string | null>(defaultValue);
+  const [previousValue, setPreviousValue] = useState<string | null>(defaultValue);
+  const [closedValue, setClosedValue] = useState<string | null>(null);
+
+  if (previousValue !== activeValue) {
+    setPreviousValue(activeValue);
+    setClosedValue(previousValue);
+  }
+
+  const activeIndex = items.findIndex((item) => item.id === activeValue);
+  const closedIndex = items.findIndex((item) => item.id === closedValue);
+
+  const toggleItem = useCallback(
+    (id: string) => {
+      if (activeValue === id) {
+        if (collapsible) {
+          playClose();
+          setActiveValue(null);
+        }
+        return;
+      }
+      playOpen();
+      setActiveValue(id);
+    },
+    [activeValue, collapsible],
+  );
+
+  return (
+    <div className={`beui-acc ${className}`.trim()}>
+      {items.map((item, index) => {
+        const open = activeValue === item.id;
+        const previousIsOpen = activeIndex === index - 1;
+        const nextIsOpen = activeIndex === index + 1;
+        const startsGroup = open || index === 0 || previousIsOpen;
+        const endsGroup = open || index === items.length - 1 || nextIsOpen;
+        const separatedFromPrevious = index > 0 && (open || previousIsOpen);
+
+        return (
+          <BouncyAccordionRow
+            key={item.id}
+            item={item}
+            open={open}
+            closing={closedIndex !== -1 && index >= closedIndex}
+            startsGroup={startsGroup}
+            endsGroup={endsGroup}
+            separatedFromPrevious={separatedFromPrevious}
+            contentId={`${baseId}-${item.id}-content`}
+            triggerId={`${baseId}-${item.id}-trigger`}
+            onToggle={() => toggleItem(item.id)}
+          />
+        );
+      })}
+    </div>
   );
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ABOUT_CV, PROJECTS, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
 import { playClick } from '../utils/sound';
-import { CopyMorphButton, TextReveal } from './BeuiPrimitives';
+import { BouncyAccordion, CopyMorphButton, TextReveal } from './BeuiPrimitives';
 
 interface AboutPageProps {
   isOutgoing?: boolean;
@@ -380,6 +380,18 @@ export function AboutPage({
             </div>
           </section>
 
+          {/* 06 — FAQs (beUI Bouncy Accordion) */}
+          <section className="ed-section" data-reveal="up">
+            <div className="ed-section__kicker">
+              <span className="ed-num">06</span>
+              <h2 className="ed-label">FAQs</h2>
+            </div>
+
+            <div className="ed-section__content">
+              <BouncyAccordion items={ABOUT_CV.faqs} />
+            </div>
+          </section>
+
         </div>
 
         <ElasticCurveDivider bg="var(--bg)" fill="#000000" disabled={isOutgoing} />
@@ -393,7 +405,7 @@ export function AboutPage({
               data-reveal="up"
             >
               <div className="ed-section__kicker">
-                <span className="ed-num">06</span>
+                <span className="ed-num">07</span>
                 <h2 className="ed-label">Inquiries</h2>
               </div>
 
