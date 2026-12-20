@@ -145,7 +145,7 @@ export function CreativeSpace({
       return;
     }
 
-    const duration = 1850;
+    const duration = 1280;
     const start = performance.now();
     let rafId = 0;
 
@@ -161,8 +161,8 @@ export function CreativeSpace({
         setSettled(true);
         motionRef.current.settled = true;
         motionRef.current.bloomStartTime = now;
-        motionRef.current.velY = 0.036;
-        motionRef.current.velX = 0.006;
+        motionRef.current.velY = 0.044;
+        motionRef.current.velX = 0.008;
         onIntroComplete();
       }
     };
@@ -359,14 +359,14 @@ export function CreativeSpace({
 
   return (
     <section ref={rootRef} className="space-root" aria-label="Favicons Globe">
-      <div className={`space-side-caption space-side-caption--left ${settled ? 'is-settled' : ''}`}>
-        {SITE_CONFIG.fullName}
+      <div className={`space-side-caption space-side-caption--left intro-mask ${settled ? 'is-settled' : ''}`}>
+        <span className="intro-mask__inner">{SITE_CONFIG.fullName}</span>
       </div>
-      <div className={`space-side-caption space-side-caption--right ${settled ? 'is-settled' : ''}`}>
-        {SITE_CONFIG.tagline}
+      <div className={`space-side-caption space-side-caption--right intro-mask ${settled ? 'is-settled' : ''}`}>
+        <span className="intro-mask__inner">{SITE_CONFIG.tagline}</span>
       </div>
-      <div className={`space-counter ${settled ? 'is-settled' : ''}`}>
-        {String(counter).padStart(3, '0')}
+      <div className={`space-counter intro-mask ${settled ? 'is-settled' : ''}`}>
+        <span className="intro-mask__inner">{String(counter).padStart(3, '0')}</span>
       </div>
 
       <div className="space-scene">
