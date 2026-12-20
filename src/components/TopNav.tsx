@@ -41,23 +41,6 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
     });
   };
 
-  const onMagneticMove = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (isIntro || e.pointerType !== 'mouse') return;
-    const el = e.currentTarget;
-    const r = el.getBoundingClientRect();
-    const dx = ((e.clientX - (r.left + r.width / 2)) / (r.width / 2)) * 3.5;
-    const dy = ((e.clientY - (r.top + r.height / 2)) / (r.height / 2)) * 2.5;
-    el.style.transition = 'transform 0.16s var(--ease-out)';
-    el.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)`;
-  };
-
-  const onMagneticLeave = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (isIntro) return;
-    const el = e.currentTarget;
-    el.style.transition = 'transform 0.45s var(--ease-expo)';
-    el.style.transform = '';
-  };
-
   const toggleSound = () => {
     const next = !soundOn;
     setSoundEnabled(next);
@@ -145,8 +128,6 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
         type="button"
         className={`ui-pill brand-mark ${isIntro ? 'is-intro-center' : ''}`}
         onMouseEnter={playHover}
-        onPointerMove={onMagneticMove}
-        onPointerLeave={onMagneticLeave}
         onClick={(e) => navigateFromButton({ type: 'home' }, e)}
       >
         {SITE_CONFIG.brandMark}
@@ -157,8 +138,6 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
           type="button"
           className={`ui-pill nav-pill ${isHome ? 'is-active' : ''}`}
           onMouseEnter={playHover}
-          onPointerMove={onMagneticMove}
-          onPointerLeave={onMagneticLeave}
           onClick={(e) => navigateFromButton({ type: 'home' }, e)}
           aria-current={isHome ? 'page' : undefined}
         >
@@ -172,8 +151,6 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
           type="button"
           className={`ui-pill nav-pill ${isProjects ? 'is-active' : ''}`}
           onMouseEnter={playHover}
-          onPointerMove={onMagneticMove}
-          onPointerLeave={onMagneticLeave}
           onClick={(e) => navigateFromButton({ type: 'projects' }, e)}
           aria-current={isProjects ? 'page' : undefined}
         >
@@ -187,8 +164,6 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
           type="button"
           className={`ui-pill nav-pill ${isAbout ? 'is-active' : ''}`}
           onMouseEnter={playHover}
-          onPointerMove={onMagneticMove}
-          onPointerLeave={onMagneticLeave}
           onClick={(e) => navigateFromButton({ type: 'about' }, e)}
           aria-current={isAbout ? 'page' : undefined}
         >
@@ -203,8 +178,6 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
         type="button"
         className={`ui-pill sound-toggle-btn ${soundOn ? 'is-on' : ''} ${isIntro ? 'is-intro-hidden' : ''}`}
         onMouseEnter={playHover}
-        onPointerMove={onMagneticMove}
-        onPointerLeave={onMagneticLeave}
         onClick={toggleSound}
         aria-pressed={soundOn}
         aria-label={soundOn ? 'Turn off sound' : 'Turn on sound'}

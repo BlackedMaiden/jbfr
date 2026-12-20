@@ -1,7 +1,6 @@
 :root {
   --bg: #ffffff;
   --ink: #000000;
-  --accent: #002fa7;
   --ink-70: rgba(0, 0, 0, 0.68);
   --ink-50: rgba(0, 0, 0, 0.46);
   --ink-25: rgba(0, 0, 0, 0.22);
@@ -50,11 +49,6 @@ body,
   -moz-osx-font-smoothing: grayscale;
   overscroll-behavior: none;
   overflow: hidden;
-}
-
-::selection {
-  background: var(--accent);
-  color: #ffffff;
 }
 
 body::-webkit-scrollbar,
@@ -170,17 +164,6 @@ button,
 
 .sound-toggle-btn.is-on {
   color: var(--ink);
-}
-
-.sound-toggle-btn.is-on::after {
-  content: '';
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--accent);
 }
 
 .sound-toggle-btn.is-intro-hidden {
@@ -485,127 +468,6 @@ button,
 .route-layer--flip-bg [data-reveal] {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
-}
-
-/* BeUI-inspired Word-by-Word TextReveal (slide-up + soft blur clear) */
-@keyframes textRevealWord {
-  from {
-    opacity: 0;
-    filter: blur(10px);
-    transform: translate3d(0, 40%, 0);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0px);
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.text-reveal {
-  display: inline;
-  opacity: 1 !important;
-  transform: none !important;
-}
-
-.text-reveal__word {
-  display: inline-block;
-  opacity: 0;
-  filter: blur(10px);
-  transform: translate3d(0, 40%, 0);
-  will-change: transform, opacity, filter;
-  transition:
-    opacity 0.68s var(--ease-expo),
-    filter 0.68s var(--ease-expo),
-    transform 0.78s var(--ease-expo);
-}
-
-.text-reveal.is-revealed .text-reveal__word,
-.route-layer--outgoing .text-reveal__word,
-.route-layer--flip-bg .text-reveal__word {
-  opacity: 1;
-  filter: blur(0px);
-  transform: translate3d(0, 0, 0);
-}
-
-.text-reveal__word--immediate {
-  transition: none;
-  animation: textRevealWord 0.78s var(--ease-expo) both;
-}
-
-/* Signature sacré bleu subtle cobalt accent */
-.sacre-accent {
-  position: relative;
-}
-
-.sacre-accent::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0.04em;
-  height: 1.5px;
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 0.45s var(--ease-expo);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .about-statement:hover .sacre-accent::after {
-    transform: scaleX(1);
-  }
-}
-
-/* Razor-thin cobalt scroll progress hairline */
-.scroll-progress {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1.5px;
-  z-index: 902;
-  background: var(--accent);
-  opacity: 0;
-  transform: scaleX(0);
-  transform-origin: left center;
-  pointer-events: none;
-  transition: opacity 0.3s ease;
-  will-change: transform, opacity;
-}
-
-/* Floating editorial thumbnail preview on About -> Selected Systems hover */
-.ed-hover-preview {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 840;
-  width: 248px;
-  aspect-ratio: 16 / 10;
-  border-radius: 10px;
-  overflow: hidden;
-  pointer-events: none;
-  background: #ffffff;
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.06);
-  opacity: 0;
-  transition: opacity 0.28s var(--ease-expo);
-  will-change: transform, opacity;
-}
-
-.ed-hover-preview.is-visible {
-  opacity: 1;
-}
-
-.ed-hover-preview img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-@media (hover: none), (pointer: coarse) {
-  .ed-hover-preview {
-    display: none;
-  }
 }
 
 /* ======================================================
@@ -2616,12 +2478,9 @@ button,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-reveal],
-  .text-reveal__word {
+  [data-reveal] {
     opacity: 1 !important;
-    filter: none !important;
     transform: none !important;
-    animation: none !important;
     transition: none !important;
   }
 
