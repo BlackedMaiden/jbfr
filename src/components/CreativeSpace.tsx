@@ -4,6 +4,7 @@ import {
   getSoundPreference,
   playClick,
   playHover,
+  playOpen,
   playReveal,
   playScrub,
   setSoundEnabled,
@@ -129,6 +130,7 @@ export function CreativeSpace({
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const cursorRef = useRef<HTMLDivElement | null>(null);
   const isOutgoingRef = useRef(isOutgoing);
+  const gatherTimerRef = useRef<number | null>(null);
   const revealTimerRef = useRef<number | null>(null);
   isOutgoingRef.current = isOutgoing;
 
@@ -184,7 +186,15 @@ export function CreativeSpace({
     }
 
     fireWaveReveal(origin);
+    if (gatherTimerRef.current !== null) window.clearTimeout(gatherTimerRef.current);
     if (revealTimerRef.current !== null) window.clearTimeout(revealTimerRef.current);
+    if (withSound) {
+      // Soft rising whoosh during the 0.42s gather phase
+      gatherTimerRef.current = window.setTimeout(() => {
+        playOpen();
+        gatherTimerRef.current = null;
+      }, 60);
+    }
     // Sync ring explosion, jbfr glide, and glass reveal sound to exact wave release (0.42s gather)
     revealTimerRef.current = window.setTimeout(() => {
       launch();
@@ -243,6 +253,10 @@ export function CreativeSpace({
     rafId = requestAnimationFrame(step);
     return () => {
       cancelAnimationFrame(rafId);
+      if (gatherTimerRef.current !== null) {
+        window.clearTimeout(gatherTimerRef.current);
+        gatherTimerRef.current = null;
+      }
       if (revealTimerRef.current !== null) {
         window.clearTimeout(revealTimerRef.current);
         revealTimerRef.current = null;
@@ -495,8 +509,15 @@ export function CreativeSpace({
     onSelectFavicon(project.slug);
   };
 
+  const isDarkCanvas = !settled && !waveOrigin;
+  const isDarkChrome = !settled;
+
   return (
-    <section ref={rootRef} className="space-root" aria-label="Favicons Globe">
+    <section
+      ref={rootRef}
+      className={`space-root ${isDarkChrome ? 'space-root--dark' : ''} ${isDarkCanvas ? 'space-root--dark-bg' : ''}`}
+      aria-label="Favicons Globe"
+    >
       <div className={`space-side-caption space-side-caption--left intro-mask ${settled ? 'is-settled' : ''}`}>
         <span className="intro-mask__inner">{SITE_CONFIG.fullName}</span>
       </div>
@@ -516,6 +537,9 @@ export function CreativeSpace({
           <button
             type="button"
             className="ui-pill intro-sound-gate__yes"
+            onPointerEnter={(e) => {
+              if (e.pointerType === 'mouse') playHover();
+            }}
             onClick={(e) => {
               const r = e.currentTarget.getBoundingClientRect();
               releaseIntro(true, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
@@ -526,6 +550,9 @@ export function CreativeSpace({
           <button
             type="button"
             className="intro-sound-gate__no"
+            onPointerEnter={(e) => {
+              if (e.pointerType === 'mouse') playHover();
+            }}
             onClick={(e) => {
               const r = e.currentTarget.getBoundingClientRect();
               releaseIntro(false, { x: r.left + r.width / 2, y: r.top + r.height / 2 });

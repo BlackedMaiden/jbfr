@@ -187,6 +187,37 @@ export function WaveRevealOverlay({
 
       ctx.clearRect(0, 0, w, h);
 
+      // 0. Dark-to-light wipe: keep obsidian #000000 outside the expanding rippled wave
+      if (progress < 0.995) {
+        const darkAlpha = progress < 0.85 ? 1 : 1 - smooth(0.85, 0.995, progress);
+        if (darkAlpha > 0.005) {
+          ctx.save();
+          ctx.globalAlpha = darkAlpha;
+          ctx.fillStyle = '#000000';
+          ctx.beginPath();
+          ctx.rect(0, 0, w, h);
+          if (released > 0.001 && radius > 1) {
+            const rippleAmp = 10 * (1 - progress * 0.4);
+            for (let i = 0; i <= SEGMENTS; i++) {
+              const a = (i / SEGMENTS) * Math.PI * 2;
+              const ripple =
+                rippleAmp *
+                (0.55 * Math.sin(a * 5 + time * 2.2) +
+                  0.3 * Math.sin(a * 3 - time * 1.5) +
+                  0.15 * Math.sin(a * 8 + time * 3.1));
+              const r = Math.max(0.5, radius + ripple);
+              const px = ox + Math.cos(a) * r;
+              const py = oy + Math.sin(a) * r;
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+          }
+          ctx.fill('evenodd');
+          ctx.restore();
+        }
+      }
+
       // 1. Gathering light orb at the pressed button
       if (gatherOpacity > 0.01) {
         ctx.save();
@@ -214,34 +245,34 @@ export function WaveRevealOverlay({
         traceRippledRing(ctx, ox, oy, Math.max(1, radius - 42), time, rippleAmp, 0.5);
         ctx.strokeStyle = conic;
         ctx.lineWidth = Math.min(260, 96 + radius * 0.22);
-        ctx.globalAlpha = bandOpacity * 0.14;
+        ctx.globalAlpha = bandOpacity * 0.22;
         ctx.stroke();
 
         // Mid soft tail glow
         traceRippledRing(ctx, ox, oy, Math.max(1, radius - 22), time, rippleAmp, 0.3);
         ctx.strokeStyle = conic;
         ctx.lineWidth = Math.min(150, 56 + radius * 0.12);
-        ctx.globalAlpha = bandOpacity * 0.26;
+        ctx.globalAlpha = bandOpacity * 0.38;
         ctx.stroke();
 
         // Main chromatic rippled crest
         traceRippledRing(ctx, ox, oy, radius, time, rippleAmp);
         ctx.strokeStyle = conic;
         ctx.lineWidth = Math.min(84, 24 + radius * 0.07);
-        ctx.globalAlpha = bandOpacity * 0.52;
+        ctx.globalAlpha = bandOpacity * 0.72;
         ctx.stroke();
 
         // Ahead pink & behind sky chromatic fringes (zero SVG filter lag)
         traceRippledRing(ctx, ox, oy, radius + 16, time, rippleAmp, 0.25);
-        ctx.strokeStyle = 'rgba(255, 122, 182, 0.42)';
+        ctx.strokeStyle = 'rgba(255, 122, 182, 0.52)';
         ctx.lineWidth = 22;
-        ctx.globalAlpha = bandOpacity * 0.45;
+        ctx.globalAlpha = bandOpacity * 0.58;
         ctx.stroke();
 
         traceRippledRing(ctx, ox, oy, Math.max(1, radius - 18), time, rippleAmp, -0.25);
-        ctx.strokeStyle = 'rgba(90, 190, 255, 0.38)';
+        ctx.strokeStyle = 'rgba(90, 190, 255, 0.46)';
         ctx.lineWidth = 26;
-        ctx.globalAlpha = bandOpacity * 0.45;
+        ctx.globalAlpha = bandOpacity * 0.56;
         ctx.stroke();
 
         // Bright white-hot core seam + soft white halo
@@ -249,11 +280,11 @@ export function WaveRevealOverlay({
           traceRippledRing(ctx, ox, oy, radius, time, rippleAmp * 0.85);
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 22;
-          ctx.globalAlpha = coreOpacity * 0.32;
+          ctx.globalAlpha = coreOpacity * 0.38;
           ctx.stroke();
 
           ctx.lineWidth = 6;
-          ctx.globalAlpha = coreOpacity * 0.86;
+          ctx.globalAlpha = coreOpacity * 0.92;
           ctx.stroke();
         }
         ctx.restore();

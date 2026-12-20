@@ -201,6 +201,10 @@ button,
   font-size: 14px;
   font-weight: 500;
   letter-spacing: -0.02em;
+  transition:
+    background 0.22s ease,
+    color 0.42s var(--ease-out) 0.14s,
+    transform 0.14s var(--ease-out);
   will-change: transform;
 }
 
@@ -215,9 +219,11 @@ button,
 
 .brand-mark.is-intro-center {
   background: transparent;
+  color: #ffffff;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   pointer-events: none;
+  transition: none;
   animation: introBrandEnter 0.55s var(--ease-expo) 0.06s both;
 }
 
@@ -582,6 +588,39 @@ button,
   user-select: none;
   cursor: grab;
   touch-action: none;
+}
+
+.space-root--dark-bg {
+  background: #000000;
+}
+
+.space-root--dark .space-side-caption {
+  color: #ffffff;
+}
+
+.space-root--dark .space-counter,
+.space-root--dark .intro-sound-gate__no {
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.space-root--dark .intro-sound-gate__yes {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .space-root--dark .intro-sound-gate__yes:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+
+  .space-root--dark .intro-sound-gate__no:hover {
+    color: #ffffff;
+  }
+}
+
+.space-root--dark .space-card {
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
 }
 
 .space-root:active {
@@ -3016,12 +3055,12 @@ button,
   animation: beuiChromaticSweep 1.2s var(--ease-in-out) both;
 }
 
-/* 5. Intro Wave Reveal (zero-lag single canvas overlay) */
+/* 5. Intro Wave Reveal (zero-lag single canvas dark-to-light wipe) */
 .beui-wave-canvas {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 40;
+  z-index: 8;
   pointer-events: none;
 }

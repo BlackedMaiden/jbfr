@@ -112,7 +112,8 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
       wasIntroRef.current = false;
       // Start from exact center, then glide smoothly up into top-nav resting position
       requestAnimationFrame(() => {
-        el.style.transition = 'transform 0.92s cubic-bezier(0.76, 0, 0.24, 1)';
+        el.style.transition =
+          'transform 0.92s cubic-bezier(0.76, 0, 0.24, 1), color 0.42s cubic-bezier(0.23, 1, 0.32, 1) 0.18s';
         el.style.transform = 'translate3d(0, 0, 0)';
       });
     } else {
