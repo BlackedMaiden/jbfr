@@ -77,7 +77,7 @@ interface SoundRecipe {
   build: (voice: Voice) => void;
 }
 
-const MASTER_GAIN = 0.16;
+const MASTER_GAIN = 0.3;
 const SILENT = 0.0001;
 const SETTLE = 0.015;
 const ROOM_LENGTH = 0.3;
@@ -310,19 +310,27 @@ function defineSound({ vary = 0, room = 0.12, build }: SoundRecipe) {
     const context = getContext(force);
     if (!context) return;
 
-    const destination = getOutput(context);
-    const output = context.createGain();
-    output.gain.value = MASTER_GAIN * volume;
-    output.connect(destination);
+    const run = () => {
+      const destination = getOutput(context);
+      const output = context.createGain();
+      output.gain.value = MASTER_GAIN * volume;
+      output.connect(destination);
 
-    if (room > 0) {
-      const send = context.createGain();
-      send.gain.value = room * ROOM_GAIN;
-      output.connect(send).connect(getRoom(context, destination));
+      if (room > 0) {
+        const send = context.createGain();
+        send.gain.value = room * ROOM_GAIN;
+        output.connect(send).connect(getRoom(context, destination));
+      }
+
+      const spread = vary ? 1 + (Math.random() * 2 - 1) * vary : 1;
+      build(voiceFor(context, output, context.currentTime + 0.008, pitch * spread));
+    };
+
+    if (context.state === 'suspended') {
+      void context.resume().then(run).catch(() => {});
+    } else {
+      run();
     }
-
-    const spread = vary ? 1 + (Math.random() * 2 - 1) * vary : 1;
-    build(voiceFor(context, output, context.currentTime + 0.005, pitch * spread));
   };
 }
 
@@ -380,6 +388,16 @@ const reveal = defineSound({
     v.click({ freq: 4200, q: 1.8, decay: 0.003, gain: 0.25 });
     v.tone({ freq: 587.3, to: 1174.6, glide: 0.08, attack: 0.01, decay: 0.14, gain: 0.45 });
     v.strike({ freq: 1760, material: 'glass', at: 0.06, decay: 0.14, gain: 0.4 });
+  },
+});
+
+const waveBurst = defineSound({
+  room: 0.26,
+  build: (v) => {
+    v.noise({ freq: 460, to: 3200, q: 0.9, attack: 0.04, decay: 0.32, gain: 0.65 });
+    v.tone({ freq: 293.66, to: 587.33, glide: 0.18, attack: 0.02, decay: 0.28, gain: 0.36 });
+    v.strike({ freq: 1174.66, material: 'glass', at: 0.04, decay: 0.22, gain: 0.34 });
+    v.strike({ freq: 1760, material: 'glass', at: 0.1, decay: 0.26, gain: 0.28 });
   },
 });
 
@@ -481,6 +499,10 @@ export function playClose(): void {
 
 export function playReveal(): void {
   reveal();
+}
+
+export function playWaveBurst(): void {
+  waveBurst();
 }
 
 export function playSwipe(dir: 1 | -1 = 1): void {

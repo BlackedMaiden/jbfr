@@ -6,15 +6,15 @@ import { MutableRefObject, RefObject, useLayoutEffect, useRef } from 'react';
 // at 60–120fps with zero SVG feDisplacementMap lag.
 
 const COLORS = ['#ffc915', '#7ec4ff', '#eb64a0', '#ffb07a', '#7fd9ee'];
-const GATHER_S = 0.42;
-const TRAVEL_S = 1.6;
-const LINGER_S = 0.9;
-const PULL = 0.962;
+const GATHER_S = 0.22;
+const TRAVEL_S = 1.48;
+const LINGER_S = 0.82;
+const PULL = 0.968;
 const OVERSHOOT = 140;
 const ARC = 1.45;
 const DOTS = 26;
 const SPARKS = 44;
-const SPARK_LIFE_S = 0.9;
+const SPARK_LIFE_S = 0.85;
 
 export interface LiveWaveState {
   active: boolean;
@@ -301,46 +301,156 @@ function compileShader(
 }
 
 interface WaveRevealOverlayProps {
-  origin: { x: number; y: number };
-  mode?: 'vertical' | 'center';
+  trigger: { x: number; y: number; mode: 'vertical' | 'center' } | null;
   stageRef: RefObject<HTMLElement | null>;
   waveStateRef?: MutableRefObject<LiveWaveState>;
+  onRelease?: () => void;
   onComplete: () => void;
 }
 
 export function WaveRevealOverlay({
-  origin,
-  mode = 'vertical',
+  trigger,
   stageRef,
   waveStateRef,
+  onRelease,
   onComplete,
 }: WaveRevealOverlayProps) {
   const glCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const sparkCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const glResourcesRef = useRef<{
+    gl: WebGLRenderingContext;
+    program: WebGLProgram;
+    quadBuf: WebGLBuffer;
+    locs: Record<string, WebGLUniformLocation | null>;
+  } | null>(null);
+  const releaseRef = useRef(onRelease);
   const completeRef = useRef(onComplete);
+  releaseRef.current = onRelease;
   completeRef.current = onComplete;
 
+  // Pre-warm WebGL context, framebuffer & compiled shader on mount (during 001->100) so clicking has 0ms hitch!
   useLayoutEffect(() => {
     const glCanvas = glCanvasRef.current;
     const sparkCanvas = sparkCanvasRef.current;
     if (!glCanvas || !sparkCanvas) return;
 
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    const w = Math.round(window.innerWidth * dpr);
+    const h = Math.round(window.innerHeight * dpr);
+    glCanvas.width = w;
+    glCanvas.height = h;
+    sparkCanvas.width = w;
+    sparkCanvas.height = h;
+
+    const gl = glCanvas.getContext('webgl', {
+      alpha: true,
+      premultipliedAlpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'high-performance',
+    });
+    if (!gl) return;
+
+    const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+    if (!vs || !fs) {
+      if (vs) gl.deleteShader(vs);
+      if (fs) gl.deleteShader(fs);
+      return;
+    }
+
+    const program = gl.createProgram();
+    if (!program) {
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      return;
+    }
+
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl.deleteProgram(program);
+      return;
+    }
+
+    gl.useProgram(program);
+    const quadBuf = gl.createBuffer();
+    if (!quadBuf) {
+      gl.deleteProgram(program);
+      return;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+      gl.STATIC_DRAW,
+    );
+    const aPos = gl.getAttribLocation(program, 'aPos');
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+    const locs: Record<string, WebGLUniformLocation | null> = {};
+    for (const name of [
+      'uRes',
+      'uDpr',
+      'uOrigin',
+      'uArc',
+      'uIsCenter',
+      'uTime',
+      'uRadius',
+      'uProgress',
+      'uReleased',
+      'uBandOpacity',
+      'uCoreOpacity',
+      'uRimOpacity',
+      'uGatherOpacity',
+      'uGatherScale',
+    ]) {
+      locs[name] = gl.getUniformLocation(program, name);
+    }
+
+    glResourcesRef.current = { gl, program, quadBuf, locs };
+
+    return () => {
+      gl.deleteProgram(program);
+      gl.deleteBuffer(quadBuf);
+      glResourcesRef.current = null;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!trigger) return;
+    const glCanvas = glCanvasRef.current;
+    const sparkCanvas = sparkCanvasRef.current;
+    if (!glCanvas || !sparkCanvas) return;
+
     const stageEl = stageRef.current;
-    const ox = origin.x;
-    const oy = origin.y;
+    const ox = trigger.x;
+    const oy = trigger.y;
     const w = window.innerWidth;
     const h = window.innerHeight;
     const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    const targetW = Math.round(w * dpr);
+    const targetH = Math.round(h * dpr);
 
-    glCanvas.width = Math.round(w * dpr);
-    glCanvas.height = Math.round(h * dpr);
-    sparkCanvas.width = Math.round(w * dpr);
-    sparkCanvas.height = Math.round(h * dpr);
+    if (glCanvas.width !== targetW || glCanvas.height !== targetH) {
+      glCanvas.width = targetW;
+      glCanvas.height = targetH;
+    }
+    if (sparkCanvas.width !== targetW || sparkCanvas.height !== targetH) {
+      sparkCanvas.width = targetW;
+      sparkCanvas.height = targetH;
+    }
 
     const sparkCtx = sparkCanvas.getContext('2d');
     if (sparkCtx) sparkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const isCenter = mode === 'center';
+    const isCenter = trigger.mode === 'center';
     const arcX = isCenter ? 1 : ARC;
     const arcY = 1;
 
@@ -355,74 +465,16 @@ export function WaveRevealOverlay({
     }
     const reach = far + OVERSHOOT;
 
-    // Setup WebGL1 shader program
-    const gl = glCanvas.getContext('webgl', {
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      powerPreference: 'high-performance',
-    });
-
-    let program: WebGLProgram | null = null;
-    let quadBuf: WebGLBuffer | null = null;
-    const locs: Record<string, WebGLUniformLocation | null> = {};
-
-    if (gl) {
-      const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
-      const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
-      if (vs && fs) {
-        program = gl.createProgram();
-        if (program) {
-          gl.attachShader(program, vs);
-          gl.attachShader(program, fs);
-          gl.linkProgram(program);
-          if (gl.getProgramParameter(program, gl.LINK_STATUS)) {
-            gl.useProgram(program);
-            quadBuf = gl.createBuffer();
-            gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
-            gl.bufferData(
-              gl.ARRAY_BUFFER,
-              new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
-              gl.STATIC_DRAW,
-            );
-            const aPos = gl.getAttribLocation(program, 'aPos');
-            gl.enableVertexAttribArray(aPos);
-            gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-
-            for (const name of [
-              'uRes',
-              'uDpr',
-              'uOrigin',
-              'uArc',
-              'uIsCenter',
-              'uTime',
-              'uRadius',
-              'uProgress',
-              'uReleased',
-              'uBandOpacity',
-              'uCoreOpacity',
-              'uRimOpacity',
-              'uGatherOpacity',
-              'uGatherScale',
-            ]) {
-              locs[name] = gl.getUniformLocation(program, name);
-            }
-            gl.viewport(0, 0, glCanvas.width, glCanvas.height);
-            gl.uniform2f(locs.uRes, w, h);
-            gl.uniform1f(locs.uDpr, dpr);
-            gl.uniform2f(locs.uOrigin, ox, oy);
-            gl.uniform2f(locs.uArc, arcX, arcY);
-            gl.uniform1f(locs.uIsCenter, isCenter ? 1 : 0);
-          } else {
-            gl.deleteProgram(program);
-            program = null;
-          }
-        }
-        gl.deleteShader(vs);
-        gl.deleteShader(fs);
-      }
+    const res = glResourcesRef.current;
+    if (res) {
+      const { gl, program, locs } = res;
+      gl.useProgram(program);
+      gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+      gl.uniform2f(locs.uRes, w, h);
+      gl.uniform1f(locs.uDpr, dpr);
+      gl.uniform2f(locs.uOrigin, ox, oy);
+      gl.uniform2f(locs.uArc, arcX, arcY);
+      gl.uniform1f(locs.uIsCenter, isCenter ? 1 : 0);
     }
 
     const dots: Dot[] = Array.from({ length: DOTS }, (_, idx) => ({
@@ -448,21 +500,26 @@ export function WaveRevealOverlay({
 
     const totalS = GATHER_S + TRAVEL_S + LINGER_S;
     const start = performance.now();
+    let releasedFired = false;
     let rafId = 0;
 
     const tick = (now: number) => {
       const time = Math.min(totalS, (now - start) / 1000);
+      if (!releasedFired && time >= GATHER_S) {
+        releasedFired = true;
+        releaseRef.current?.();
+      }
       const progress = clamp01((time - GATHER_S) / TRAVEL_S);
       const front = waveEase(progress);
       const radius = Math.max(0.5, front * reach);
-      const released = smooth(GATHER_S, GATHER_S + 0.14, time);
+      const released = smooth(GATHER_S, GATHER_S + 0.12, time);
       const bandOpacity = released * (1 - smooth(0.62, 1, progress));
       const coreOpacity = bandOpacity * smooth(24, 110, radius);
       const energy = released * (1 - smooth(0.45, 1, progress));
       const rimOpacity =
         released * (1 - smooth(0, LINGER_S, time - GATHER_S - TRAVEL_S));
       const gatherOpacity =
-        0.72 * smooth(0, GATHER_S, time) * (1 - smooth(GATHER_S, GATHER_S + 0.3, time));
+        0.78 * smooth(0, GATHER_S, time) * (1 - smooth(GATHER_S, GATHER_S + 0.24, time));
       const gatherScale = 0.55 + 0.45 * smooth(0, GATHER_S, time);
 
       // Share exact wave crest geometry with CreativeSpace for zero-lag analytical 3D logo swell
@@ -475,7 +532,7 @@ export function WaveRevealOverlay({
         waveStateRef.current.energy = energy;
       }
 
-      // Physical anticipation pull toward button -> damped spring release (exact beUI PULL = 0.962)
+      // Physical anticipation pull toward button -> damped spring release
       if (stageEl) {
         let s = 1;
         if (time < GATHER_S) {
@@ -488,7 +545,8 @@ export function WaveRevealOverlay({
       }
 
       // GPU WebGL fragment shader pass (<0.2ms/frame)
-      if (gl && program) {
+      if (res) {
+        const { gl, locs } = res;
         gl.uniform1f(locs.uTime, time);
         gl.uniform1f(locs.uRadius, radius);
         gl.uniform1f(locs.uProgress, progress);
@@ -557,7 +615,8 @@ export function WaveRevealOverlay({
       }
     };
 
-    rafId = requestAnimationFrame(tick);
+    // Draw frame 0 synchronously on click so the dark wipe + gather orb appear on the exact click frame!
+    tick(start);
     return () => {
       cancelAnimationFrame(rafId);
       if (waveStateRef) waveStateRef.current.active = false;
@@ -566,15 +625,23 @@ export function WaveRevealOverlay({
         stageEl.style.transformOrigin = '';
         stageEl.style.willChange = '';
       }
-      if (gl && program) gl.deleteProgram(program);
-      if (gl && quadBuf) gl.deleteBuffer(quadBuf);
     };
-  }, [origin.x, origin.y, mode, stageRef, waveStateRef]);
+  }, [trigger, stageRef, waveStateRef]);
 
   return (
     <>
-      <canvas ref={glCanvasRef} className="beui-wave-canvas" aria-hidden="true" />
-      <canvas ref={sparkCanvasRef} className="beui-wave-sparks" aria-hidden="true" />
+      <canvas
+        ref={glCanvasRef}
+        className="beui-wave-canvas"
+        style={trigger ? undefined : { visibility: 'hidden' }}
+        aria-hidden="true"
+      />
+      <canvas
+        ref={sparkCanvasRef}
+        className="beui-wave-sparks"
+        style={trigger ? undefined : { visibility: 'hidden' }}
+        aria-hidden="true"
+      />
     </>
   );
 }

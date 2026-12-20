@@ -5,8 +5,8 @@ import {
   playClick,
   playHover,
   playOpen,
-  playReveal,
   playScrub,
+  playWaveBurst,
   setSoundEnabled,
 } from '../utils/sound';
 import { LiveWaveState, WaveRevealOverlay } from './WaveRevealOverlay';
@@ -126,6 +126,7 @@ export function CreativeSpace({
     y: number;
     mode: 'vertical' | 'center';
   } | null>(null);
+  const [waveDone, setWaveDone] = useState(skipIntro);
   const [counter, setCounter] = useState(skipIntro ? 100 : 1);
   const [hoveredProject, setHoveredProject] = useState<Project | null>(null);
 
@@ -134,8 +135,7 @@ export function CreativeSpace({
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const cursorRef = useRef<HTMLDivElement | null>(null);
   const isOutgoingRef = useRef(isOutgoing);
-  const gatherTimerRef = useRef<number | null>(null);
-  const revealTimerRef = useRef<number | null>(null);
+  const pendingSoundRef = useRef(false);
   const waveStateRef = useRef<LiveWaveState>({
     active: false,
     ox: 0,
@@ -183,41 +183,36 @@ export function CreativeSpace({
     nodeFocus: new Float32Array(GLOBE_COUNT).fill(1),
   });
 
+  const launchBloom = () => {
+    setSettled(true);
+    motionRef.current.settled = true;
+    motionRef.current.bloomStartTime = performance.now();
+    motionRef.current.velY = 0.044;
+    motionRef.current.velX = 0.008;
+    onIntroComplete();
+    if (pendingSoundRef.current) {
+      pendingSoundRef.current = false;
+      playWaveBurst();
+    }
+  };
+
   const releaseIntro = (withSound: boolean, origin?: { x: number; y: number }) => {
     setSoundEnabled(withSound, !withSound);
     setAwaitingSound(false);
+    pendingSoundRef.current = withSound;
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const launch = () => {
-      setSettled(true);
-      motionRef.current.settled = true;
-      motionRef.current.bloomStartTime = performance.now();
-      motionRef.current.velY = 0.044;
-      motionRef.current.velX = 0.008;
-      onIntroComplete();
-      if (withSound) playReveal();
-    };
-
     if (reduced) {
-      launch();
+      setWaveDone(true);
+      launchBloom();
       return;
     }
 
-    fireWaveReveal(origin);
-    if (gatherTimerRef.current !== null) window.clearTimeout(gatherTimerRef.current);
-    if (revealTimerRef.current !== null) window.clearTimeout(revealTimerRef.current);
     if (withSound) {
-      // Soft rising whoosh during the 0.42s gather phase
-      gatherTimerRef.current = window.setTimeout(() => {
-        playOpen();
-        gatherTimerRef.current = null;
-      }, 60);
+      // Soft rising whoosh during the 0.22s gather pull
+      playOpen();
     }
-    // Sync ring explosion, jbfr glide, and glass reveal sound to exact wave release (0.42s gather)
-    revealTimerRef.current = window.setTimeout(() => {
-      launch();
-      revealTimerRef.current = null;
-    }, 420);
+    fireWaveReveal(origin);
   };
 
   // Choreographed 001 -> 100 counter & optional sound gate before bloom
@@ -246,6 +241,7 @@ export function CreativeSpace({
       } else {
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (reduced) {
+          setWaveDone(true);
           setSettled(true);
           motionRef.current.settled = true;
           motionRef.current.bloomStartTime = now;
@@ -253,17 +249,8 @@ export function CreativeSpace({
           motionRef.current.velX = 0.008;
           onIntroComplete();
         } else {
+          pendingSoundRef.current = getSoundPreference() === 'on';
           fireWaveReveal();
-          if (revealTimerRef.current !== null) window.clearTimeout(revealTimerRef.current);
-          revealTimerRef.current = window.setTimeout(() => {
-            setSettled(true);
-            motionRef.current.settled = true;
-            motionRef.current.bloomStartTime = performance.now();
-            motionRef.current.velY = 0.044;
-            motionRef.current.velX = 0.008;
-            onIntroComplete();
-            revealTimerRef.current = null;
-          }, 420);
         }
       }
     };
@@ -271,14 +258,6 @@ export function CreativeSpace({
     rafId = requestAnimationFrame(step);
     return () => {
       cancelAnimationFrame(rafId);
-      if (gatherTimerRef.current !== null) {
-        window.clearTimeout(gatherTimerRef.current);
-        gatherTimerRef.current = null;
-      }
-      if (revealTimerRef.current !== null) {
-        window.clearTimeout(revealTimerRef.current);
-        revealTimerRef.current = null;
-      }
     };
   }, [skipIntro, onIntroComplete]);
 
@@ -599,13 +578,16 @@ export function CreativeSpace({
         </div>
       )}
 
-      {waveOrigin && (
+      {!waveDone && (
         <WaveRevealOverlay
-          origin={waveOrigin}
-          mode={waveOrigin.mode}
+          trigger={waveOrigin}
           stageRef={sceneRef}
           waveStateRef={waveStateRef}
-          onComplete={() => setWaveOrigin(null)}
+          onRelease={launchBloom}
+          onComplete={() => {
+            setWaveOrigin(null);
+            setWaveDone(true);
+          }}
         />
       )}
 
