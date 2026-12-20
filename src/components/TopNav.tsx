@@ -27,6 +27,14 @@ export function TopNav({ route, isIntro, onNavigate }: TopNavProps) {
   const wasIntroRef = useRef(isIntro);
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
 
+  useEffect(() => {
+    const onSoundChange = (e: Event) => {
+      setSoundOn(Boolean((e as CustomEvent<boolean>).detail));
+    };
+    window.addEventListener('jbfr-sound-change', onSoundChange);
+    return () => window.removeEventListener('jbfr-sound-change', onSoundChange);
+  }, []);
+
   const isSameRoute = (a: ActiveRoute, b: ActiveRoute) =>
     a.type === b.type && (a.type !== 'project' || (b.type === 'project' && a.slug === b.slug));
 

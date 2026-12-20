@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { PROJECTS, Project, SITE_CONFIG } from '../data/portfolio';
-import { playClick, playHover, playScrub } from '../utils/sound';
+import {
+  getSoundPreference,
+  playClick,
+  playHover,
+  playReveal,
+  playScrub,
+  setSoundEnabled,
+} from '../utils/sound';
 
 export interface TileFlipPayload {
   slug: string;
@@ -111,6 +118,7 @@ export function CreativeSpace({
   onSelectFavicon,
 }: CreativeSpaceProps) {
   const [settled, setSettled] = useState(skipIntro);
+  const [awaitingSound, setAwaitingSound] = useState(false);
   const [counter, setCounter] = useState(skipIntro ? 100 : 1);
   const [hoveredProject, setHoveredProject] = useState<Project | null>(null);
 
@@ -118,6 +126,7 @@ export function CreativeSpace({
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const cursorRef = useRef<HTMLDivElement | null>(null);
   const isOutgoingRef = useRef(isOutgoing);
+  const revealTimerRef = useRef<number | null>(null);
   isOutgoingRef.current = isOutgoing;
 
   const motionRef = useRef({
@@ -144,7 +153,25 @@ export function CreativeSpace({
     nodeFocus: new Float32Array(GLOBE_COUNT).fill(1),
   });
 
-  // Choreographed 001 -> 100 counter & bloom trigger
+  const releaseIntro = (withSound: boolean) => {
+    setSoundEnabled(withSound, !withSound);
+    setAwaitingSound(false);
+    setSettled(true);
+    motionRef.current.settled = true;
+    motionRef.current.bloomStartTime = performance.now();
+    motionRef.current.velY = 0.044;
+    motionRef.current.velX = 0.008;
+    onIntroComplete();
+    if (withSound) {
+      if (revealTimerRef.current !== null) window.clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = window.setTimeout(() => {
+        playReveal();
+        revealTimerRef.current = null;
+      }, 90);
+    }
+  };
+
+  // Choreographed 001 -> 100 counter & optional sound gate before bloom
   useEffect(() => {
     if (skipIntro) {
       motionRef.current.bootProgress = 1;
@@ -165,6 +192,8 @@ export function CreativeSpace({
 
       if (raw < 1) {
         rafId = requestAnimationFrame(step);
+      } else if (getSoundPreference() === null) {
+        setAwaitingSound(true);
       } else {
         setSettled(true);
         motionRef.current.settled = true;
@@ -176,8 +205,32 @@ export function CreativeSpace({
     };
 
     rafId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (revealTimerRef.current !== null) {
+        window.clearTimeout(revealTimerRef.current);
+        revealTimerRef.current = null;
+      }
+    };
   }, [skipIntro, onIntroComplete]);
+
+  // Allow Enter / Escape to answer the sound prompt quickly
+  useEffect(() => {
+    if (!awaitingSound) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Enter') {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === 'BUTTON') return;
+        e.preventDefault();
+        releaseIntro(true);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        releaseIntro(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [awaitingSound]);
 
   // 60fps 3D Fibonacci Sphere with infinite 2D trackball rotation
   useEffect(() => {
@@ -264,7 +317,10 @@ export function CreativeSpace({
       const st = motionRef.current;
 
       if (!st.settled) {
-        const ringSpeed = 0.008 + easeInOutCubic(st.bootProgress) * 0.032;
+        const ringSpeed =
+          st.bootProgress >= 1
+            ? 0.014
+            : 0.008 + easeInOutCubic(st.bootProgress) * 0.032;
         st.ringPhase += ringSpeed;
       } else if (!st.dragging) {
         const targetOrbit = st.hoveredId ? 0.25 : 1;
@@ -411,9 +467,32 @@ export function CreativeSpace({
       <div className={`space-side-caption space-side-caption--right intro-mask ${settled ? 'is-settled' : ''}`}>
         <span className="intro-mask__inner">{SITE_CONFIG.tagline}</span>
       </div>
-      <div className={`space-counter intro-mask ${settled ? 'is-settled' : ''}`}>
+      <div className={`space-counter intro-mask ${settled || awaitingSound ? 'is-settled' : ''}`}>
         <span className="intro-mask__inner">{String(counter).padStart(3, '0')}</span>
       </div>
+
+      {awaitingSound && (
+        <div
+          className="intro-sound-gate"
+          role="group"
+          aria-label="Choose audio preference"
+        >
+          <button
+            type="button"
+            className="ui-pill intro-sound-gate__yes"
+            onClick={() => releaseIntro(true)}
+          >
+            With sound
+          </button>
+          <button
+            type="button"
+            className="intro-sound-gate__no"
+            onClick={() => releaseIntro(false)}
+          >
+            No sound
+          </button>
+        </div>
+      )}
 
       <div className="space-scene">
         {GLOBE_NODES.map((node, i) => (

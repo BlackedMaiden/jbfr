@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom';
 import { ASSET_VERSION, Project, ProjectImage, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
-import { playClose, playCollapse, playExpand, playOpen, playSwipe } from '../utils/sound';
+import { playClose, playOpen, playSwipe } from '../utils/sound';
 
 interface ProjectDetailProps {
   project: Project;
@@ -175,7 +175,7 @@ export function ProjectDetail({
       if (e.key === 'Escape') {
         if (lightboxIdx !== null) closeLightbox();
         else if (infoOpen) {
-          playCollapse();
+          playClose();
           setInfoOpen(false);
         }
       } else if (lightboxIdx !== null && allImages.length > 1) {
@@ -321,8 +321,8 @@ export function ProjectDetail({
           className="project-info-trigger"
           onClick={() => {
             measureDrawerHeight();
-            if (infoOpen) playCollapse();
-            else playExpand();
+            if (infoOpen) playClose();
+            else playOpen();
             setInfoOpen((o) => !o);
           }}
           aria-expanded={infoOpen}

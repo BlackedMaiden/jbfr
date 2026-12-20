@@ -83,11 +83,36 @@ const SETTLE = 0.015;
 const ROOM_LENGTH = 0.3;
 const ROOM_GAIN = 6;
 
+const SOUND_PREF_KEY = 'jbfr-sound-pref';
+
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
-let enabled = false;
+let enabled = readSoundPref() === 'on';
 let lastHoverAt = 0;
 let lastScrubAt = 0;
+
+function readSoundPref(): 'on' | 'off' | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const val = window.localStorage.getItem(SOUND_PREF_KEY);
+    return val === 'on' || val === 'off' ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSoundPref(next: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(SOUND_PREF_KEY, next ? 'on' : 'off');
+  } catch {
+    // ignore storage errors in private mode / restricted WebViews
+  }
+}
+
+export function getSoundPreference(): 'on' | 'off' | null {
+  return readSoundPref();
+}
 
 const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
 const roomBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
@@ -349,21 +374,12 @@ const close = defineSound({
   },
 });
 
-const expand = defineSound({
-  room: 0.15,
+const reveal = defineSound({
+  room: 0.2,
   build: (v) => {
-    v.noise({ filter: 'lowpass', freq: 400, to: 1400, attack: 0.02, decay: 0.11, gain: 0.4 });
-    v.tone({ freq: 220, to: 520, attack: 0.015, decay: 0.12, gain: 0.3 });
-  },
-});
-
-const collapse = defineSound({
-  room: 0.14,
-  build: (v) => {
-    v.noise({ filter: 'lowpass', freq: 1200, to: 350, attack: 0.008, decay: 0.09, gain: 0.4 });
-    v.tone({ freq: 520, to: 200, decay: 0.08, gain: 0.28 });
-    v.click({ freq: 1400, q: 1.2, at: 0.065, decay: 0.005, gain: 0.25 });
-    v.strike({ freq: 220, material: 'wood', at: 0.065, decay: 0.04, gain: 0.35 });
+    v.click({ freq: 4200, q: 1.8, decay: 0.003, gain: 0.25 });
+    v.tone({ freq: 587.3, to: 1174.6, glide: 0.08, attack: 0.01, decay: 0.14, gain: 0.45 });
+    v.strike({ freq: 1760, material: 'glass', at: 0.06, decay: 0.14, gain: 0.4 });
   },
 });
 
@@ -428,14 +444,18 @@ export function isSoundEnabled(): boolean {
   return enabled;
 }
 
-export function setSoundEnabled(next: boolean): void {
-  if (next === enabled) return;
-  if (next) {
-    enabled = true;
-    toggleOn({}, true);
-  } else {
-    toggleOff({}, true);
-    enabled = false;
+export function setSoundEnabled(next: boolean, silent = false): void {
+  const changed = next !== enabled;
+  enabled = next;
+  writeSoundPref(next);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('jbfr-sound-change', { detail: next }));
+  }
+  if (!silent && changed) {
+    if (next) toggleOn({}, true);
+    else toggleOff({}, true);
+  } else if (next) {
+    getContext(true);
   }
 }
 
@@ -459,12 +479,8 @@ export function playClose(): void {
   close();
 }
 
-export function playExpand(): void {
-  expand();
-}
-
-export function playCollapse(): void {
-  collapse();
+export function playReveal(): void {
+  reveal();
 }
 
 export function playSwipe(dir: 1 | -1 = 1): void {

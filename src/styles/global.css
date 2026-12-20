@@ -647,6 +647,60 @@ button,
   pointer-events: none;
 }
 
+@keyframes introGateEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.intro-sound-gate {
+  position: absolute;
+  bottom: max(24px, calc(16px + env(safe-area-inset-bottom, 0px)));
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  animation: introGateEnter 0.48s var(--ease-expo) 0.14s both;
+}
+
+.intro-sound-gate__yes {
+  padding: 0 14px;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.intro-sound-gate__no {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--ink-50);
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: color 0.2s ease, opacity 0.2s ease;
+}
+
+.intro-sound-gate__no:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .intro-sound-gate__no:hover {
+    color: var(--ink);
+  }
+}
+
 .space-scene {
   position: absolute;
   inset: 0;
@@ -2617,6 +2671,7 @@ button,
 
   .route-layer,
   .route-layer--pda-in *,
+  .intro-sound-gate,
   .flip-ghost,
   .nav-pill__label-wrap,
   .project-info-wrap,
