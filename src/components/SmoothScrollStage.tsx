@@ -99,12 +99,43 @@ export function SmoothScrollStage({
         );
       };
 
+      let mobileTweenRaf = 0;
+      const cancelMobileTween = () => {
+        if (mobileTweenRaf) {
+          cancelAnimationFrame(mobileTweenRaf);
+          mobileTweenRaf = 0;
+        }
+      };
+
       const onMobileScrollTo = (e: Event) => {
         if (scrollState.current.disabled) return;
         const y = (e as CustomEvent<number>).detail;
-        if (typeof y === 'number' && !Number.isNaN(y)) {
-          viewport.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        if (typeof y !== 'number' || Number.isNaN(y)) return;
+        cancelMobileTween();
+        const max = Math.max(0, content.scrollHeight - viewport.clientHeight);
+        const to = Math.min(Math.max(0, y), max);
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          viewport.scrollTop = to;
+          return;
         }
+        const from = viewport.scrollTop;
+        const dur = Math.min(1500, 750 + Math.abs(to - from) * 0.4);
+        const start = performance.now();
+        const step = (now: number) => {
+          if (scrollState.current.disabled) {
+            mobileTweenRaf = 0;
+            return;
+          }
+          const t = Math.min(1, (now - start) / dur);
+          const eased = t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+          viewport.scrollTop = from + (to - from) * eased;
+          if (t < 1) {
+            mobileTweenRaf = requestAnimationFrame(step);
+          } else {
+            mobileTweenRaf = 0;
+          }
+        };
+        mobileTweenRaf = requestAnimationFrame(step);
       };
 
       const ro = new ResizeObserver(() => {
@@ -118,10 +149,13 @@ export function SmoothScrollStage({
       requestAnimationFrame(checkReveals);
 
       viewport.addEventListener('scroll', onMobileScroll, { passive: true });
+      viewport.addEventListener('touchstart', cancelMobileTween, { passive: true });
       window.addEventListener('smooth-scroll-to', onMobileScrollTo);
       return () => {
+        cancelMobileTween();
         ro.disconnect();
         viewport.removeEventListener('scroll', onMobileScroll);
+        viewport.removeEventListener('touchstart', cancelMobileTween);
         window.removeEventListener('smooth-scroll-to', onMobileScrollTo);
       };
     }
