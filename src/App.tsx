@@ -71,6 +71,9 @@ interface SlideState {
   direction: 'forward' | 'backward' | 'favicon-rise';
   active: boolean;
   origin?: NavPillRect;
+  outgoingStartX: number;
+  incomingStartX: number;
+  durationMs: number;
 }
 
 export function App() {
@@ -83,6 +86,11 @@ export function App() {
 
   const flipTimersRef = useRef<number[]>([]);
   const slideTimerRef = useRef<number | null>(null);
+  const slideRafRef = useRef<number | null>(null);
+  const slideStateRef = useRef<SlideState | null>(null);
+  slideStateRef.current = slide;
+  const incomingLayerRef = useRef<HTMLDivElement | null>(null);
+  const outgoingLayerRef = useRef<HTMLDivElement | null>(null);
   const routeRef = useRef<ActiveRoute>(route);
   routeRef.current = route;
 
@@ -95,6 +103,21 @@ export function App() {
     if (slideTimerRef.current !== null) {
       window.clearTimeout(slideTimerRef.current);
       slideTimerRef.current = null;
+    }
+    if (slideRafRef.current !== null) {
+      cancelAnimationFrame(slideRafRef.current);
+      slideRafRef.current = null;
+    }
+  };
+
+  const readLiveTranslateX = (el: HTMLElement | null): number => {
+    if (!el) return 0;
+    const tf = getComputedStyle(el).transform;
+    if (!tf || tf === 'none') return 0;
+    try {
+      return new DOMMatrixReadOnly(tf).m41;
+    } catch {
+      return 0;
     }
   };
 
@@ -134,11 +157,50 @@ export function App() {
             ? 'forward'
             : 'backward';
 
-      setRoute(next);
-      setSlide({ outgoing: prev, direction, active: false, origin });
+      // Interruptible mid-flight handoff: capture live pixel positions so rapid tab switches continue seamlessly from in-between state
+      const vw = window.innerWidth || 1;
+      const curSlide = slideStateRef.current;
+      const liveInX =
+        curSlide && curSlide.direction !== 'favicon-rise'
+          ? readLiveTranslateX(incomingLayerRef.current)
+          : 0;
+      const liveOutX =
+        curSlide && curSlide.direction !== 'favicon-rise'
+          ? readLiveTranslateX(outgoingLayerRef.current)
+          : 0;
 
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
+      let outgoingStartX = 0;
+      let incomingStartX = direction === 'forward' ? vw : -vw;
+      let durationMs = 760;
+
+      if (direction !== 'favicon-rise' && Math.abs(liveInX) > 1) {
+        outgoingStartX = liveInX;
+        const isReversing =
+          Boolean(curSlide) && routeKeyOf(next) === routeKeyOf(curSlide!.outgoing);
+        incomingStartX = isReversing
+          ? liveOutX
+          : direction === 'forward'
+            ? liveInX + vw
+            : liveInX - vw;
+        durationMs = Math.round(
+          Math.max(360, Math.min(820, (Math.abs(incomingStartX) / vw) * 760)),
+        );
+      }
+
+      setRoute(next);
+      setSlide({
+        outgoing: prev,
+        direction,
+        active: false,
+        origin,
+        outgoingStartX,
+        incomingStartX,
+        durationMs,
+      });
+
+      slideRafRef.current = requestAnimationFrame(() => {
+        slideRafRef.current = requestAnimationFrame(() => {
+          slideRafRef.current = null;
           setSlide((cur) => (cur ? { ...cur, active: true } : null));
         });
       });
@@ -148,7 +210,7 @@ export function App() {
           setSlide(null);
           slideTimerRef.current = null;
         },
-        direction === 'favicon-rise' ? 1480 : 800,
+        direction === 'favicon-rise' ? 1480 : durationMs + 40,
       );
     },
     [],
@@ -329,7 +391,9 @@ export function App() {
     );
   };
 
-  const slideEase = 'transform 0.76s cubic-bezier(0.76, 0, 0.24, 1)';
+  const slideEase = slide
+    ? `transform ${slide.durationMs}ms cubic-bezier(0.76, 0, 0.24, 1)`
+    : 'transform 760ms cubic-bezier(0.76, 0, 0.24, 1)';
   const sphereExitEase =
     'transform 0.42s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.42s cubic-bezier(0.23, 1, 0.32, 1)';
 
@@ -339,10 +403,8 @@ export function App() {
     slide && !isFaviconRise
       ? {
           transform: slide.active
-            ? 'translate3d(0, 0, 0)'
-            : slide.direction === 'forward'
-              ? 'translate3d(100vw, 0, 0)'
-              : 'translate3d(-100vw, 0, 0)',
+            ? 'translate3d(0px, 0, 0)'
+            : `translate3d(${slide.incomingStartX.toFixed(1)}px, 0, 0)`,
           transition: slide.active ? slideEase : 'none',
           willChange: 'transform' as const,
         }
@@ -361,7 +423,7 @@ export function App() {
             ? slide.direction === 'forward'
               ? 'translate3d(-100vw, 0, 0)'
               : 'translate3d(100vw, 0, 0)'
-            : 'translate3d(0, 0, 0)',
+            : `translate3d(${slide.outgoingStartX.toFixed(1)}px, 0, 0)`,
           transition: slide.active ? slideEase : 'none',
           willChange: 'transform' as const,
         }
@@ -405,6 +467,7 @@ export function App() {
         {/* Simultaneous horizontal outgoing slide during tab switches */}
         {slide && routeKeyOf(slide.outgoing) !== routeKeyOf(route) && (
           <div
+            ref={outgoingLayerRef}
             key={routeKeyOf(slide.outgoing)}
             className="route-layer route-layer--outgoing"
             style={outgoingStyle}
@@ -416,6 +479,7 @@ export function App() {
 
         {/* Active route layer (stable React key — never remounts on transition end) */}
         <div
+          ref={incomingLayerRef}
           key={routeKeyOf(route)}
           className={`route-layer ${activeFlipClass} ${
             isFaviconRise ? 'route-layer--favicon-rise' : ''

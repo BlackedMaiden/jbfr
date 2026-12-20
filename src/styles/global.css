@@ -396,6 +396,7 @@ button,
 /* Favicon click: let receding sphere show cleanly behind transparent canvas while hero image gently rises 120px */
 .route-layer--favicon-rise,
 .route-layer--favicon-rise .detail-root,
+.route-layer--favicon-rise .smooth-stage,
 .route-layer--favicon-rise .smooth-viewport {
   background: transparent;
 }
@@ -610,10 +611,17 @@ button,
 /* ======================================================
    SMOOTH SCROLL CONTAINER + VIEWPORT PROGRESSIVE BLUR
    ====================================================== */
-.smooth-viewport {
+.smooth-stage {
   position: relative;
   width: 100%;
   height: 100dvh;
+  overflow: hidden;
+}
+
+.smooth-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   background: var(--bg);
   touch-action: none;
@@ -622,6 +630,19 @@ button,
 .smooth-content {
   width: 100%;
   will-change: transform;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .smooth-viewport {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior-y: contain;
+  }
+
+  .smooth-content {
+    will-change: auto;
+  }
 }
 
 /* Universal 7-step progressive top & bottom edge blur (identical across Zen, Chrome, Safari & Mobile) */

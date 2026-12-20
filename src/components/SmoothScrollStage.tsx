@@ -53,6 +53,78 @@ export function SmoothScrollStage({
     const content = contentRef.current;
     if (!viewport || !content) return;
 
+    const isDesktopSmooth = window.matchMedia(
+      '(hover: hover) and (pointer: fine)',
+    ).matches;
+
+    let pendingReveals: HTMLElement[] = Array.from(
+      content.querySelectorAll<HTMLElement>('[data-reveal]'),
+    );
+
+    const checkReveals = () => {
+      if (pendingReveals.length === 0) return;
+      const vpRect = viewport.getBoundingClientRect();
+      const threshold = vpRect.top + vpRect.height * 0.94;
+      const next: HTMLElement[] = [];
+      for (const el of pendingReveals) {
+        if (el.getBoundingClientRect().top <= threshold) {
+          el.classList.add('is-revealed');
+        } else {
+          next.push(el);
+        }
+      }
+      pendingReveals = next;
+    };
+
+    // Mobile / touch devices: native OS momentum scroll (no JS touch hijacking)
+    if (!isDesktopSmooth) {
+      content.style.transform = '';
+      const saved = rememberScroll ? (scrollMemory.get(resetKey) ?? 0) : 0;
+      if (saved > 0) viewport.scrollTop = saved;
+
+      let prevY = viewport.scrollTop;
+      const onMobileScroll = () => {
+        const y = viewport.scrollTop;
+        const velocity = y - prevY;
+        prevY = y;
+        if (rememberScroll && !scrollState.current.disabled) {
+          scrollMemory.set(resetKey, y);
+        }
+        checkReveals();
+        window.dispatchEvent(
+          new CustomEvent('smooth-scroll-frame', {
+            detail: { y, velocity },
+          }),
+        );
+      };
+
+      const onMobileScrollTo = (e: Event) => {
+        if (scrollState.current.disabled) return;
+        const y = (e as CustomEvent<number>).detail;
+        if (typeof y === 'number' && !Number.isNaN(y)) {
+          viewport.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        }
+      };
+
+      const ro = new ResizeObserver(() => {
+        if (rememberScroll && viewport.scrollTop === 0) {
+          const mem = scrollMemory.get(resetKey);
+          if (mem && mem > 0) viewport.scrollTop = mem;
+        }
+        checkReveals();
+      });
+      ro.observe(content);
+      requestAnimationFrame(checkReveals);
+
+      viewport.addEventListener('scroll', onMobileScroll, { passive: true });
+      window.addEventListener('smooth-scroll-to', onMobileScrollTo);
+      return () => {
+        ro.disconnect();
+        viewport.removeEventListener('scroll', onMobileScroll);
+        window.removeEventListener('smooth-scroll-to', onMobileScrollTo);
+      };
+    }
+
     const getMaxScroll = () =>
       Math.max(0, content.scrollHeight - viewport.clientHeight);
 
@@ -68,56 +140,8 @@ export function SmoothScrollStage({
       if (scrollState.current.disabled) return;
       e.preventDefault();
       scrollState.current.tween = null;
-      scrollState.current.touchVel = 0;
       scrollState.current.targetY += e.deltaY * 1.05;
       clampTarget();
-    };
-
-    // Instant 1:1 mobile touch tracking + natural release inertia (single-finger only so pinch-zoom never jumps)
-    const onTouchStart = (e: TouchEvent) => {
-      if (scrollState.current.disabled || e.touches.length !== 1) {
-        scrollState.current.touchActive = false;
-        return;
-      }
-      scrollState.current.touchActive = true;
-      scrollState.current.tween = null;
-      scrollState.current.touchVel = 0;
-      scrollState.current.touchLastY = e.touches[0].clientY;
-      scrollState.current.touchLastTime = performance.now();
-      scrollState.current.targetY = scrollState.current.currentY;
-    };
-
-    const onTouchMove = (e: TouchEvent) => {
-      if (!scrollState.current.touchActive || scrollState.current.disabled) return;
-      if (e.touches.length !== 1) {
-        scrollState.current.touchActive = false;
-        return;
-      }
-      const now = performance.now();
-      const y = e.touches[0].clientY;
-      const dy = scrollState.current.touchLastY - y;
-      const dt = Math.max(8, now - scrollState.current.touchLastTime);
-      scrollState.current.touchLastY = y;
-      scrollState.current.touchLastTime = now;
-
-      scrollState.current.targetY += dy;
-      scrollState.current.currentY = scrollState.current.targetY;
-      clampTarget();
-
-      const instVel = (dy / dt) * 16;
-      scrollState.current.touchVel =
-        scrollState.current.touchVel * 0.45 + instVel * 0.55;
-    };
-
-    const onTouchEnd = () => {
-      if (!scrollState.current.touchActive) return;
-      scrollState.current.touchActive = false;
-      if (Math.abs(scrollState.current.touchVel) > 0.8) {
-        scrollState.current.targetY =
-          scrollState.current.currentY + scrollState.current.touchVel * 14;
-        clampTarget();
-      }
-      scrollState.current.touchVel = 0;
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -168,7 +192,6 @@ export function SmoothScrollStage({
     };
 
     // Absorb any browser-initiated native scroll (e.g. Tab focus / scrollIntoView)
-    // so .edge-blur--top and .edge-blur--bottom NEVER detach from the viewport edges.
     const onNativeScroll = () => {
       if (viewport.scrollTop !== 0) {
         const delta = viewport.scrollTop;
@@ -185,31 +208,8 @@ export function SmoothScrollStage({
 
     viewport.addEventListener('scroll', onNativeScroll, { passive: true });
     viewport.addEventListener('wheel', onWheel, { passive: false });
-    viewport.addEventListener('touchstart', onTouchStart, { passive: true });
-    viewport.addEventListener('touchmove', onTouchMove, { passive: true });
-    viewport.addEventListener('touchend', onTouchEnd);
-    viewport.addEventListener('touchcancel', onTouchEnd);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('smooth-scroll-to', onScrollTo);
-
-    let pendingReveals: HTMLElement[] = Array.from(
-      content.querySelectorAll<HTMLElement>('[data-reveal]'),
-    );
-
-    const checkReveals = () => {
-      if (pendingReveals.length === 0) return;
-      const vpRect = viewport.getBoundingClientRect();
-      const threshold = vpRect.top + vpRect.height * 0.94;
-      const next: HTMLElement[] = [];
-      for (const el of pendingReveals) {
-        if (el.getBoundingClientRect().top <= threshold) {
-          el.classList.add('is-revealed');
-        } else {
-          next.push(el);
-        }
-      }
-      pendingReveals = next;
-    };
 
     const ro = new ResizeObserver(() => {
       clampTarget();
@@ -224,7 +224,6 @@ export function SmoothScrollStage({
       checkReveals();
     });
     ro.observe(content);
-    // Initial pass after layout settles
     requestAnimationFrame(checkReveals);
 
     let rafId = 0;
@@ -235,11 +234,10 @@ export function SmoothScrollStage({
 
       if (st.tween) {
         const t = Math.min(1, (performance.now() - st.tween.start) / st.tween.dur);
-        // easeInOutQuart: gentle start, long glide, soft landing
         const e = t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
         st.currentY = st.targetY = st.tween.from + (st.tween.to - st.tween.from) * e;
         if (t >= 1) st.tween = null;
-      } else if (!st.touchActive) {
+      } else {
         const diff = st.targetY - st.currentY;
         st.currentY += diff * 0.095;
         if (Math.abs(diff) < 0.05) {
@@ -271,22 +269,20 @@ export function SmoothScrollStage({
       ro.disconnect();
       viewport.removeEventListener('scroll', onNativeScroll);
       viewport.removeEventListener('wheel', onWheel);
-      viewport.removeEventListener('touchstart', onTouchStart);
-      viewport.removeEventListener('touchmove', onTouchMove);
-      viewport.removeEventListener('touchend', onTouchEnd);
-      viewport.removeEventListener('touchcancel', onTouchEnd);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('smooth-scroll-to', onScrollTo);
     };
   }, [resetKey, rememberScroll]);
 
   return (
-    <div ref={viewportRef} className="smooth-viewport">
-      <div ref={contentRef} className="smooth-content">
-        {children}
+    <div className="smooth-stage">
+      <div ref={viewportRef} className="smooth-viewport">
+        <div ref={contentRef} className="smooth-content">
+          {children}
+        </div>
       </div>
 
-      {/* Universal 7-Step Progressive Edge Blur (Identical Across Zen, Chrome, Safari & Mobile) */}
+      {/* Universal 7-Step Progressive Edge Blur (Pinned Outside Scroll Container for Native Mobile Scroll) */}
       {!disabled && (
         <>
           <div className="edge-blur edge-blur--top" aria-hidden="true">
