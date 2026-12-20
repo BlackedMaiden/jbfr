@@ -59,31 +59,37 @@ interface FlipExpansionState {
   phase: 'init' | 'expanding' | 'choreograph' | 'landed' | 'settled';
 }
 
-interface SlideState {
-  outgoing: ActiveRoute;
-  direction: 'curtain' | 'favicon-rise';
+interface StackLayer {
+  uid: number;
+  route: ActiveRoute;
+  role: 'idle' | 'entering' | 'exiting' | 'favicon-in' | 'favicon-out';
   active: boolean;
-  origin?: NavPillRect;
-  outgoingStartY: number;
-  incomingStartY: number;
+  startY: number;
   durationMs: number;
 }
 
+const MAX_STACK_LAYERS = 4;
+
 export function App() {
   const [route, setRoute] = useState<ActiveRoute>(() => parseRouteFromLocation());
-  const [slide, setSlide] = useState<SlideState | null>(null);
+  const [stack, setStack] = useState<StackLayer[]>(() => [
+    {
+      uid: 1,
+      route: parseRouteFromLocation(),
+      role: 'idle',
+      active: true,
+      startY: 0,
+      durationMs: 980,
+    },
+  ]);
   const [introDone, setIntroDone] = useState(
     () => parseRouteFromLocation().type !== 'home',
   );
   const [flip, setFlip] = useState<FlipExpansionState | null>(null);
 
   const flipTimersRef = useRef<number[]>([]);
-  const slideTimerRef = useRef<number | null>(null);
-  const slideRafRef = useRef<number | null>(null);
-  const slideStateRef = useRef<SlideState | null>(null);
-  slideStateRef.current = slide;
-  const incomingLayerRef = useRef<HTMLDivElement | null>(null);
-  const outgoingLayerRef = useRef<HTMLDivElement | null>(null);
+  const stackTimersRef = useRef<number[]>([]);
+  const nextUidRef = useRef(2);
   const routeRef = useRef<ActiveRoute>(route);
   routeRef.current = route;
 
@@ -92,26 +98,9 @@ export function App() {
     flipTimersRef.current = [];
   };
 
-  const clearSlideTimer = () => {
-    if (slideTimerRef.current !== null) {
-      window.clearTimeout(slideTimerRef.current);
-      slideTimerRef.current = null;
-    }
-    if (slideRafRef.current !== null) {
-      cancelAnimationFrame(slideRafRef.current);
-      slideRafRef.current = null;
-    }
-  };
-
-  const readLiveTranslateY = (el: HTMLElement | null): number => {
-    if (!el) return 0;
-    const tf = getComputedStyle(el).transform;
-    if (!tf || tf === 'none') return 0;
-    try {
-      return new DOMMatrixReadOnly(tf).m42;
-    } catch {
-      return 0;
-    }
+  const clearStackTimers = () => {
+    for (const id of stackTimersRef.current) window.clearTimeout(id);
+    stackTimersRef.current = [];
   };
 
   const navigate = useCallback(
@@ -119,7 +108,7 @@ export function App() {
       next: ActiveRoute,
       mode?: 'flip' | 'instant' | 'favicon-rise',
       fromHashEvent = false,
-      origin?: NavPillRect,
+      _origin?: NavPillRect,
     ) => {
       const prev = routeRef.current;
       if (routeKeyOf(prev) === routeKeyOf(next)) return;
@@ -132,65 +121,111 @@ export function App() {
         }
       }
 
-      clearSlideTimer();
-
       if (mode === 'flip' || mode === 'instant') {
-        setSlide(null);
+        clearStackTimers();
+        const uid = nextUidRef.current++;
         setRoute(next);
+        setStack([
+          {
+            uid,
+            route: next,
+            role: 'idle',
+            active: true,
+            startY: 0,
+            durationMs: 980,
+          },
+        ]);
         return;
       }
 
       clearFlipTimers();
       setFlip(null);
 
-      const direction: SlideState['direction'] =
-        mode === 'favicon-rise' ? 'favicon-rise' : 'curtain';
-
-      // PDA-style top-to-bottom overlapping curtain slide (with interruptible mid-flight Y handoff)
-      const vh = window.innerHeight || 1;
-      const curSlide = slideStateRef.current;
-      const liveInY =
-        curSlide && curSlide.direction !== 'favicon-rise'
-          ? readLiveTranslateY(incomingLayerRef.current)
-          : 0;
-
-      let outgoingStartY = 0;
-      let incomingStartY = -vh;
-      let durationMs = 980;
-
-      if (direction !== 'favicon-rise' && Math.abs(liveInY) > 1) {
-        outgoingStartY = liveInY;
-        incomingStartY = Math.max(-vh, liveInY - vh);
-        durationMs = Math.round(
-          Math.max(520, Math.min(1040, (Math.abs(incomingStartY) / vh) * 980)),
-        );
-      }
+      const isFavicon = mode === 'favicon-rise';
+      const uid = nextUidRef.current++;
+      const vh = window.innerHeight || 900;
+      const durationMs = isFavicon ? 1480 : 980;
 
       setRoute(next);
-      setSlide({
-        outgoing: prev,
-        direction,
-        active: false,
-        origin,
-        outgoingStartY,
-        incomingStartY,
-        durationMs,
-      });
 
-      slideRafRef.current = requestAnimationFrame(() => {
-        slideRafRef.current = requestAnimationFrame(() => {
-          slideRafRef.current = null;
-          setSlide((cur) => (cur ? { ...cur, active: true } : null));
+      if (isFavicon) {
+        clearStackTimers();
+        setStack((cur) => {
+          const top = cur[cur.length - 1];
+          const exiting: StackLayer = top
+            ? { ...top, role: 'favicon-out', active: false }
+            : {
+                uid: nextUidRef.current++,
+                route: prev,
+                role: 'favicon-out',
+                active: false,
+                startY: 0,
+                durationMs: 420,
+              };
+          return [
+            exiting,
+            {
+              uid,
+              route: next,
+              role: 'favicon-in',
+              active: false,
+              startY: 0,
+              durationMs,
+            },
+          ];
+        });
+      } else {
+        // Stacked Curtain Cascade: existing layers keep gliding down & darkening underneath while new curtain drops on top
+        setStack((cur) => {
+          const demoted = cur.map((layer) =>
+            layer.role === 'exiting'
+              ? layer
+              : {
+                  ...layer,
+                  role: 'exiting' as const,
+                  active: false,
+                  durationMs: 980,
+                },
+          );
+          const nextLayer: StackLayer = {
+            uid,
+            route: next,
+            role: 'entering',
+            active: false,
+            startY: -vh,
+            durationMs,
+          };
+          return [...demoted, nextLayer].slice(-MAX_STACK_LAYERS);
+        });
+      }
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setStack((cur) =>
+            cur.map((layer) =>
+              layer.uid === uid || layer.role === 'exiting' || layer.role === 'favicon-out'
+                ? { ...layer, active: true }
+                : layer,
+            ),
+          );
         });
       });
 
-      slideTimerRef.current = window.setTimeout(
-        () => {
-          setSlide(null);
-          slideTimerRef.current = null;
-        },
-        direction === 'favicon-rise' ? 1480 : durationMs + 40,
-      );
+      const timerId = window.setTimeout(() => {
+        setStack((cur) => {
+          // Prune every layer strictly beneath this newly settled curtain
+          const idx = cur.findIndex((l) => l.uid === uid);
+          if (idx === -1) return cur;
+          const isLatest = idx === cur.length - 1;
+          return cur
+            .slice(idx)
+            .map((l) =>
+              l.uid === uid && isLatest ? { ...l, role: 'idle', active: true } : l,
+            );
+        });
+      }, durationMs + 60);
+
+      stackTimersRef.current.push(timerId);
     },
     [],
   );
@@ -200,8 +235,7 @@ export function App() {
     (payload: TileFlipPayload) => {
       const outgoing = routeRef.current;
       clearFlipTimers();
-      clearSlideTimer();
-      setSlide(null);
+      clearStackTimers();
 
       const targetProject = PROJECTS.find((p) => p.slug === payload.slug);
       const crossfadeOnLand =
@@ -316,7 +350,7 @@ export function App() {
       window.removeEventListener('popstate', onLocationChange);
       window.removeEventListener('hashchange', onLocationChange);
       clearFlipTimers();
-      clearSlideTimer();
+      clearStackTimers();
     };
   }, [navigate]);
 
@@ -370,47 +404,16 @@ export function App() {
     );
   };
 
-  const slideEase = slide
-    ? `transform ${slide.durationMs}ms cubic-bezier(0.76, 0, 0.24, 1)`
-    : 'transform 980ms cubic-bezier(0.76, 0, 0.24, 1)';
   const sphereExitEase =
     'transform 0.42s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.42s cubic-bezier(0.23, 1, 0.32, 1)';
 
-  const isFaviconRise = slide?.direction === 'favicon-rise';
-  const isPdaCurtain = Boolean(slide) && !isFaviconRise;
-
-  const incomingStyle =
-    slide && !isFaviconRise
-      ? {
-          transform: slide.active
-            ? 'translate3d(0, 0px, 0)'
-            : `translate3d(0, ${slide.incomingStartY.toFixed(1)}px, 0)`,
-          transition: slide.active ? slideEase : 'none',
-          willChange: 'transform' as const,
-        }
-      : undefined;
-
-  const outgoingStyle = slide
-    ? isFaviconRise
-      ? {
-          transform: slide.active ? 'scale(0.96)' : 'scale(1)',
-          opacity: slide.active ? 0 : 1,
-          transition: slide.active ? sphereExitEase : 'none',
-          willChange: 'transform, opacity' as const,
-        }
-      : {
-          transform: slide.active
-            ? 'translate3d(0, 20rem, 0)'
-            : `translate3d(0, ${slide.outgoingStartY.toFixed(1)}px, 0)`,
-          transition: slide.active ? slideEase : 'none',
-          willChange: 'transform' as const,
-        }
-    : undefined;
+  const isFaviconRise = stack.some((l) => l.role === 'favicon-in');
+  const isStackTransitioning = stack.length > 1 || stack.some((l) => l.role !== 'idle');
 
   const showFlipOutgoing =
     flip && (flip.phase === 'init' || flip.phase === 'expanding');
   const showFlipGhost = flip && flip.phase !== 'settled';
-  const isTransitioning = Boolean(slide) || Boolean(showFlipGhost);
+  const isTransitioning = isStackTransitioning || Boolean(showFlipGhost);
 
   const activeFlipClass = !flip
     ? ''
@@ -419,6 +422,43 @@ export function App() {
       : flip.phase === 'choreograph'
         ? 'route-layer--flip-entering route-layer--flip-hide-hero'
         : 'route-layer--flip-entering';
+
+  const getLayerStyle = (layer: StackLayer, index: number) => {
+    const zIndex = index + 1;
+    const ease = `transform ${layer.durationMs}ms cubic-bezier(0.76, 0, 0.24, 1)`;
+
+    if (layer.role === 'favicon-out') {
+      return {
+        zIndex,
+        transform: layer.active ? 'scale(0.96)' : 'scale(1)',
+        opacity: layer.active ? 0 : 1,
+        transition: layer.active ? sphereExitEase : 'none',
+        willChange: 'transform, opacity' as const,
+      };
+    }
+
+    if (layer.role === 'exiting') {
+      return {
+        zIndex,
+        transform: layer.active ? 'translate3d(0, 20rem, 0)' : undefined,
+        transition: ease,
+        willChange: 'transform' as const,
+      };
+    }
+
+    if (layer.role === 'entering') {
+      return {
+        zIndex,
+        transform: layer.active
+          ? 'translate3d(0, 0px, 0)'
+          : `translate3d(0, ${layer.startY.toFixed(1)}px, 0)`,
+        transition: layer.active ? ease : 'none',
+        willChange: 'transform' as const,
+      };
+    }
+
+    return { zIndex };
+  };
 
   return (
     <>
@@ -442,32 +482,33 @@ export function App() {
           </div>
         )}
 
-        {/* Simultaneous outgoing layer (PDA parallax push-down + darkening veil) */}
-        {slide && routeKeyOf(slide.outgoing) !== routeKeyOf(route) && (
-          <div
-            ref={outgoingLayerRef}
-            key={routeKeyOf(slide.outgoing)}
-            className={`route-layer route-layer--outgoing ${
-              isPdaCurtain ? 'route-layer--pda-out' : ''
-            } ${slide.active ? 'is-active' : ''}`}
-            style={outgoingStyle}
-            aria-hidden="true"
-          >
-            {renderPage(slide.outgoing, true)}
-          </div>
-        )}
+        {/* Stacked Curtain Cascade: multiple live layers smoothly descending & darkening simultaneously */}
+        {stack.map((layer, index) => {
+          const isTop = index === stack.length - 1;
+          const isOut = !isTop || layer.role === 'exiting' || layer.role === 'favicon-out';
+          const classes = [
+            'route-layer',
+            isTop ? activeFlipClass : '',
+            layer.role === 'favicon-in' ? 'route-layer--favicon-rise' : '',
+            layer.role === 'exiting' ? 'route-layer--outgoing route-layer--pda-out' : '',
+            layer.role === 'favicon-out' ? 'route-layer--outgoing' : '',
+            layer.role === 'entering' ? 'route-layer--pda-in' : '',
+            layer.active ? 'is-active' : '',
+          ]
+            .filter(Boolean)
+            .join(' ');
 
-        {/* Active route layer (stable React key — never remounts on transition end) */}
-        <div
-          ref={incomingLayerRef}
-          key={routeKeyOf(route)}
-          className={`route-layer ${activeFlipClass} ${
-            isFaviconRise ? 'route-layer--favicon-rise' : ''
-          } ${isPdaCurtain ? 'route-layer--pda-in' : ''}`}
-          style={incomingStyle}
-        >
-          {renderPage(route)}
-        </div>
+          return (
+            <div
+              key={layer.uid}
+              className={classes}
+              style={getLayerStyle(layer, index)}
+              aria-hidden={isOut || undefined}
+            >
+              {renderPage(layer.route, isOut)}
+            </div>
+          );
+        })}
       </main>
 
       {/* Smooth Gallery-White Veil + Pixel-Matched Expanding Shared-Element Image */}
