@@ -10,8 +10,6 @@ interface SmoothScrollStageProps {
 // Persistent per-view scroll memory so Back restores the exact previous scroll offset
 const scrollMemory = new Map<string, number>();
 
-const BLUR_LAYERS = [0, 1, 2, 3, 4, 5, 6];
-
 export function SmoothScrollStage({
   children,
   resetKey,
@@ -230,6 +228,8 @@ export function SmoothScrollStage({
     const tick = () => {
       rafId = requestAnimationFrame(tick);
       const st = scrollState.current;
+      // Skip layout/transform work while hidden underneath curtains or behind Lightbox
+      if (st.disabled) return;
       clampTarget();
 
       if (st.tween) {
@@ -281,23 +281,6 @@ export function SmoothScrollStage({
           {children}
         </div>
       </div>
-
-      {/* Universal 7-Step Progressive Edge Blur (Pinned Outside Scroll Container for Native Mobile Scroll) */}
-      {!disabled && (
-        <>
-          <div className="edge-blur edge-blur--top" aria-hidden="true">
-            {BLUR_LAYERS.map((i) => (
-              <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
-            ))}
-          </div>
-
-          <div className="edge-blur edge-blur--bottom" aria-hidden="true">
-            {BLUR_LAYERS.map((i) => (
-              <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
-            ))}
-          </div>
-        </>
-      )}
     </div>
   );
 }

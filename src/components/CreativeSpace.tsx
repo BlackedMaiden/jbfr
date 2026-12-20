@@ -11,6 +11,7 @@ export interface TileFlipPayload {
 
 interface CreativeSpaceProps {
   skipIntro: boolean;
+  isOutgoing?: boolean;
   onIntroComplete: () => void;
   onSelectFavicon: (slug: string) => void;
 }
@@ -105,6 +106,7 @@ function orthonormalize(m: Mat3): Mat3 {
 
 export function CreativeSpace({
   skipIntro,
+  isOutgoing = false,
   onIntroComplete,
   onSelectFavicon,
 }: CreativeSpaceProps) {
@@ -115,6 +117,8 @@ export function CreativeSpace({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const cursorRef = useRef<HTMLDivElement | null>(null);
+  const isOutgoingRef = useRef(isOutgoing);
+  isOutgoingRef.current = isOutgoing;
 
   const motionRef = useRef({
     // Initial gentle editorial tilt
@@ -184,6 +188,8 @@ export function CreativeSpace({
     };
 
     const onPointerDown = (e: PointerEvent) => {
+      if (isOutgoingRef.current) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       motionRef.current.dragging = true;
       motionRef.current.dragDist = 0;
       motionRef.current.lastX = e.clientX;
@@ -191,6 +197,7 @@ export function CreativeSpace({
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      if (isOutgoingRef.current) return;
       motionRef.current.pointerX = e.clientX;
       motionRef.current.pointerY = e.clientY;
       if (motionRef.current.dragging && motionRef.current.settled) {
@@ -215,6 +222,7 @@ export function CreativeSpace({
     };
 
     const onWheel = (e: WheelEvent) => {
+      if (isOutgoingRef.current) return;
       e.preventDefault();
       if (!motionRef.current.settled) return;
       motionRef.current.velY += e.deltaX * 0.00042;
@@ -229,8 +237,12 @@ export function CreativeSpace({
 
     let rafId = 0;
 
+    let initializedFrame = false;
     const animate = (now: number) => {
       rafId = requestAnimationFrame(animate);
+      // Pause expensive 3D matrix projections & DOM writes while hidden underneath curtains
+      if (isOutgoingRef.current && initializedFrame) return;
+      initializedFrame = true;
       const st = motionRef.current;
 
       if (!st.settled) {
@@ -352,7 +364,8 @@ export function CreativeSpace({
   }, []);
 
   const handleCardClick = (project: Project) => {
-    if (motionRef.current.dragDist > 8) return;
+    if (isOutgoing || motionRef.current.dragDist > 8) return;
+    playClick();
     setHoveredProject(null);
     onSelectFavicon(project.slug);
   };
@@ -389,10 +402,7 @@ export function CreativeSpace({
               setHoveredProject(node.project);
             }}
             onMouseLeave={() => setHoveredProject(null)}
-            onClick={() => {
-              playClick();
-              handleCardClick(node.project);
-            }}
+            onClick={() => handleCardClick(node.project)}
           >
             <img
               src={node.project.logo}

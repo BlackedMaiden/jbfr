@@ -25,16 +25,20 @@ function ElasticCurveDivider({
   bg,
   fill,
   inverted = false,
+  disabled = false,
 }: {
   bg: string;
   fill: string;
   inverted?: boolean;
+  disabled?: boolean;
 }) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const pathRef = useRef<SVGPathElement | null>(null);
 
   useEffect(() => {
+    if (disabled) return;
     let curBend = inverted ? 160 : -40;
+    let lastWritten = NaN;
     let velOffset = 0;
     let rafId = 0;
 
@@ -55,26 +59,28 @@ function ElasticCurveDivider({
       }
 
       if (inverted) {
-        const baseBend = 180 - posProgress * 160; // 180 (deep downward dip) -> 20 (flat)
+        const baseBend = 180 - posProgress * 160;
         const targetBend = Math.max(
           16,
           Math.min(200, baseBend - velOffset * (1 - posProgress * 0.85)),
         );
         curBend += (targetBend - curBend) * 0.18;
-        if (pathRef.current) {
+        if (pathRef.current && Math.abs(curBend - lastWritten) > 0.08) {
+          lastWritten = curBend;
           pathRef.current.setAttribute(
             'd',
             `M 0 20 Q 720 ${curBend.toFixed(2)} 1440 20 L 1440 160 L 0 160 Z`,
           );
         }
       } else {
-        const baseBend = -48 + posProgress * 188; // -48 (dramatic arch) -> 140 (flat)
+        const baseBend = -48 + posProgress * 188;
         const targetBend = Math.max(
           -90,
           Math.min(144, baseBend + velOffset * (1 - posProgress * 0.85)),
         );
         curBend += (targetBend - curBend) * 0.18;
-        if (pathRef.current) {
+        if (pathRef.current && Math.abs(curBend - lastWritten) > 0.08) {
+          lastWritten = curBend;
           pathRef.current.setAttribute(
             'd',
             `M 0 140 Q 720 ${curBend.toFixed(2)} 1440 140 L 1440 160 L 0 160 Z`,
@@ -89,7 +95,7 @@ function ElasticCurveDivider({
       cancelAnimationFrame(rafId);
       window.removeEventListener('smooth-scroll-frame', onFrame);
     };
-  }, [inverted]);
+  }, [inverted, disabled]);
 
   return (
     <div ref={wrapRef} className="about-curve" style={{ background: bg }} aria-hidden="true">
@@ -398,7 +404,7 @@ export function AboutPage({ isOutgoing = false, onSelectProject }: AboutPageProp
 
         </div>
 
-        <ElasticCurveDivider bg="#ffffff" fill="#000000" />
+        <ElasticCurveDivider bg="#ffffff" fill="#000000" disabled={isOutgoing} />
 
         {/* Black Inquiries Footer + Display Wordmark */}
         <footer className="about-footer">

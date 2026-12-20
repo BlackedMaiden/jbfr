@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { ASSET_VERSION, PROJECTS } from './data/portfolio';
 import { ActiveRoute, NavPillRect, TopNav } from './components/TopNav';
 import { CreativeSpace, TileFlipPayload } from './components/CreativeSpace';
@@ -9,10 +15,11 @@ import { AboutPage } from './components/AboutPage';
 function parseRouteFromLocation(): ActiveRoute {
   // Support legacy /#/... links seamlessly as well as clean History API paths
   const rawHash = window.location.hash.replace(/^#/, '');
-  const path = (rawHash.startsWith('/') ? rawHash : window.location.pathname).replace(
-    /\/+$/,
-    '',
-  ) || '/';
+  const path =
+    (rawHash.startsWith('/') ? rawHash : window.location.pathname).replace(
+      /\/+$/,
+      '',
+    ) || '/';
 
   if (path === '/projects') return { type: 'projects' };
   if (path === '/about') return { type: 'about' };
@@ -59,16 +66,36 @@ interface FlipExpansionState {
   phase: 'init' | 'expanding' | 'choreograph' | 'landed' | 'settled';
 }
 
+type LayerRole = 'idle' | 'entering' | 'exiting' | 'favicon-in' | 'favicon-out';
+
 interface StackLayer {
   uid: number;
   route: ActiveRoute;
-  role: 'idle' | 'entering' | 'exiting' | 'favicon-in' | 'favicon-out';
-  active: boolean;
-  startY: number;
+  role: LayerRole;
   durationMs: number;
 }
 
 const MAX_STACK_LAYERS = 4;
+const CURTAIN_DURATION_MS = 860;
+const CURTAIN_EASE_IN = 'cubic-bezier(0.76, 0, 0.24, 1)';
+const CURTAIN_EASE_OUT = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+const FAVICON_EXIT_EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
+const BLUR_LAYERS = [0, 1, 2, 3, 4, 5, 6];
+
+function readLiveTranslateY(el: HTMLElement): number {
+  const tf = getComputedStyle(el).transform;
+  if (!tf || tf === 'none') return 0;
+  try {
+    return new DOMMatrixReadOnly(tf).m42;
+  } catch {
+    return 0;
+  }
+}
+
+function readLiveOpacity(el: HTMLElement): number {
+  const val = parseFloat(getComputedStyle(el).opacity);
+  return Number.isFinite(val) ? val : 0;
+}
 
 export function App() {
   const [route, setRoute] = useState<ActiveRoute>(() => parseRouteFromLocation());
@@ -77,9 +104,7 @@ export function App() {
       uid: 1,
       route: parseRouteFromLocation(),
       role: 'idle',
-      active: true,
-      startY: 0,
-      durationMs: 980,
+      durationMs: CURTAIN_DURATION_MS,
     },
   ]);
   const [introDone, setIntroDone] = useState(
@@ -88,20 +113,162 @@ export function App() {
   const [flip, setFlip] = useState<FlipExpansionState | null>(null);
 
   const flipTimersRef = useRef<number[]>([]);
-  const stackTimersRef = useRef<number[]>([]);
+  const flipRafsRef = useRef<number[]>([]);
+  const stackTimersRef = useRef<Map<number, number>>(new Map());
+  const layerElsRef = useRef<Map<number, HTMLDivElement>>(new Map());
+  const veilElsRef = useRef<Map<number, HTMLDivElement>>(new Map());
+  const layerAnimsRef = useRef<Map<number, Animation[]>>(new Map());
+  const startedAnimsRef = useRef<Set<string>>(new Set());
   const nextUidRef = useRef(2);
   const routeRef = useRef<ActiveRoute>(route);
   routeRef.current = route;
 
+  const cancelLayerAnims = (uid: number) => {
+    const anims = layerAnimsRef.current.get(uid);
+    if (anims) {
+      for (const a of anims) {
+        try {
+          a.cancel();
+        } catch {
+          // ignore
+        }
+      }
+      layerAnimsRef.current.delete(uid);
+    }
+  };
+
   const clearFlipTimers = () => {
     for (const id of flipTimersRef.current) window.clearTimeout(id);
     flipTimersRef.current = [];
+    for (const id of flipRafsRef.current) cancelAnimationFrame(id);
+    flipRafsRef.current = [];
   };
 
   const clearStackTimers = () => {
-    for (const id of stackTimersRef.current) window.clearTimeout(id);
-    stackTimersRef.current = [];
+    for (const id of stackTimersRef.current.values()) window.clearTimeout(id);
+    stackTimersRef.current.clear();
   };
+
+  const clearAllAnims = () => {
+    for (const uid of Array.from(layerAnimsRef.current.keys())) {
+      cancelLayerAnims(uid);
+    }
+    startedAnimsRef.current.clear();
+  };
+
+  // Drive every stack curtain transition directly via Web Animations API on the GPU compositor:
+  // - Entering curtains start at -100vh with zero rAF delay
+  // - Mid-flight demoted curtains capture their exact live m42 Y & opacity and glide seamlessly to +20rem (never snapping to 0px!)
+  // - Already-exiting curtains keep running undisturbed until pruned
+  useLayoutEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const vh = window.innerHeight || 900;
+    const activeUids = new Set(stack.map((l) => l.uid));
+
+    // Clean up animation bookkeeping for pruned layers
+    for (const uid of Array.from(layerAnimsRef.current.keys())) {
+      if (!activeUids.has(uid)) {
+        cancelLayerAnims(uid);
+        for (const key of Array.from(startedAnimsRef.current)) {
+          if (key.startsWith(`${uid}:`)) startedAnimsRef.current.delete(key);
+        }
+      }
+    }
+
+    for (const layer of stack) {
+      const el = layerElsRef.current.get(layer.uid);
+      if (!el) continue;
+
+      const animKey = `${layer.uid}:${layer.role}`;
+      if (startedAnimsRef.current.has(animKey)) continue;
+      startedAnimsRef.current.add(animKey);
+
+      if (layer.role === 'idle') {
+        cancelLayerAnims(layer.uid);
+        el.style.transform = '';
+        el.style.opacity = '';
+        continue;
+      }
+
+      if (prefersReduced) {
+        cancelLayerAnims(layer.uid);
+        el.style.transform =
+          layer.role === 'exiting' ? 'translate3d(0, 0, 0)' : '';
+        el.style.opacity = layer.role === 'favicon-out' ? '0' : '1';
+        continue;
+      }
+
+      if (layer.role === 'entering') {
+        cancelLayerAnims(layer.uid);
+        const anim = el.animate(
+          [
+            { transform: `translate3d(0, ${-vh}px, 0)` },
+            { transform: 'translate3d(0, 0px, 0)' },
+          ],
+          {
+            duration: layer.durationMs,
+            easing: CURTAIN_EASE_IN,
+            fill: 'forwards',
+          },
+        );
+        layerAnimsRef.current.set(layer.uid, [anim]);
+      } else if (layer.role === 'exiting') {
+        // Read exact in-flight pixel offset BEFORE cancelling previous animation — zero snap!
+        const liveY = readLiveTranslateY(el);
+        const veilEl = veilElsRef.current.get(layer.uid);
+        const liveVeilOpacity = veilEl ? readLiveOpacity(veilEl) : 0;
+
+        cancelLayerAnims(layer.uid);
+        const targetY = 320; // 20rem parallax push-down matching PDA
+        const anims: Animation[] = [
+          el.animate(
+            [
+              { transform: `translate3d(0, ${liveY.toFixed(2)}px, 0)` },
+              { transform: `translate3d(0, ${targetY}px, 0)` },
+            ],
+            {
+              duration: layer.durationMs,
+              easing: CURTAIN_EASE_OUT,
+              fill: 'forwards',
+            },
+          ),
+        ];
+
+        if (veilEl) {
+          anims.push(
+            veilEl.animate(
+              [
+                { opacity: liveVeilOpacity },
+                { opacity: 0.42 },
+              ],
+              {
+                duration: Math.round(layer.durationMs * 0.92),
+                easing: CURTAIN_EASE_OUT,
+                fill: 'forwards',
+              },
+            ),
+          );
+        }
+        layerAnimsRef.current.set(layer.uid, anims);
+      } else if (layer.role === 'favicon-out') {
+        cancelLayerAnims(layer.uid);
+        const anim = el.animate(
+          [
+            { transform: 'scale(1)', opacity: 1 },
+            { transform: 'scale(0.96)', opacity: 0 },
+          ],
+          {
+            duration: 420,
+            easing: FAVICON_EXIT_EASE,
+            fill: 'forwards',
+          },
+        );
+        layerAnimsRef.current.set(layer.uid, [anim]);
+      }
+    }
+  }, [stack]);
 
   const navigate = useCallback(
     (
@@ -123,6 +290,7 @@ export function App() {
 
       if (mode === 'flip' || mode === 'instant') {
         clearStackTimers();
+        clearAllAnims();
         const uid = nextUidRef.current++;
         setRoute(next);
         setStack([
@@ -130,9 +298,7 @@ export function App() {
             uid,
             route: next,
             role: 'idle',
-            active: true,
-            startY: 0,
-            durationMs: 980,
+            durationMs: CURTAIN_DURATION_MS,
           },
         ]);
         return;
@@ -143,8 +309,7 @@ export function App() {
 
       const isFavicon = mode === 'favicon-rise';
       const uid = nextUidRef.current++;
-      const vh = window.innerHeight || 900;
-      const durationMs = isFavicon ? 1480 : 980;
+      const durationMs = isFavicon ? 1480 : CURTAIN_DURATION_MS;
 
       setRoute(next);
 
@@ -153,13 +318,11 @@ export function App() {
         setStack((cur) => {
           const top = cur[cur.length - 1];
           const exiting: StackLayer = top
-            ? { ...top, role: 'favicon-out', active: false }
+            ? { ...top, role: 'favicon-out', durationMs: 420 }
             : {
                 uid: nextUidRef.current++,
                 route: prev,
                 role: 'favicon-out',
-                active: false,
-                startY: 0,
                 durationMs: 420,
               };
           return [
@@ -168,14 +331,12 @@ export function App() {
               uid,
               route: next,
               role: 'favicon-in',
-              active: false,
-              startY: 0,
               durationMs,
             },
           ];
         });
       } else {
-        // Stacked Curtain Cascade: existing layers keep gliding down & darkening underneath while new curtain drops on top
+        // Stacked Curtain Cascade: already-exiting layers stay untouched; current top glides down from its live Y
         setStack((cur) => {
           const demoted = cur.map((layer) =>
             layer.role === 'exiting'
@@ -183,49 +344,41 @@ export function App() {
               : {
                   ...layer,
                   role: 'exiting' as const,
-                  active: false,
-                  durationMs: 980,
+                  durationMs: CURTAIN_DURATION_MS,
                 },
           );
           const nextLayer: StackLayer = {
             uid,
             route: next,
             role: 'entering',
-            active: false,
-            startY: -vh,
             durationMs,
           };
           return [...demoted, nextLayer].slice(-MAX_STACK_LAYERS);
         });
       }
 
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setStack((cur) =>
-            cur.map((layer) =>
-              layer.uid === uid || layer.role === 'exiting' || layer.role === 'favicon-out'
-                ? { ...layer, active: true }
-                : layer,
-            ),
-          );
-        });
-      });
-
       const timerId = window.setTimeout(() => {
+        stackTimersRef.current.delete(uid);
         setStack((cur) => {
-          // Prune every layer strictly beneath this newly settled curtain
           const idx = cur.findIndex((l) => l.uid === uid);
           if (idx === -1) return cur;
           const isLatest = idx === cur.length - 1;
-          return cur
-            .slice(idx)
-            .map((l) =>
-              l.uid === uid && isLatest ? { ...l, role: 'idle', active: true } : l,
-            );
+          // Prune strictly older layers beneath this settled curtain
+          const pruned = cur.slice(idx);
+          for (const removed of cur.slice(0, idx)) {
+            const oldTimer = stackTimersRef.current.get(removed.uid);
+            if (oldTimer !== undefined) {
+              window.clearTimeout(oldTimer);
+              stackTimersRef.current.delete(removed.uid);
+            }
+          }
+          return pruned.map((l) =>
+            l.uid === uid && isLatest ? { ...l, role: 'idle' } : l,
+          );
         });
-      }, durationMs + 60);
+      }, durationMs + 40);
 
-      stackTimersRef.current.push(timerId);
+      stackTimersRef.current.set(uid, timerId);
     },
     [],
   );
@@ -257,8 +410,8 @@ export function App() {
       // Mount destination ProjectDetail hidden underneath veil so we measure exact hero rect
       navigate({ type: 'project', slug: payload.slug }, 'flip');
 
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
+      const raf1 = requestAnimationFrame(() => {
+        const raf2 = requestAnimationFrame(() => {
           const dest = document.getElementById('detail-hero-media');
           const targetRect = dest
             ? dest.getBoundingClientRect()
@@ -287,17 +440,14 @@ export function App() {
               : null,
           );
 
-          // 1. Once white veil covers outgoing grid, reveal page canvas & start staggered text/button entrances
           const choreographId = window.setTimeout(() => {
             setFlip((prev) => (prev ? { ...prev, phase: 'choreograph' } : null));
           }, 430);
 
-          // 2. Once ghost glide finishes at exact hero coords, turn real #detail-hero-media opaque underneath
           const landedId = window.setTimeout(() => {
             setFlip((prev) => (prev ? { ...prev, phase: 'landed' } : null));
           }, 760);
 
-          // 3. Remove ghost invisibly over identical opaque hero (or after smooth crossfade if cover !== hero)
           const settledId = window.setTimeout(
             () => {
               setFlip((prev) => (prev ? { ...prev, phase: 'settled' } : null));
@@ -305,14 +455,15 @@ export function App() {
             crossfadeOnLand ? 1060 : 820,
           );
 
-          // 4. Clean up flip state after all staggered entrances finish
           const clearId = window.setTimeout(() => {
             setFlip(null);
           }, 1480);
 
           flipTimersRef.current.push(choreographId, landedId, settledId, clearId);
         });
+        flipRafsRef.current.push(raf2);
       });
+      flipRafsRef.current.push(raf1);
     },
     [navigate],
   );
@@ -351,6 +502,7 @@ export function App() {
       window.removeEventListener('hashchange', onLocationChange);
       clearFlipTimers();
       clearStackTimers();
+      clearAllAnims();
     };
   }, [navigate]);
 
@@ -358,11 +510,32 @@ export function App() {
     setIntroDone(true);
   }, []);
 
-  const renderPage = (r: ActiveRoute, isOutgoing = false) => {
+  const showFlipOutgoing =
+    flip && (flip.phase === 'init' || flip.phase === 'expanding');
+  const showFlipGhost = flip && flip.phase !== 'settled';
+  const activeFlipClass = !flip
+    ? ''
+    : flip.phase === 'init' || flip.phase === 'expanding'
+      ? 'route-layer--flip-hidden'
+      : flip.phase === 'choreograph'
+        ? 'route-layer--flip-entering route-layer--flip-hide-hero'
+        : 'route-layer--flip-entering';
+
+  // Keep single persistent progressive edge blur active on scrollable routes & mid-transition (never remounting 14 blur textures per click!)
+  const hasScrollableContent =
+    route.type !== 'home' || stack.some((l) => l.route.type !== 'home');
+  const showEdgeBlur = hasScrollableContent || Boolean(showFlipGhost);
+
+  const renderPage = (
+    r: ActiveRoute,
+    isOutgoing = false,
+    layerRole?: LayerRole,
+  ) => {
     if (r.type === 'home') {
       return (
         <CreativeSpace
           skipIntro={isOutgoing || introDone}
+          isOutgoing={isOutgoing}
           onIntroComplete={handleIntroComplete}
           onSelectFavicon={(slug) =>
             navigate({ type: 'project', slug }, 'favicon-rise')
@@ -388,76 +561,19 @@ export function App() {
       );
     }
     const proj = PROJECTS.find((p) => p.slug === r.slug) ?? PROJECTS[0];
+    const layerTransitionClass = isOutgoing
+      ? ''
+      : `${activeFlipClass} ${layerRole === 'favicon-in' ? 'route-layer--favicon-rise' : ''} ${layerRole === 'entering' ? 'route-layer--curtain-chrome' : ''}`.trim();
     return (
       <ProjectDetail
         project={proj}
         projects={PROJECTS}
         isOutgoing={isOutgoing}
-        transitionClass={
-          isOutgoing
-            ? ''
-            : `${activeFlipClass} ${isFaviconRise ? 'route-layer--favicon-rise' : ''}`.trim()
-        }
+        transitionClass={layerTransitionClass}
         onBack={() => navigate({ type: 'projects' })}
         onSelectProject={(slug) => navigate({ type: 'project', slug })}
       />
     );
-  };
-
-  const sphereExitEase =
-    'transform 0.42s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.42s cubic-bezier(0.23, 1, 0.32, 1)';
-
-  const isFaviconRise = stack.some((l) => l.role === 'favicon-in');
-  const isStackTransitioning = stack.length > 1 || stack.some((l) => l.role !== 'idle');
-
-  const showFlipOutgoing =
-    flip && (flip.phase === 'init' || flip.phase === 'expanding');
-  const showFlipGhost = flip && flip.phase !== 'settled';
-  const isTransitioning = isStackTransitioning || Boolean(showFlipGhost);
-
-  const activeFlipClass = !flip
-    ? ''
-    : flip.phase === 'init' || flip.phase === 'expanding'
-      ? 'route-layer--flip-hidden'
-      : flip.phase === 'choreograph'
-        ? 'route-layer--flip-entering route-layer--flip-hide-hero'
-        : 'route-layer--flip-entering';
-
-  const getLayerStyle = (layer: StackLayer, index: number) => {
-    const zIndex = index + 1;
-    const ease = `transform ${layer.durationMs}ms cubic-bezier(0.76, 0, 0.24, 1)`;
-
-    if (layer.role === 'favicon-out') {
-      return {
-        zIndex,
-        transform: layer.active ? 'scale(0.96)' : 'scale(1)',
-        opacity: layer.active ? 0 : 1,
-        transition: layer.active ? sphereExitEase : 'none',
-        willChange: 'transform, opacity' as const,
-      };
-    }
-
-    if (layer.role === 'exiting') {
-      return {
-        zIndex,
-        transform: layer.active ? 'translate3d(0, 20rem, 0)' : undefined,
-        transition: ease,
-        willChange: 'transform' as const,
-      };
-    }
-
-    if (layer.role === 'entering') {
-      return {
-        zIndex,
-        transform: layer.active
-          ? 'translate3d(0, 0px, 0)'
-          : `translate3d(0, ${layer.startY.toFixed(1)}px, 0)`,
-        transition: layer.active ? ease : 'none',
-        willChange: 'transform' as const,
-      };
-    }
-
-    return { zIndex };
   };
 
   return (
@@ -468,9 +584,7 @@ export function App() {
         onNavigate={(next, origin) => navigate(next, undefined, false, origin)}
       />
 
-      <main
-        className={`route-viewport ${isTransitioning ? 'is-transitioning' : ''}`}
-      >
+      <main className="route-viewport">
         {/* Keep outgoing page visible behind white veil during FLIP expansion */}
         {showFlipOutgoing && (
           <div
@@ -482,10 +596,11 @@ export function App() {
           </div>
         )}
 
-        {/* Stacked Curtain Cascade: multiple live layers smoothly descending & darkening simultaneously */}
+        {/* Stacked Curtain Cascade: GPU-composited WAAPI layers */}
         {stack.map((layer, index) => {
           const isTop = index === stack.length - 1;
-          const isOut = !isTop || layer.role === 'exiting' || layer.role === 'favicon-out';
+          const isOut =
+            !isTop || layer.role === 'exiting' || layer.role === 'favicon-out';
           const classes = [
             'route-layer',
             isTop ? activeFlipClass : '',
@@ -493,7 +608,6 @@ export function App() {
             layer.role === 'exiting' ? 'route-layer--outgoing route-layer--pda-out' : '',
             layer.role === 'favicon-out' ? 'route-layer--outgoing' : '',
             layer.role === 'entering' ? 'route-layer--pda-in' : '',
-            layer.active ? 'is-active' : '',
           ]
             .filter(Boolean)
             .join(' ');
@@ -501,11 +615,25 @@ export function App() {
           return (
             <div
               key={layer.uid}
+              ref={(el) => {
+                if (el) layerElsRef.current.set(layer.uid, el);
+                else layerElsRef.current.delete(layer.uid);
+              }}
               className={classes}
-              style={getLayerStyle(layer, index)}
+              style={{ zIndex: index + 1 }}
               aria-hidden={isOut || undefined}
             >
-              {renderPage(layer.route, isOut)}
+              {renderPage(layer.route, isOut, layer.role)}
+              {layer.role === 'exiting' && (
+                <div
+                  ref={(el) => {
+                    if (el) veilElsRef.current.set(layer.uid, el);
+                    else veilElsRef.current.delete(layer.uid);
+                  }}
+                  className="route-layer__veil"
+                  aria-hidden="true"
+                />
+              )}
             </div>
           );
         })}
@@ -545,27 +673,24 @@ export function App() {
           </picture>
         </div>
       )}
-      {/* Keep top & bottom progressive edge blur active mid-transition above FLIP ghost & sliding pages */}
-      {isTransitioning && (
-        <>
-          <div
-            className="edge-blur edge-blur--top edge-blur--transition"
-            aria-hidden="true"
-          >
-            {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
-            ))}
-          </div>
-          <div
-            className="edge-blur edge-blur--bottom edge-blur--transition"
-            aria-hidden="true"
-          >
-            {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
-            ))}
-          </div>
-        </>
-      )}
+
+      {/* Single Persistent Progressive Edge Blur Shell (Zero GPU Texture Reallocation During Drops) */}
+      <div
+        className={`edge-blur edge-blur--top edge-blur--shell ${showEdgeBlur ? 'is-visible' : ''}`}
+        aria-hidden="true"
+      >
+        {BLUR_LAYERS.map((i) => (
+          <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
+        ))}
+      </div>
+      <div
+        className={`edge-blur edge-blur--bottom edge-blur--shell ${showEdgeBlur ? 'is-visible' : ''}`}
+        aria-hidden="true"
+      >
+        {BLUR_LAYERS.map((i) => (
+          <div key={i} className={`edge-blur__layer edge-blur__layer--${i}`} />
+        ))}
+      </div>
     </>
   );
 }

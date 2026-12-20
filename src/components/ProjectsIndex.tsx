@@ -20,6 +20,12 @@ export function ProjectsIndex({
   const cursorPosRef = useRef({ tx: 0, ty: 0, cx: 0, cy: 0 });
 
   useEffect(() => {
+    if (isOutgoing) return;
+    const hasFinePointer = window.matchMedia(
+      '(hover: hover) and (pointer: fine)',
+    ).matches;
+    if (!hasFinePointer) return;
+
     let rafId = 0;
 
     const onMove = (e: PointerEvent) => {
@@ -44,7 +50,7 @@ export function ProjectsIndex({
       cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', onMove);
     };
-  }, []);
+  }, [isOutgoing]);
 
   const handleCardClick = (project: Project, btn: HTMLButtonElement) => {
     playClick();

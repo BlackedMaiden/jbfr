@@ -51,7 +51,7 @@ export function ProjectDetail({
   const [infoOpen, setInfoOpen] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [lightboxClosing, setLightboxClosing] = useState(false);
-  const [lightboxDir, setLightboxDir] = useState<'open' | 'next' | 'prev' | 'instant'>('open');
+  const [lightboxDir, setLightboxDir] = useState<'open' | 'next' | 'prev'>('open');
   const drawerRef = useRef<HTMLElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const [drawerHeight, setDrawerHeight] = useState<number | null>(null);
@@ -139,19 +139,33 @@ export function ProjectDetail({
     return () => window.removeEventListener('keydown', onKey);
   }, [isOutgoing, lightboxIdx, lightboxClosing, infoOpen, allImages.length]);
 
-  // Preload 1-ahead and 1-behind lightbox screenshots so flipping feels instantaneous
+  // Close overlays immediately when this detail layer is demoted underneath an incoming curtain
+  useEffect(() => {
+    if (!isOutgoing) return;
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setInfoOpen(false);
+    setLightboxClosing(false);
+    setLightboxIdx(null);
+  }, [isOutgoing]);
+
+  // Preload 1-ahead and 1-behind lightbox screenshots (exact AVIF + cache-busting query)
   useEffect(() => {
     if (lightboxIdx === null || allImages.length <= 1) return;
+    const toAvifUrl = (src: string) =>
+      `${src.replace(/\.webp$/, '.avif')}?v=${ASSET_VERSION}`;
     const nextSrc = allImages[(lightboxIdx + 1) % allImages.length]?.src;
     const prevSrc =
       allImages[(lightboxIdx - 1 + allImages.length) % allImages.length]?.src;
     if (nextSrc) {
       const img = new Image();
-      img.src = nextSrc;
+      img.src = toAvifUrl(nextSrc);
     }
     if (prevSrc && prevSrc !== nextSrc) {
       const img = new Image();
-      img.src = prevSrc;
+      img.src = toAvifUrl(prevSrc);
     }
   }, [lightboxIdx, allImages]);
 
@@ -206,6 +220,7 @@ export function ProjectDetail({
             className={`detail-chrome-portal ${
               isOutgoing ? 'detail-chrome-portal--exit' : transitionClass
             }`}
+            aria-hidden={isOutgoing || undefined}
           >
             {/* Top-Left Icon-Only Back Pill (always top-left on both desktop & mobile, never blocked) */}
             <button
@@ -491,7 +506,7 @@ export function ProjectDetail({
                         onKeyDown={(e) => handleCardKeyDown(e, () => openLightbox(img))}
                       >
                         <div
-                          className="detail-mat-frame detail-mat-frame--clickable"
+                          className="detail-mat-frame"
                           data-reveal="media"
                           style={cIdx === 1 ? { transitionDelay: '90ms' } : undefined}
                         >
@@ -579,7 +594,8 @@ export function ProjectDetail({
       </SmoothScrollStage>
 
       {/* Gallery-White Frosted Lightbox with Stationary Grid Controls */}
-      {lightbox &&
+      {!isOutgoing &&
+        lightbox &&
         lightboxIdx !== null &&
         createPortal(
           <div
