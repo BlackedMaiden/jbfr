@@ -166,7 +166,7 @@ export const ABOUT_CV = {
       id: 'timeline',
       title: 'How long does a typical project take?',
       description:
-        'Reskins take about a week, and custom websites or larger systems take around two weeks. Good work takes time (and a lot of AI tokens, so I have to wait for my quota resets too).',
+        "Reskins take about a week, and custom websites or larger systems take around two weeks. I admit that I utilize AI tools in my work, I'm not a programmer, I just learnt python during SHS and that's the extent of my coding knowledge. Therefore, I utilize token resets hehe.",
     },
     {
       id: 'remote',

@@ -160,8 +160,9 @@ export function SmoothScrollStage({
       };
     }
 
-    const getMaxScroll = () =>
-      Math.max(0, content.scrollHeight - viewport.clientHeight);
+    let cachedContentH = content.scrollHeight;
+    let cachedViewportH = viewport.clientHeight;
+    const getMaxScroll = () => Math.max(0, cachedContentH - cachedViewportH);
 
     const clampTarget = () => {
       const max = getMaxScroll();
@@ -246,7 +247,11 @@ export function SmoothScrollStage({
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('smooth-scroll-to', onScrollTo);
 
-    const ro = new ResizeObserver(() => {
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === content) cachedContentH = entry.contentRect.height;
+        else if (entry.target === viewport) cachedViewportH = entry.contentRect.height;
+      }
       clampTarget();
       if (rememberScroll) {
         const saved = scrollMemory.get(resetKey);
@@ -259,6 +264,7 @@ export function SmoothScrollStage({
       checkReveals();
     });
     ro.observe(content);
+    ro.observe(viewport);
     requestAnimationFrame(checkReveals);
 
     let rafId = 0;
@@ -267,7 +273,6 @@ export function SmoothScrollStage({
       const st = scrollState.current;
       // Skip layout/transform work while hidden underneath curtains or behind Lightbox
       if (st.disabled) return;
-      clampTarget();
 
       if (st.tween) {
         const t = Math.min(1, (performance.now() - st.tween.start) / st.tween.dur);

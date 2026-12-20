@@ -49,67 +49,84 @@ function ElasticCurveDivider({
     // Subtle damped harmonic spring so fast scrolls rebound softly into rest
     const stiffness = 0.085;
     const damping = 0.72;
+    let posProgress = 0;
+
+    const readProgress = () => {
+      if (!wrapRef.current) return;
+      const top = wrapRef.current.getBoundingClientRect().top;
+      const vh = window.innerHeight || 900;
+      posProgress = Math.max(0, Math.min(1, 1 - top / (vh * 0.65)));
+    };
+
+    const tick = () => {
+      velOffset *= 0.86;
+
+      let targetBend: number;
+      if (inverted) {
+        const baseBend = 180 - posProgress * 160;
+        targetBend = Math.max(
+          16,
+          Math.min(200, baseBend - velOffset * (1 - posProgress * 0.85)),
+        );
+      } else {
+        const baseBend = -48 + posProgress * 188;
+        targetBend = Math.max(
+          -90,
+          Math.min(144, baseBend + velOffset * (1 - posProgress * 0.85)),
+        );
+      }
+
+      bendVel = (bendVel + (targetBend - curBend) * stiffness) * damping;
+      curBend += bendVel;
+
+      if (
+        pathRef.current &&
+        (Math.abs(curBend - lastWritten) > 0.06 || Math.abs(bendVel) > 0.06)
+      ) {
+        lastWritten = curBend;
+        pathRef.current.setAttribute(
+          'd',
+          inverted
+            ? `M 0 20 Q 720 ${curBend.toFixed(2)} 1440 20 L 1440 162 L 0 162 Z`
+            : `M 0 140 Q 720 ${curBend.toFixed(2)} 1440 140 L 1440 162 L 0 162 Z`,
+        );
+      }
+
+      if (
+        Math.abs(targetBend - curBend) > 0.08 ||
+        Math.abs(bendVel) > 0.05 ||
+        Math.abs(velOffset) > 0.08
+      ) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
+    };
+
+    const wake = () => {
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    };
 
     const onFrame = (e: Event) => {
       const vel = (e as CustomEvent<{ y: number; velocity: number }>).detail.velocity;
       velOffset = Math.max(-55, Math.min(55, -vel * 0.35));
+      readProgress();
+      wake();
     };
 
-    const tick = () => {
-      rafId = requestAnimationFrame(tick);
-      velOffset *= 0.86;
-
-      let posProgress = 0;
-      if (wrapRef.current) {
-        const top = wrapRef.current.getBoundingClientRect().top;
-        const vh = window.innerHeight || 900;
-        posProgress = Math.max(0, Math.min(1, 1 - top / (vh * 0.65)));
-      }
-
-      if (inverted) {
-        const baseBend = 180 - posProgress * 160;
-        const targetBend = Math.max(
-          16,
-          Math.min(200, baseBend - velOffset * (1 - posProgress * 0.85)),
-        );
-        bendVel = (bendVel + (targetBend - curBend) * stiffness) * damping;
-        curBend += bendVel;
-        if (
-          pathRef.current &&
-          (Math.abs(curBend - lastWritten) > 0.06 || Math.abs(bendVel) > 0.06)
-        ) {
-          lastWritten = curBend;
-          pathRef.current.setAttribute(
-            'd',
-            `M 0 20 Q 720 ${curBend.toFixed(2)} 1440 20 L 1440 160 L 0 160 Z`,
-          );
-        }
-      } else {
-        const baseBend = -48 + posProgress * 188;
-        const targetBend = Math.max(
-          -90,
-          Math.min(144, baseBend + velOffset * (1 - posProgress * 0.85)),
-        );
-        bendVel = (bendVel + (targetBend - curBend) * stiffness) * damping;
-        curBend += bendVel;
-        if (
-          pathRef.current &&
-          (Math.abs(curBend - lastWritten) > 0.06 || Math.abs(bendVel) > 0.06)
-        ) {
-          lastWritten = curBend;
-          pathRef.current.setAttribute(
-            'd',
-            `M 0 140 Q 720 ${curBend.toFixed(2)} 1440 140 L 1440 160 L 0 160 Z`,
-          );
-        }
-      }
+    const onResize = () => {
+      readProgress();
+      wake();
     };
 
+    readProgress();
+    wake();
     window.addEventListener('smooth-scroll-frame', onFrame);
-    rafId = requestAnimationFrame(tick);
+    window.addEventListener('resize', onResize);
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener('smooth-scroll-frame', onFrame);
+      window.removeEventListener('resize', onResize);
     };
   }, [inverted, disabled]);
 
@@ -124,8 +141,8 @@ function ElasticCurveDivider({
           ref={pathRef}
           d={
             inverted
-              ? 'M 0 20 Q 720 180 1440 20 L 1440 160 L 0 160 Z'
-              : 'M 0 140 Q 720 -48 1440 140 L 1440 160 L 0 160 Z'
+              ? 'M 0 20 Q 720 180 1440 20 L 1440 162 L 0 162 Z'
+              : 'M 0 140 Q 720 -48 1440 140 L 1440 162 L 0 162 Z'
           }
           fill={fill}
         />

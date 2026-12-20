@@ -2196,15 +2196,18 @@ button,
   height: 112px;
   overflow: hidden;
   line-height: 0;
+  margin-bottom: -2px;
 }
 
 .about-curve__svg {
   width: 100%;
-  height: 100%;
+  height: calc(100% + 2px);
   display: block;
 }
 
 .about-footer {
+  position: relative;
+  z-index: 1;
   width: 100%;
   background: #000000;
   color: #ffffff;
@@ -3286,24 +3289,9 @@ button,
    6. BOUNCY ACCORDION (beui.dev/components/motion/bouncy-accordion)
    ====================================================== */
 :root {
-  --spring-acc-row: cubic-bezier(0.34, 1.4, 0.64, 1);
-  --spring-acc-row: linear(
-    0, 0.012, 0.048, 0.108, 0.19, 0.292, 0.408, 0.531, 0.654, 0.77,
-    0.872, 0.956, 1.019, 1.06, 1.081, 1.084, 1.073, 1.054, 1.032, 1.011,
-    0.996, 0.988, 0.986, 0.989, 0.994, 0.999, 1.002, 1.002, 1.001, 1
-  );
-  --spring-acc-open: cubic-bezier(0.34, 1.32, 0.64, 1);
-  --spring-acc-open: linear(
-    0, 0.011, 0.044, 0.098, 0.172, 0.264, 0.369, 0.481, 0.594, 0.701,
-    0.799, 0.883, 0.951, 1.002, 1.036, 1.053, 1.055, 1.046, 1.031, 1.015,
-    1.002, 0.994, 0.991, 0.993, 0.997, 1, 1.001, 1
-  );
-  --spring-acc-chevron: cubic-bezier(0.34, 1.28, 0.64, 1);
-  --spring-acc-chevron: linear(
-    0, 0.014, 0.056, 0.125, 0.218, 0.33, 0.453, 0.578, 0.697, 0.802,
-    0.89, 0.956, 1.002, 1.028, 1.038, 1.035, 1.024, 1.011, 1.001, 0.996,
-    0.996, 0.999, 1
-  );
+  --spring-acc-row: cubic-bezier(0.22, 1.14, 0.36, 1);
+  --spring-acc-open: cubic-bezier(0.22, 1.12, 0.36, 1);
+  --spring-acc-chevron: cubic-bezier(0.32, 1.28, 0.38, 1);
 }
 
 .beui-acc {
@@ -3312,7 +3300,7 @@ button,
 
 .beui-acc__row {
   margin-top: 0;
-  transition: margin-top 0.55s var(--spring-acc-row);
+  transition: margin-top 0.42s var(--spring-acc-row);
 }
 
 .beui-acc__row.is-separated {
@@ -3322,11 +3310,13 @@ button,
 .beui-acc__card {
   position: relative;
   overflow: hidden;
+  corner-shape: squircle;
+  contain: layout style;
   background: rgba(0, 0, 0, 0.036);
   color: var(--ink);
   transition:
-    border-radius 0.55s var(--spring-acc-row),
-    background 0.22s ease;
+    border-radius 0.42s var(--spring-acc-row),
+    background 0.2s ease;
 }
 
 .beui-acc__card.is-joined-top::before {
@@ -3405,17 +3395,18 @@ button,
 
 .beui-acc__panel {
   overflow: hidden;
-  transition: height 0.55s var(--spring-acc-row);
+  transition: height 0.42s var(--spring-acc-row);
 }
 
 .beui-acc__panel.is-open {
-  transition: height 0.58s var(--spring-acc-open);
+  transition: height 0.44s var(--spring-acc-open);
 }
 
 .beui-acc__body {
   padding: 0 20px 18px;
   opacity: 0;
   transform: translate3d(0, -4px, 0);
+  will-change: transform, opacity;
   transition:
     opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1),
     transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
