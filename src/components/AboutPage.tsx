@@ -310,6 +310,17 @@ export function AboutPage({
                             : 'logo-img--full'
                         }
                       />
+                      <svg
+                        className="squircle-stroke"
+                        viewBox="0 0 100 100"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M 50,0.5 C 95.2,0.5 99.5,4.8 99.5,50 C 99.5,95.2 95.2,99.5 50,99.5 C 4.8,99.5 0.5,95.2 0.5,50 C 0.5,4.8 4.8,0.5 50,0.5 Z"
+                          fill="none"
+                          vectorEffect="non-scaling-stroke"
+                        />
+                      </svg>
                     </span>
                     <div className="ed-project-row__text">
                       <span className="ed-row__title">{proj.title}</span>

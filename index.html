@@ -18,6 +18,9 @@
       name="description"
       content="jbfr — Portfolio of John Bryan F. Racoma, NCB. BS Accountancy, automation workflows, e-commerce, retail ERP, and digital systems. sacré bleu."
     />
+    <meta name="author" content="John Bryan F. Racoma, NCB" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://jbfr.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://jbfr.vercel.app/" />
     <meta property="og:title" content="jbfr — sacré bleu" />
@@ -41,8 +44,58 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=VT323&display=swap"
       rel="stylesheet"
     />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Person",
+            "@id": "https://jbfr.vercel.app/#person",
+            "name": "John Bryan F. Racoma, NCB",
+            "alternateName": "jbfr",
+            "url": "https://jbfr.vercel.app/",
+            "jobTitle": "BS Accountancy Student, National Certified Bookkeeper & Web Systems Builder",
+            "description": "BS Accountancy student at the University of San Carlos building websites, e-commerce stores, booking platforms, retail POS tools, and Google Apps Script & AI workflow automations.",
+            "alumniOf": {
+              "@type": "CollegeOrUniversity",
+              "name": "University of San Carlos"
+            },
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": "Naga City",
+              "addressRegion": "Cebu",
+              "addressCountry": "PH"
+            },
+            "sameAs": [
+              "https://www.facebook.com/john.bryan.fanilag.racoma/",
+              "https://www.instagram.com/blckmaidn/",
+              "https://github.com/BlackedMaiden",
+              "https://www.linkedin.com/in/john-bryan-racoma-099244364/"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://jbfr.vercel.app/#website",
+            "name": "jbfr — John Bryan F. Racoma",
+            "url": "https://jbfr.vercel.app/",
+            "author": { "@id": "https://jbfr.vercel.app/#person" }
+          }
+        ]
+      }
+    </script>
+    <script>
+      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
   </head>
   <body>
+    <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
+      <defs>
+        <clipPath id="jbfr-squircle" clipPathUnits="objectBoundingBox">
+          <path d="M 0.5,0 C 0.955,0 1,0.045 1,0.5 C 1,0.955 0.955,1 0.5,1 C 0.045,1 0,0.955 0,0.5 C 0,0.045 0.045,0 0.5,0 Z" />
+        </clipPath>
+      </defs>
+    </svg>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

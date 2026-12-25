@@ -593,7 +593,7 @@ export function App() {
     };
   }, [flip]);
 
-  // Keep document.title, ambient room tone, theme-color, and canonical URL synced
+  // Keep document.title, ambient room tone, theme-color, canonical, and meta description synced
   useEffect(() => {
     document.title = titleForRoute(route);
     setAmbientScene(bleuMode ? 'bleu' : route.type);
@@ -602,6 +602,26 @@ export function App() {
       metaTheme.content = bleuMode ? '#002fa7' : '#ffffff';
     }
     const canonical = toPath(route);
+    const canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonicalLink) {
+      canonicalLink.href = `https://jbfr.vercel.app${canonical}`;
+    }
+    const metaDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (metaDesc) {
+      if (route.type === 'project') {
+        const proj = PROJECTS.find((p) => p.slug === route.slug);
+        if (proj) metaDesc.content = `${proj.title} — ${proj.cardDesc}`;
+      } else if (route.type === 'projects') {
+        metaDesc.content =
+          'Selected websites, e-commerce stores, booking platforms, and retail POS systems built by John Bryan F. Racoma, NCB.';
+      } else if (route.type === 'about') {
+        metaDesc.content =
+          'About John Bryan F. Racoma, NCB — BS Accountancy student at USC building web systems, workflow automations, and retail tools in Cebu.';
+      } else {
+        metaDesc.content =
+          'jbfr — Portfolio of John Bryan F. Racoma, NCB. BS Accountancy, automation workflows, e-commerce, retail ERP, and digital systems. sacré bleu.';
+      }
+    }
     if (window.location.hash.startsWith('#/') || window.location.pathname !== canonical) {
       window.history.replaceState(null, '', canonical);
     }

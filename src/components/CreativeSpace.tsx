@@ -706,7 +706,6 @@ export function CreativeSpace({
             }}
             type="button"
             className="space-card space-card--logo"
-            style={{ background: node.project.logoBg }}
             aria-label={`Open ${node.project.title}`}
             onPointerEnter={(e) => {
               if (e.pointerType !== 'mouse') return;
@@ -727,13 +726,29 @@ export function CreativeSpace({
             }}
             onClick={() => handleCardClick(node.project)}
           >
-            <img
-              src={node.project.logo}
-              alt={`${node.project.title} logo`}
-              className={
-                node.project.slug === 'hoot-pos' ? 'logo-img--padded' : 'logo-img--full'
-              }
-            />
+            <span
+              className="space-card__inner"
+              style={{ background: node.project.logoBg }}
+            >
+              <img
+                src={node.project.logo}
+                alt={`${node.project.title} logo`}
+                className={
+                  node.project.slug === 'hoot-pos' ? 'logo-img--padded' : 'logo-img--full'
+                }
+              />
+              <svg
+                className="squircle-stroke"
+                viewBox="0 0 100 100"
+                aria-hidden="true"
+              >
+                <path
+                  d="M 50,0.5 C 95.2,0.5 99.5,4.8 99.5,50 C 99.5,95.2 95.2,99.5 50,99.5 C 4.8,99.5 0.5,95.2 0.5,50 C 0.5,4.8 4.8,0.5 50,0.5 Z"
+                  fill="none"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+            </span>
           </button>
         ))}
       </div>
