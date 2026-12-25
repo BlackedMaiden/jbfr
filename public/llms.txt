@@ -1,0 +1,32 @@
+# jbfr — John Bryan F. Racoma, NCB
+
+> Portfolio of John Bryan F. Racoma, NCB — BS Accountancy student at the University of San Carlos (Naga City, Cebu, Philippines), National Certified Bookkeeper, and builder of websites, e-commerce stores, booking platforms, retail POS/ERP systems, and Google Apps Script & AI workflow automations.
+
+- Website: https://jbfr.vercel.app/
+- Projects Index: https://jbfr.vercel.app/projects
+- About, CV & FAQs: https://jbfr.vercel.app/about
+- Email: johnbryanracoma@gmail.com
+- Phone: +63 976 125 4236
+- Location: Naga City, Cebu, Philippines (PHT / UTC+8) — available remotely worldwide
+
+## Selected Projects
+
+- [USC SBE Store](https://jbfr.vercel.app/projects/sbe-store) (Live: https://sbe-store.vercel.app/) — Official student merch storefront and order admin for USC School of Business and Economics. E-Commerce & Creative Direction.
+- [Col Paints](https://jbfr.vercel.app/projects/col-paints) (Live: https://col-paints.vercel.app/) — Digital painting catalog with brushwork zoom and collector inquiries for US artist Col. Neil J. Patterson. Editorial Web & Visual Identity.
+- [CROSSCOURT](https://jbfr.vercel.app/projects/crosscourt) (Live: https://crosscourtpickleball-tanjay.vercel.app/) — Three-portal pickleball court booking platform, CMS, and cashier desk built for client Rica Ann San Jose.
+- [Hoot POS](https://jbfr.vercel.app/projects/hoot-pos) (30-Day Free Trial: https://drive.google.com/drive/folders/1Ypx6de7m7t0sM-QXkCA4959A5f2aS45c) — Offline-first point-of-sale, multi-unit inventory, double-entry bookkeeping, and BIR tax ERP for Philippine businesses on Windows and Android (co-built with Chelsea Nicole La Viña).
+
+## Services, Pricing & Terms
+
+- Services: Websites, e-commerce stores, booking platforms, retail POS tools, personal gift websites & e-portfolios, Google Apps Script & AI workflow automations, and bookkeeping/accounting projects.
+- Pricing: ₱800–₱1,200 PHP for reskins of existing builds; ₱2,000+ PHP for custom projects (quoted by scope).
+- Timelines: About 1 week for reskins; about 2 weeks for custom websites and larger systems.
+- Process & Payment: Free preview/draft first after sharing project details and any reference links; full payment via GCash only once satisfied.
+- Availability: Open for freelance web systems, workflow automation, and accounting projects (Philippines & international remote).
+
+## Background & Credentials
+
+- BS Accountancy, University of San Carlos (2023–Present) — Consistent Dean's Lister, City of Naga Scholar (Batch 10).
+- National Certified Bookkeeper (NCB), Accounting Certification and Training Institute, Inc. (ACTI).
+- Tax & Audit Intern, Mora, Sanchez, Meñoza and Associates (2026); Logistics Co-Head, USC Student Training Program (2026); Accounting Intern, Azzela Properties & Development Corporation (2022).
+- Socials: [Facebook](https://www.facebook.com/john.bryan.fanilag.racoma/), [Instagram](https://www.instagram.com/blckmaidn/), [GitHub](https://github.com/BlackedMaiden), [LinkedIn](https://www.linkedin.com/in/john-bryan-racoma-099244364/).
