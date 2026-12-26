@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ABOUT_CV, PROJECTS, SITE_CONFIG } from '../data/portfolio';
+import { ABOUT_CV, ASSET_VERSION, PROJECTS, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
 import { playClick } from '../utils/sound';
 import { BouncyAccordion, CopyMorphButton, TextReveal } from './BeuiPrimitives';
@@ -302,7 +302,7 @@ export function AboutPage({
                       aria-hidden="true"
                     >
                       <img
-                        src={proj.logo}
+                        src={`${proj.logo}?v=${ASSET_VERSION}`}
                         alt=""
                         className={
                           proj.slug === 'hoot-pos'

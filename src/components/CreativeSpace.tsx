@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { PROJECTS, Project, SITE_CONFIG } from '../data/portfolio';
+import { ASSET_VERSION, PROJECTS, Project, SITE_CONFIG } from '../data/portfolio';
 import {
   playClick,
   playHover,
@@ -731,7 +731,7 @@ export function CreativeSpace({
               style={{ background: node.project.logoBg }}
             >
               <img
-                src={node.project.logo}
+                src={`${node.project.logo}?v=${ASSET_VERSION}`}
                 alt={`${node.project.title} logo`}
                 className={
                   node.project.slug === 'hoot-pos' ? 'logo-img--padded' : 'logo-img--full'
