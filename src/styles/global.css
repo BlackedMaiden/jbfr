@@ -953,8 +953,13 @@ button,
   }
 }
 
-/* Cross-browser Apple-grade SVG squircle for Safari, iOS, Firefox, and Zen */
+/* Cross-browser Apple-grade continuous squircles (Safari, iOS, Firefox, Zen) */
 @supports not (corner-shape: squircle) {
+  /* Remove circular border-radius once pixel-exact squircle clip-path is active so circles never clip squircle corners */
+  [data-squircle='1'] {
+    border-radius: 0 !important;
+  }
+
   .space-card {
     border-radius: 0;
     border: none;
@@ -962,11 +967,6 @@ button,
     overflow: visible;
     filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.09));
     transition: filter 0.3s var(--ease-expo);
-  }
-
-  .space-card__inner {
-    clip-path: url(#jbfr-squircle);
-    -webkit-clip-path: url(#jbfr-squircle);
   }
 
   .squircle-stroke {
@@ -1012,8 +1012,15 @@ button,
   .ed-project-row__icon {
     border-radius: 0;
     border: none;
-    clip-path: url(#jbfr-squircle);
-    -webkit-clip-path: url(#jbfr-squircle);
+  }
+
+  /* Prevent circular inset box-shadow from peeking inside squircle corners on open FAQ cards */
+  .beui-acc__card.is-open {
+    box-shadow: none;
+  }
+
+  :root[data-theme='bleu'] .beui-acc__card.is-open {
+    box-shadow: none;
   }
 }
 

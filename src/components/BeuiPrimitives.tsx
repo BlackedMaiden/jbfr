@@ -364,6 +364,8 @@ function BouncyAccordionRow({
       <div
         className={`beui-acc__card ${open ? 'is-open' : ''} ${!startsGroup ? 'is-joined-top' : ''} ${item.disabled ? 'is-disabled' : ''}`.trim()}
         data-state={open ? 'open' : 'closed'}
+        data-r-top={topR}
+        data-r-bot={botR}
         style={{
           borderTopLeftRadius: topR,
           borderTopRightRadius: topR,
