@@ -412,8 +412,8 @@ export function CreativeSpace({
     root.addEventListener('wheel', onWheel, { passive: false });
 
     let rafId = 0;
-
     let initializedFrame = false;
+    let lastTileSize = -1;
     const animate = (now: number) => {
       rafId = requestAnimationFrame(animate);
       // Pause expensive 3D matrix projections & DOM writes while hidden underneath curtains
@@ -458,9 +458,9 @@ export function CreativeSpace({
         st.rotMat = orthonormalize(st.rotMat);
       }
 
-      st.cursorX += (st.pointerX - st.cursorX) * 0.25;
-      st.cursorY += (st.pointerY - st.cursorY) * 0.25;
-      if (cursorRef.current) {
+      if (st.hoveredId !== null && cursorRef.current) {
+        st.cursorX += (st.pointerX - st.cursorX) * 0.25;
+        st.cursorY += (st.pointerY - st.cursorY) * 0.25;
         cursorRef.current.style.transform = `translate3d(${st.cursorX + 16}px, ${st.cursorY - 16}px, 0)`;
       }
 
@@ -481,6 +481,9 @@ export function CreativeSpace({
           ? 10
           : (now - st.bloomStartTime) * 0.001
         : 0;
+
+      const sizeChanged = tileSize !== lastTileSize;
+      if (sizeChanged) lastTileSize = tileSize;
 
       for (let i = 0; i < GLOBE_NODES.length; i++) {
         const el = cardRefs.current[i];
@@ -576,8 +579,10 @@ export function CreativeSpace({
         const tiltY = (x / Math.max(1, radius)) * 22 * s;
         const tiltX = -(y / Math.max(1, radius)) * 22 * s;
 
-        el.style.width = `${tileSize}px`;
-        el.style.height = `${tileSize}px`;
+        if (sizeChanged) {
+          el.style.width = `${tileSize}px`;
+          el.style.height = `${tileSize}px`;
+        }
         el.style.zIndex = String(1000 + Math.round(z * 10));
         el.style.opacity = String(opacity);
         el.style.pointerEvents = isFront && st.settled && bloomRaw > 0.7 ? 'auto' : 'none';

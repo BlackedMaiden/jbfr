@@ -699,8 +699,12 @@ export function ProjectDetail({
                 fig.style.transform = `translate3d(0, ${(dy * 0.92).toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
                 if (bg) {
                   const alpha = 0.94 * Math.max(0.28, 1 - dy / 420);
+                  const rgb =
+                    document.documentElement.dataset.theme === 'bleu'
+                      ? '0, 47, 167'
+                      : '255, 255, 255';
                   bg.style.transition = 'none';
-                  bg.style.backgroundColor = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+                  bg.style.backgroundColor = `rgba(${rgb}, ${alpha.toFixed(3)})`;
                 }
               }
             }}

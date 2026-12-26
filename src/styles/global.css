@@ -9,8 +9,6 @@
   --ink: #000000;
   --ink-70: rgba(0, 0, 0, 0.68);
   --ink-50: rgba(0, 0, 0, 0.46);
-  --ink-25: rgba(0, 0, 0, 0.22);
-  --ink-10: rgba(0, 0, 0, 0.09);
 
   /* Unified Glass Control Design System */
   --pill-bg: rgba(237, 237, 237, 0.58);
@@ -27,7 +25,6 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-expo: cubic-bezier(0.19, 1, 0.22, 1);
   --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
-  --ease-smooth: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 /* Yves Klein International Blue ("sacré bleu") 80s CRT monitor edition */
@@ -36,8 +33,6 @@
   --ink: #ffffff;
   --ink-70: rgba(255, 255, 255, 0.8);
   --ink-50: rgba(255, 255, 255, 0.58);
-  --ink-25: rgba(255, 255, 255, 0.28);
-  --ink-10: rgba(255, 255, 255, 0.14);
   --pill-bg: rgba(255, 255, 255, 0.14);
   --pill-hover: rgba(255, 255, 255, 0.24);
   --drawer-bg: rgba(0, 34, 126, 0.9);
@@ -110,7 +105,7 @@
 :root[data-theme='bleu'] .ed-row__title,
 :root[data-theme='bleu'] .ed-row__sub,
 :root[data-theme='bleu'] .ed-row__desc,
-:root[data-theme='bleu'] .ed-pillar__list li,
+:root[data-theme='bleu'] .ed-pillar__list,
 :root[data-theme='bleu'] .beui-acc__title,
 :root[data-theme='bleu'] .beui-acc__desc {
   font-size: 19px;
@@ -131,7 +126,7 @@
 :root[data-theme='bleu'] .ed-row__date,
 :root[data-theme='bleu'] .ed-contact-label,
 :root[data-theme='bleu'] .ed-copy-btn,
-:root[data-theme='bleu'] .ed-colophon,
+:root[data-theme='bleu'] .ed-presence,
 :root[data-theme='bleu'] .lightbox__counter,
 :root[data-theme='bleu'] .lightbox__title,
 :root[data-theme='bleu'] .lightbox__desc {
@@ -139,7 +134,7 @@
   letter-spacing: 0.02em;
 }
 
-:root[data-theme='bleu'] .ed-summary,
+:root[data-theme='bleu'] .ed-lead,
 :root[data-theme='bleu'] .ed-contact-link {
   font-size: clamp(24px, 2.5vw, 30px);
   letter-spacing: 0.01em;
@@ -152,8 +147,7 @@
   line-height: 1.02;
 }
 
-:root[data-theme='bleu'] .about-statement em,
-:root[data-theme='bleu'] .beui-tr--italic {
+:root[data-theme='bleu'] .about-statement em {
   font-style: normal;
   color: #93c5fd;
   text-shadow: 0 0 12px rgba(147, 197, 253, 0.55);
@@ -1860,25 +1854,6 @@ button,
   margin-top: 24px;
 }
 
-.detail-sub-section--tabbed {
-  margin-top: 0;
-}
-
-@keyframes moduleSectionEnter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.detail-sub-section--enter {
-  animation: moduleSectionEnter 0.24s var(--ease-expo) both;
-}
-
 .detail-sub-header {
   padding: 96px 24px 56px;
   text-align: center;
@@ -1886,10 +1861,6 @@ button,
   flex-direction: column;
   align-items: center;
   gap: 4px;
-}
-
-.detail-sub-section--tabbed .detail-sub-header {
-  padding: 40px 24px 44px;
 }
 
 .detail-sub-num {
@@ -1900,10 +1871,6 @@ button,
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
   margin-bottom: 4px;
-}
-
-.detail-mat-frame--clickable {
-  cursor: zoom-in;
 }
 
 /* Detail Footer / Next Project */
@@ -2271,22 +2238,6 @@ button,
   user-select: none;
 }
 
-@keyframes wordmarkDrop {
-  from {
-    opacity: 0;
-    transform: translate3d(0, -34px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.about-wordmark--drop {
-  animation: wordmarkDrop 0.95s var(--ease-expo) 0.12s both;
-  will-change: transform, opacity;
-}
-
 .about-curve {
   width: 100%;
   height: 112px;
@@ -2313,8 +2264,6 @@ button,
   --ink: #ffffff;
   --ink-70: rgba(255, 255, 255, 0.72);
   --ink-50: rgba(255, 255, 255, 0.52);
-  --ink-25: rgba(255, 255, 255, 0.24);
-  --ink-10: rgba(255, 255, 255, 0.12);
 }
 
 .about-footer .ed-copy-btn {
@@ -2773,7 +2722,6 @@ button,
   .projects-intro,
   .detail-hero__title,
   .detail-hero__disc,
-  .detail-sub-title,
   .about-statement,
   .project-card__title,
   .project-card__disc {
@@ -2781,7 +2729,6 @@ button,
   }
 
   .project-info__summary,
-  .detail-sub-sub,
   .ed-lead,
   .ed-row__desc,
   .ed-presence {
@@ -2938,7 +2885,6 @@ button,
     transition: none !important;
   }
 
-  .detail-sub-section--enter,
   .route-layer--favicon-rise #detail-hero-media,
   .project-info-wrap.is-open .project-info-body > *,
   .lightbox__figure--open,

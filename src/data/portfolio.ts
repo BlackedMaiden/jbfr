@@ -40,11 +40,9 @@ export const SITE_CONFIG = {
   fullName: 'John Bryan F. Racoma, NCB',
   location: 'Naga City, Cebu',
   tagline: 'sacré bleu',
-  roleLabel: 'BS Accountancy · Automation & Systems',
   phone: '+63 976 125 4236',
   phoneHref: 'tel:+639761254236',
   email: 'johnbryanracoma@gmail.com',
-  facebook: 'https://www.facebook.com/john.bryan.fanilag.racoma/',
   socials: [
     { label: 'Facebook', href: 'https://www.facebook.com/john.bryan.fanilag.racoma/' },
     { label: 'Instagram', href: 'https://www.instagram.com/blckmaidn/' },
@@ -54,7 +52,6 @@ export const SITE_CONFIG = {
       href: 'https://www.linkedin.com/in/john-bryan-racoma-099244364/',
     },
   ],
-  copyright: 'jbfr ©2026 · sacré bleu',
 };
 
 export const ABOUT_CV = {

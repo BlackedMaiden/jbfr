@@ -23,7 +23,7 @@ export function ProjectsIndex({
   const cursorPosRef = useRef({ tx: 0, ty: 0, cx: 0, cy: 0 });
 
   useEffect(() => {
-    if (isOutgoing) return;
+    if (isOutgoing || !hovered) return;
     const hasFinePointer = window.matchMedia(
       '(hover: hover) and (pointer: fine)',
     ).matches;
@@ -53,7 +53,7 @@ export function ProjectsIndex({
       cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', onMove);
     };
-  }, [isOutgoing]);
+  }, [isOutgoing, hovered]);
 
   const handleCardClick = (project: Project, btn: HTMLButtonElement) => {
     playClick();

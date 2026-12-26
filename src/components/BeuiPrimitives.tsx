@@ -323,7 +323,6 @@ interface BouncyAccordionProps {
 function BouncyAccordionRow({
   item,
   open,
-  closing,
   startsGroup,
   endsGroup,
   separatedFromPrevious,
@@ -333,7 +332,6 @@ function BouncyAccordionRow({
 }: {
   item: BouncyAccordionItem;
   open: boolean;
-  closing: boolean;
   startsGroup: boolean;
   endsGroup: boolean;
   separatedFromPrevious: boolean;
@@ -358,9 +356,7 @@ function BouncyAccordionRow({
   const botR = endsGroup ? 24 : 0;
 
   return (
-    <div
-      className={`beui-acc__row ${separatedFromPrevious ? 'is-separated' : ''} ${closing ? 'is-closing' : ''}`.trim()}
-    >
+    <div className={`beui-acc__row ${separatedFromPrevious ? 'is-separated' : ''}`.trim()}>
       <div
         className={`beui-acc__card ${open ? 'is-open' : ''} ${!startsGroup ? 'is-joined-top' : ''} ${item.disabled ? 'is-disabled' : ''}`.trim()}
         data-state={open ? 'open' : 'closed'}
@@ -437,16 +433,7 @@ export function BouncyAccordion({
 }: BouncyAccordionProps) {
   const baseId = useId();
   const [activeValue, setActiveValue] = useState<string | null>(defaultValue);
-  const [previousValue, setPreviousValue] = useState<string | null>(defaultValue);
-  const [closedValue, setClosedValue] = useState<string | null>(null);
-
-  if (previousValue !== activeValue) {
-    setPreviousValue(activeValue);
-    setClosedValue(previousValue);
-  }
-
   const activeIndex = items.findIndex((item) => item.id === activeValue);
-  const closedIndex = items.findIndex((item) => item.id === closedValue);
 
   const toggleItem = useCallback(
     (id: string) => {
@@ -478,7 +465,6 @@ export function BouncyAccordion({
             key={item.id}
             item={item}
             open={open}
-            closing={closedIndex !== -1 && index >= closedIndex}
             startsGroup={startsGroup}
             endsGroup={endsGroup}
             separatedFromPrevious={separatedFromPrevious}

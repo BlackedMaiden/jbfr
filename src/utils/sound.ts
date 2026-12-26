@@ -99,8 +99,6 @@ interface AmbientNodes {
   context: AudioContext;
   gain: GainNode;
   filter: BiquadFilterNode;
-  oscillators: OscillatorNode[];
-  lfo: OscillatorNode;
 }
 let ambient: AmbientNodes | null = null;
 let ambientActive = false;
@@ -148,7 +146,6 @@ function startAmbient(context: AudioContext): void {
     [440.0, 'sine', 0.12],
   ];
 
-  const oscillators: OscillatorNode[] = [];
   for (const [freq, type, level] of voices) {
     const osc = context.createOscillator();
     const vg = context.createGain();
@@ -157,7 +154,6 @@ function startAmbient(context: AudioContext): void {
     vg.gain.value = level;
     osc.connect(vg).connect(filter);
     osc.start();
-    oscillators.push(osc);
   }
 
   // Glacial breathing LFO on filter cutoff
@@ -174,7 +170,7 @@ function startAmbient(context: AudioContext): void {
   gain.gain.setValueAtTime(SILENT, now);
   gain.gain.linearRampToValueAtTime(AMBIENT_GAIN, now + 1.4);
 
-  ambient = { context, gain, filter, oscillators, lfo };
+  ambient = { context, gain, filter };
   ambientActive = true;
 
   if (!visibilityBound && typeof document !== 'undefined') {
@@ -270,10 +266,6 @@ function disarmAudioUnlock(): void {
 export function unlockAudio(): void {
   if (!enabled) return;
   handleGestureUnlock();
-}
-
-export function isAudioUnlocked(): boolean {
-  return Boolean(ctx && ctx.state === 'running');
 }
 
 const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();

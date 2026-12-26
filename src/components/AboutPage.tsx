@@ -26,12 +26,10 @@ function formatCebuTime(): string {
 function ElasticCurveDivider({
   bg,
   fill,
-  inverted = false,
   disabled = false,
 }: {
   bg: string;
   fill: string;
-  inverted?: boolean;
   disabled?: boolean;
 }) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -40,7 +38,7 @@ function ElasticCurveDivider({
   useEffect(() => {
     if (disabled) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let curBend = inverted ? 160 : -40;
+    let curBend = -40;
     let bendVel = 0;
     let lastWritten = NaN;
     let velOffset = 0;
@@ -61,20 +59,11 @@ function ElasticCurveDivider({
     const tick = () => {
       velOffset *= 0.86;
 
-      let targetBend: number;
-      if (inverted) {
-        const baseBend = 180 - posProgress * 160;
-        targetBend = Math.max(
-          16,
-          Math.min(200, baseBend - velOffset * (1 - posProgress * 0.85)),
-        );
-      } else {
-        const baseBend = -48 + posProgress * 188;
-        targetBend = Math.max(
-          -90,
-          Math.min(144, baseBend + velOffset * (1 - posProgress * 0.85)),
-        );
-      }
+      const baseBend = -48 + posProgress * 188;
+      const targetBend = Math.max(
+        -90,
+        Math.min(144, baseBend + velOffset * (1 - posProgress * 0.85)),
+      );
 
       bendVel = (bendVel + (targetBend - curBend) * stiffness) * damping;
       curBend += bendVel;
@@ -86,9 +75,7 @@ function ElasticCurveDivider({
         lastWritten = curBend;
         pathRef.current.setAttribute(
           'd',
-          inverted
-            ? `M 0 20 Q 720 ${curBend.toFixed(2)} 1440 20 L 1440 162 L 0 162 Z`
-            : `M 0 140 Q 720 ${curBend.toFixed(2)} 1440 140 L 1440 162 L 0 162 Z`,
+          `M 0 140 Q 720 ${curBend.toFixed(2)} 1440 140 L 1440 162 L 0 162 Z`,
         );
       }
 
@@ -128,7 +115,7 @@ function ElasticCurveDivider({
       window.removeEventListener('smooth-scroll-frame', onFrame);
       window.removeEventListener('resize', onResize);
     };
-  }, [inverted, disabled]);
+  }, [disabled]);
 
   return (
     <div ref={wrapRef} className="about-curve" style={{ background: bg }} aria-hidden="true">
@@ -139,11 +126,7 @@ function ElasticCurveDivider({
       >
         <path
           ref={pathRef}
-          d={
-            inverted
-              ? 'M 0 20 Q 720 180 1440 20 L 1440 162 L 0 162 Z'
-              : 'M 0 140 Q 720 -48 1440 140 L 1440 162 L 0 162 Z'
-          }
+          d="M 0 140 Q 720 -48 1440 140 L 1440 162 L 0 162 Z"
           fill={fill}
         />
       </svg>
@@ -184,7 +167,7 @@ export function AboutPage({
   return (
     <SmoothScrollStage resetKey="about-page" disabled={isOutgoing}>
       <div className="about-monograph">
-        {/* Black 100dvh Landing Hero + Café Troebel-style Display Wordmark */}
+        {/* Editorial About Hero */}
         <section className="about-hero" aria-label="About jbfr">
           <div className="about-hero__center">
             <h1 className="about-statement">

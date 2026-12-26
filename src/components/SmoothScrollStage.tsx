@@ -24,10 +24,6 @@ export function SmoothScrollStage({
   const scrollState = useRef({
     targetY: initialY,
     currentY: initialY,
-    touchLastY: 0,
-    touchLastTime: 0,
-    touchVel: 0,
-    touchActive: false,
     lastWrittenY: -1,
     disabled,
     tween: null as null | { from: number; to: number; start: number; dur: number },
@@ -39,7 +35,6 @@ export function SmoothScrollStage({
     const saved = rememberScroll ? (scrollMemory.get(resetKey) ?? 0) : 0;
     scrollState.current.targetY = saved;
     scrollState.current.currentY = saved;
-    scrollState.current.touchVel = 0;
     scrollState.current.lastWrittenY = saved;
     if (
       contentRef.current &&

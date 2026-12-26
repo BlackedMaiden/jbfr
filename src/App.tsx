@@ -6,7 +6,7 @@ import {
   useState,
 } from 'react';
 import { ASSET_VERSION, PROJECTS } from './data/portfolio';
-import { ActiveRoute, NavPillRect, TopNav } from './components/TopNav';
+import { ActiveRoute, TopNav } from './components/TopNav';
 import { CreativeSpace, TileFlipPayload } from './components/CreativeSpace';
 import { ProjectsIndex } from './components/ProjectsIndex';
 import { ProjectDetail } from './components/ProjectDetail';
@@ -352,7 +352,6 @@ export function App() {
       next: ActiveRoute,
       mode?: 'flip' | 'instant' | 'favicon-rise' | 'side-next',
       fromHashEvent = false,
-      _origin?: NavPillRect,
     ) => {
       const prev = routeRef.current;
       if (routeKeyOf(prev) === routeKeyOf(next)) return;
@@ -845,7 +844,7 @@ export function App() {
       <TopNav
         route={route}
         isIntro={route.type === 'home' && !introDone}
-        onNavigate={(next, origin) => navigate(next, undefined, false, origin)}
+        onNavigate={(next) => navigate(next)}
       />
 
       <main className="route-viewport">
