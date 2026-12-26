@@ -50,13 +50,15 @@ function toPath(route: ActiveRoute): string {
 }
 
 function titleForRoute(route: ActiveRoute): string {
-  if (route.type === 'projects') return 'Projects — jbfr';
-  if (route.type === 'about') return 'About — jbfr';
+  if (route.type === 'projects') return 'Projects — John Bryan Racoma (jbfr)';
+  if (route.type === 'about') return 'About — John Bryan Racoma (jbfr)';
   if (route.type === 'project') {
     const proj = PROJECTS.find((p) => p.slug === route.slug);
-    return proj ? `${proj.title} — jbfr` : 'jbfr — sacré bleu';
+    return proj
+      ? `${proj.title} — John Bryan Racoma (jbfr)`
+      : 'John Bryan Racoma (jbfr) — Web Systems, Retail POS & Accountancy';
   }
-  return 'jbfr — sacré bleu';
+  return 'John Bryan Racoma (jbfr) — Web Systems, Retail POS & Accountancy';
 }
 
 function routeKeyOf(route: ActiveRoute): string {
