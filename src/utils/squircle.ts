@@ -10,6 +10,8 @@ const SQUIRCLE_SELECTOR = [
   '.view-cursor:not(.view-cursor--bleu)',
   '.project-info-wrap',
   '.beui-acc__card',
+  '.next-curtain__preview',
+  '.ed-hover-preview',
 ].join(', ');
 
 // Exact cubic Bézier handle factor for an n = 4 superellipse (CSS corner-shape: squircle)
@@ -105,6 +107,9 @@ function targetCornersFor(
   if (cl.contains('project-info-wrap')) {
     const r = cl.contains('is-open') ? 24 : 13.5;
     return [r, r, r, r];
+  }
+  if (cl.contains('next-curtain__preview') || cl.contains('ed-hover-preview')) {
+    return [18, 18, 18, 18];
   }
   if (cl.contains('project-card__badge') || cl.contains('view-cursor')) {
     return [11.5, 11.5, 11.5, 11.5];

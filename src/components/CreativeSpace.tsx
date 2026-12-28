@@ -13,6 +13,7 @@ import {
   unlockAudio,
 } from '../utils/sound';
 import { LiveWaveState, WaveRevealOverlay } from './WaveRevealOverlay';
+import { magneticHandlers } from '../utils/magnetic';
 
 export interface TileFlipPayload {
   slug: string;
@@ -684,6 +685,9 @@ export function CreativeSpace({
       <div className={`space-side-caption space-side-caption--right intro-mask ${settled ? 'is-settled' : ''}`}>
         <span className="intro-mask__inner">{SITE_CONFIG.tagline}</span>
       </div>
+      <div className={`space-intro-whisper intro-mask ${settled ? 'is-settled' : ''}`}>
+        <span className="intro-mask__inner">Web Systems &amp; Accountancy · Cebu</span>
+      </div>
       <div className={`space-counter intro-mask ${settled || awaitingSound ? 'is-settled' : ''}`}>
         <span className="intro-mask__inner">{String(counter).padStart(3, '0')}</span>
       </div>
@@ -707,6 +711,7 @@ export function CreativeSpace({
             <button
               type="button"
               className="ui-pill intro-sound-gate__yes"
+              {...magneticHandlers()}
               onPointerEnter={(e) => {
                 if (e.pointerType === 'mouse') playHover();
               }}

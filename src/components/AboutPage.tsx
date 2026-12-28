@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ABOUT_CV, ASSET_VERSION, PROJECTS, SITE_CONFIG } from '../data/portfolio';
+import { createPortal } from 'react-dom';
+import { ABOUT_CV, ASSET_VERSION, PROJECTS, Project, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
-import { playClick } from '../utils/sound';
+import { playClick, playHover } from '../utils/sound';
+import { magneticHandlers } from '../utils/magnetic';
 import { BouncyAccordion, CopyMorphButton, TextReveal } from './BeuiPrimitives';
 
 interface AboutPageProps {
@@ -140,7 +142,10 @@ export function AboutPage({
   onSelectProject,
 }: AboutPageProps) {
   const [cebuTime, setCebuTime] = useState<string>(() => formatCebuTime());
+  const [hoveredProj, setHoveredProj] = useState<Project | null>(null);
   const inquiriesRef = useRef<HTMLElement | null>(null);
+  const previewRef = useRef<HTMLDivElement | null>(null);
+  const previewPosRef = useRef({ tx: 0, ty: 0, cx: 0, cy: 0 });
 
   useEffect(() => {
     const id = window.setInterval(() => setCebuTime(formatCebuTime()), 30_000);
@@ -148,6 +153,40 @@ export function AboutPage({
       window.clearInterval(id);
     };
   }, []);
+
+  useEffect(() => {
+    if (isOutgoing) {
+      setHoveredProj(null);
+      return;
+    }
+    if (!hoveredProj) return;
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (!fine) return;
+
+    let rafId = 0;
+    const onMove = (e: PointerEvent) => {
+      previewPosRef.current.tx = e.clientX;
+      previewPosRef.current.ty = e.clientY;
+    };
+    const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      const p = previewPosRef.current;
+      p.cx += (p.tx - p.cx) * 0.22;
+      p.cy += (p.ty - p.cy) * 0.22;
+      if (previewRef.current) {
+        const vw = window.innerWidth || 1280;
+        const clampedX = Math.min(vw - 240, p.cx + 26);
+        const clampedY = Math.max(56, Math.min(window.innerHeight - 168, p.cy - 76));
+        previewRef.current.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0)`;
+      }
+    };
+    window.addEventListener('pointermove', onMove);
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('pointermove', onMove);
+    };
+  }, [hoveredProj, isOutgoing]);
 
   const scrollToInquiries = () => {
     const el = inquiriesRef.current;
@@ -216,6 +255,7 @@ export function AboutPage({
               className="ui-pill about-hero__cta"
               data-reveal="up"
               style={{ transitionDelay: '165ms' }}
+              {...magneticHandlers()}
               onClick={scrollToInquiries}
             >
               <span>Inquiries</span>
@@ -276,7 +316,26 @@ export function AboutPage({
                   key={proj.id}
                   type="button"
                   className="ed-project-row"
-                  onClick={() => onSelectProject(proj.slug)}
+                  onPointerEnter={(e) => {
+                    if (e.pointerType !== 'mouse') return;
+                    playHover();
+                    previewPosRef.current = {
+                      tx: e.clientX,
+                      ty: e.clientY,
+                      cx: e.clientX,
+                      cy: e.clientY,
+                    };
+                    setHoveredProj(proj);
+                  }}
+                  onPointerLeave={(e) => {
+                    if (e.pointerType !== 'mouse') return;
+                    setHoveredProj((cur) => (cur?.id === proj.id ? null : cur));
+                  }}
+                  onPointerDown={() => setHoveredProj(null)}
+                  onClick={() => {
+                    setHoveredProj(null);
+                    onSelectProject(proj.slug);
+                  }}
                 >
                   <div className="ed-project-row__left">
                     <span
@@ -497,6 +556,44 @@ export function AboutPage({
           </div>
         </footer>
       </div>
+      {!isOutgoing &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={previewRef}
+            className={`ed-hover-preview ${hoveredProj ? 'is-visible' : ''}`}
+            style={
+              hoveredProj
+                ? {
+                    background:
+                      hoveredProj.slug === 'hoot-pos'
+                        ? '#ffffff'
+                        : hoveredProj.matColor,
+                  }
+                : undefined
+            }
+            aria-hidden="true"
+          >
+            {hoveredProj && (
+              <picture>
+                <source
+                  srcSet={`${hoveredProj.cover.replace(/\.webp$/, '.avif')}?v=${ASSET_VERSION}`}
+                  type="image/avif"
+                />
+                <img
+                  src={`${hoveredProj.cover}?v=${ASSET_VERSION}`}
+                  alt=""
+                  style={
+                    hoveredProj.coverPosition
+                      ? { objectPosition: hoveredProj.coverPosition }
+                      : undefined
+                  }
+                />
+              </picture>
+            )}
+          </div>,
+          document.body,
+        )}
     </SmoothScrollStage>
   );
 }

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom';
 import { ASSET_VERSION, Project, ProjectImage, SITE_CONFIG } from '../data/portfolio';
 import { SmoothScrollStage } from './SmoothScrollStage';
-import { playClose, playOpen, playSwipe } from '../utils/sound';
+import { playClose, playHover, playOpen, playSwipe } from '../utils/sound';
+import { magneticHandlers } from '../utils/magnetic';
 import { TextReveal } from './BeuiPrimitives';
 
 interface ProjectDetailProps {
@@ -67,6 +68,10 @@ export function ProjectDetail({
   const [lightboxDir, setLightboxDir] = useState<'open' | 'next' | 'prev'>('open');
   const drawerRef = useRef<HTMLElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const progressPillRef = useRef<HTMLDivElement | null>(null);
+  const progressNumRef = useRef<HTMLSpanElement | null>(null);
+  const progressFillRef = useRef<HTMLSpanElement | null>(null);
   const [drawerHeight, setDrawerHeight] = useState<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const swipeResetTimersRef = useRef<number[]>([]);
@@ -122,7 +127,8 @@ export function ProjectDetail({
   };
 
   const currentIdx = projects.findIndex((p) => p.slug === project.slug);
-  const nextProject = projects[(currentIdx + 1) % projects.length];
+  const nextIdx = (currentIdx + 1) % projects.length;
+  const nextProject = projects[nextIdx];
   const sections = project.sections ?? [];
 
   const allImages = useMemo<ProjectImage[]>(
@@ -280,6 +286,95 @@ export function ProjectDetail({
     return () => window.removeEventListener('pointerdown', onPointerDown);
   }, [infoOpen]);
 
+  // Single-clock scroll-scrubbed inner-frame parallax + floating frame progress counter
+  useEffect(() => {
+    if (isOutgoing) return;
+    const root = rootRef.current;
+    if (!root) return;
+
+    const prefersReduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    const frames = Array.from(
+      root.querySelectorAll<HTMLElement>('[data-parallax-frame]'),
+    );
+    const frameImgs = frames.map((f) =>
+      f.querySelector<HTMLImageElement>('img'),
+    );
+    const heroImg = root.querySelector<HTMLImageElement>('#detail-hero-media img');
+    const totalFrames = frames.length;
+    let lastFrameNum = 1;
+
+    const update = (scrollY: number) => {
+      const vh = window.innerHeight || 900;
+      const content = root.querySelector<HTMLElement>('.smooth-content');
+      const maxScroll = content
+        ? Math.max(1, content.scrollHeight - vh)
+        : Math.max(1, document.documentElement.scrollHeight - vh);
+      const pct = Math.max(0, Math.min(1, scrollY / maxScroll));
+
+      // Update floating reading progress pill directly on DOM (zero React re-renders)
+      const pill = progressPillRef.current;
+      if (pill) {
+        pill.classList.toggle('is-visible', scrollY > 180);
+      }
+      if (progressFillRef.current) {
+        progressFillRef.current.style.transform = `scaleX(${pct.toFixed(4)})`;
+      }
+
+      let nearestIdx = 0;
+      let nearestDist = Infinity;
+
+      for (let i = 0; i < totalFrames; i++) {
+        const frame = frames[i];
+        const rect = frame.getBoundingClientRect();
+        const centerDist = Math.abs(rect.top + rect.height * 0.5 - vh * 0.5);
+        if (centerDist < nearestDist) {
+          nearestDist = centerDist;
+          nearestIdx = i;
+        }
+
+        if (prefersReduced) continue;
+        const img = frameImgs[i];
+        if (!img) continue;
+
+        // Keep #detail-hero-media flush at scale(1) at scroll top so FLIP landing is seamless
+        if (img === heroImg && scrollY < 4) {
+          img.style.transform = '';
+          continue;
+        }
+
+        if (rect.bottom < -60 || rect.top > vh + 60) continue;
+        const norm = Math.max(
+          -1,
+          Math.min(1, ((rect.top + rect.height * 0.5) / vh - 0.5) * 2),
+        );
+        const shift = -norm * 4.2;
+        img.style.transform = `translate3d(0, ${shift.toFixed(2)}%, 0) scale(1.09)`;
+      }
+
+      const frameNum = nearestIdx + 1;
+      if (frameNum !== lastFrameNum && progressNumRef.current) {
+        lastFrameNum = frameNum;
+        progressNumRef.current.textContent = `${String(frameNum).padStart(2, '0')} / ${String(totalFrames).padStart(2, '0')}`;
+      }
+    };
+
+    const onScrollFrame = (e: Event) => {
+      const y = (e as CustomEvent<{ y: number; velocity: number }>).detail.y;
+      update(y);
+    };
+
+    update(0);
+    window.addEventListener('smooth-scroll-frame', onScrollFrame);
+    return () => {
+      window.removeEventListener('smooth-scroll-frame', onScrollFrame);
+      for (const img of frameImgs) {
+        if (img) img.style.transform = '';
+      }
+    };
+  }, [isOutgoing, project.slug]);
+
   const leadImage = project.images[0];
   const restImages = project.images.slice(1);
   const ctaLabel = project.liveLabel ?? 'Visit Live Site';
@@ -288,7 +383,7 @@ export function ProjectDetail({
   const galleryBlocks = groupAlternatingBlocks(restImages, false);
 
   return (
-    <div className="detail-root">
+    <div ref={rootRef} className="detail-root">
       {/* Portaled above .edge-blur--transition (z-index 895) so Back & Project Info stay razor-sharp mid-transition */}
       {createPortal(
           <div
@@ -301,6 +396,7 @@ export function ProjectDetail({
             <button
               type="button"
               className="ui-pill detail-back-btn"
+              {...magneticHandlers(0.14, 2.5)}
               onClick={() => {
                 onBack();
               }}
@@ -432,6 +528,7 @@ export function ProjectDetail({
                 target="_blank"
                 rel="noreferrer"
                 className="ui-pill detail-hero__link"
+                {...magneticHandlers()}
               >
                 <span>{ctaLabel}</span>
                 <svg
@@ -464,6 +561,7 @@ export function ProjectDetail({
         <div
           id="detail-hero-media"
           className="detail-full-media"
+          data-parallax-frame=""
           style={{
             background:
               project.slug === 'hoot-pos'
@@ -495,6 +593,27 @@ export function ProjectDetail({
           </picture>
         </div>
 
+        {/* Editorial Monograph Overview Ledger */}
+        <section className="detail-ledger" data-reveal="up" aria-label="Project overview">
+          <dl className="detail-ledger__specs">
+            <div className="detail-ledger__row">
+              <dt>Year</dt>
+              <dd>{project.year}</dd>
+            </div>
+            <div className="detail-ledger__row">
+              <dt>Scope</dt>
+              <dd>{project.discipline}</dd>
+            </div>
+            {project.credits.map((c) => (
+              <div key={`${c.name}-${c.role}`} className="detail-ledger__row">
+                <dt>{c.role}</dt>
+                <dd>{c.name}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="detail-ledger__summary">{project.summary}</p>
+        </section>
+
         {/* Standard Editorial Gallery Blocks */}
         {galleryBlocks.map((block, bIdx) =>
           block.type === 'diptych' ? (
@@ -513,6 +632,7 @@ export function ProjectDetail({
                   <div
                     className="detail-mat-frame"
                     data-reveal="media"
+                    data-parallax-frame=""
                     style={cIdx === 1 ? { transitionDelay: '90ms' } : undefined}
                   >
                     <picture>
@@ -531,6 +651,7 @@ export function ProjectDetail({
               key={`block-${bIdx}`}
               className="detail-full-media"
               data-reveal="media"
+              data-parallax-frame=""
               style={{ background: project.matColor }}
               onClick={() => openLightbox(block.items[0])}
               role="button"
@@ -590,6 +711,7 @@ export function ProjectDetail({
                         <div
                           className="detail-mat-frame"
                           data-reveal="media"
+                          data-parallax-frame=""
                           style={cIdx === 1 ? { transitionDelay: '90ms' } : undefined}
                         >
                           <picture>
@@ -608,6 +730,7 @@ export function ProjectDetail({
                     key={`${section.title}-b-${bIdx}`}
                     className="detail-full-media"
                     data-reveal="media"
+                    data-parallax-frame=""
                     style={{ background: project.matColor }}
                     onClick={() => openLightbox(block.items[0])}
                     role="button"
@@ -635,15 +758,70 @@ export function ProjectDetail({
           );
         })}
 
-        <footer className="editorial-footer" data-reveal="up">
+        {/* Full-Bleed Next Project Curtain Footer */}
+        <section className="next-curtain-wrap" data-reveal="up" aria-label="Next project">
           <button
             type="button"
-            className="ui-pill next-link"
+            className="next-curtain"
+            onPointerEnter={(e) => {
+              if (e.pointerType === 'mouse') playHover();
+            }}
             onClick={() => onSelectProject(nextProject.slug)}
           >
-            <span className="next-link__label">Next —</span>
-            <span className="next-link__title">{nextProject.title}</span>
+            <div className="next-curtain__head">
+              <span className="next-curtain__kicker">
+                Next Project · {String(nextIdx + 1).padStart(2, '0')}
+              </span>
+              <span className="next-curtain__title-row">
+                <span className="next-curtain__title">{nextProject.title}</span>
+                <svg
+                  className="next-curtain__arrow"
+                  width="26"
+                  height="26"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M5 12H19M19 12L13 6M19 12L13 18"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+              <span className="next-curtain__disc">{nextProject.discipline}</span>
+            </div>
+
+            <div
+              className="next-curtain__preview"
+              style={{
+                background:
+                  nextProject.slug === 'hoot-pos' ? '#ffffff' : nextProject.matColor,
+              }}
+            >
+              <picture>
+                <source
+                  srcSet={`${nextProject.cover.replace(/\.webp$/, '.avif')}?v=${ASSET_VERSION}`}
+                  type="image/avif"
+                />
+                <img
+                  src={`${nextProject.cover}?v=${ASSET_VERSION}`}
+                  alt=""
+                  loading="lazy"
+                  style={
+                    nextProject.coverPosition
+                      ? { objectPosition: nextProject.coverPosition }
+                      : undefined
+                  }
+                />
+              </picture>
+            </div>
           </button>
+        </section>
+
+        <footer className="editorial-footer editorial-footer--compact">
           <p className="footer-copy">
             jbfr ©2026 ·{' '}
             <button
@@ -663,6 +841,29 @@ export function ProjectDetail({
           </p>
         </footer>
       </SmoothScrollStage>
+
+      {/* Quiet Floating Frame Counter & Scroll Progress Pill */}
+      {!isOutgoing &&
+        !lightbox &&
+        allImages.length > 1 &&
+        createPortal(
+          <div
+            ref={progressPillRef}
+            className="ui-pill detail-progress-pill"
+            aria-hidden="true"
+          >
+            <span ref={progressNumRef} className="detail-progress-pill__num">
+              01 / {String(allImages.length).padStart(2, '0')}
+            </span>
+            <span className="detail-progress-pill__track">
+              <span
+                ref={progressFillRef}
+                className="detail-progress-pill__fill"
+              />
+            </span>
+          </div>,
+          document.body,
+        )}
 
       {/* Gallery-White Frosted Lightbox with Stationary Grid Controls */}
       {!isOutgoing &&

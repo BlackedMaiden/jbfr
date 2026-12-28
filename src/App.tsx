@@ -861,7 +861,9 @@ export function App() {
         {showFlipOutgoing && (
           <div
             key={`flip-out-${routeKeyOf(flip.outgoing)}`}
-            className="route-layer route-layer--flip-bg"
+            className={`route-layer route-layer--flip-bg ${
+              flip.phase === 'expanding' ? 'is-receding' : ''
+            }`}
             aria-hidden="true"
           >
             {renderPage(flip.outgoing, true)}
