@@ -223,6 +223,8 @@ export function CreativeSpace({
     radialOffset: 0,
     radialVel: 0,
     lastChargeTick: 0,
+    velSamples: [] as Array<{ vy: number; vx: number; t: number }>,
+    introReleased: skipIntro,
   });
 
   const launchBloom = () => {
@@ -242,6 +244,10 @@ export function CreativeSpace({
     withSound: boolean,
     origin?: { x: number; y: number; mode?: 'vertical' | 'center' },
   ) => {
+    if (motionRef.current.introReleased) return;
+    motionRef.current.introReleased = true;
+    motionRef.current.bootProgress = 1;
+    setCounter(100);
     setSoundEnabled(withSound, true);
     setAwaitingSound(false);
     pendingSoundRef.current = withSound;
@@ -275,6 +281,7 @@ export function CreativeSpace({
     let rafId = 0;
 
     const step = (now: number) => {
+      if (motionRef.current.introReleased) return;
       const raw = Math.min(1, (now - start) / duration);
       const eased = easeInOutCubic(raw);
       motionRef.current.bootProgress = raw;
@@ -282,7 +289,7 @@ export function CreativeSpace({
 
       if (raw < 1) {
         rafId = requestAnimationFrame(step);
-      } else {
+      } else if (!motionRef.current.introReleased) {
         setAwaitingSound(true);
       }
     };
@@ -341,6 +348,14 @@ export function CreativeSpace({
       motionRef.current.dragDist = 0;
       motionRef.current.lastX = e.clientX;
       motionRef.current.lastY = e.clientY;
+      motionRef.current.velSamples = [];
+      if (!targetEl?.closest('.space-card')) {
+        try {
+          root.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+      }
       // Press-and-hold on empty stage charges gravity implosion
       if (motionRef.current.settled && !targetEl?.closest('.space-card')) {
         motionRef.current.holding = true;
@@ -371,6 +386,14 @@ export function CreativeSpace({
         const sensitivity = e.pointerType === 'touch' ? 0.0072 : 0.0056;
         const dYaw = dx * sensitivity;
         const dPitch = -dy * sensitivity;
+        const now = performance.now();
+        motionRef.current.velSamples.push({ vy: dYaw, vx: dPitch, t: now });
+        while (
+          motionRef.current.velSamples.length > 1 &&
+          now - motionRef.current.velSamples[0].t > 70
+        ) {
+          motionRef.current.velSamples.shift();
+        }
         motionRef.current.velY = dYaw;
         motionRef.current.velX = dPitch;
         applyIncrementalRotation(dYaw, dPitch);
@@ -385,6 +408,32 @@ export function CreativeSpace({
         motionRef.current.activePointerId === e.pointerId
       ) {
         const st = motionRef.current;
+        try {
+          if (root.hasPointerCapture(e.pointerId)) {
+            root.releasePointerCapture(e.pointerId);
+          }
+        } catch {
+          // ignore
+        }
+        // Smooth recent velocity handoff (§5) so mobile touch lift never zeros out a flick
+        if (st.dragging && st.velSamples.length > 0) {
+          const now = performance.now();
+          let sumY = 0;
+          let sumX = 0;
+          let wSum = 0;
+          for (const s of st.velSamples) {
+            if (now - s.t > 90) continue;
+            const w = Math.max(0.2, 1 - (now - s.t) / 90);
+            sumY += s.vy * w;
+            sumX += s.vx * w;
+            wSum += w;
+          }
+          if (wSum > 0) {
+            st.velY = sumY / wSum;
+            st.velX = sumX / wSum;
+          }
+        }
+        st.velSamples = [];
         if (st.holding && st.charge > 0.14) {
           // Spring-burst back outward with rotational energy
           st.radialVel += 0.16 + st.charge * 0.22;
@@ -639,20 +688,22 @@ export function CreativeSpace({
         <span className="intro-mask__inner">{String(counter).padStart(3, '0')}</span>
       </div>
 
+      {!settled && !waveOrigin && (
+        <div
+          className="intro-sound-backdrop"
+          aria-hidden="true"
+          onClick={(e) => {
+            releaseIntro(true, { x: e.clientX, y: e.clientY, mode: 'center' });
+          }}
+        />
+      )}
+
       {awaitingSound && (
-        <>
-          <div
-            className="intro-sound-backdrop"
-            aria-hidden="true"
-            onClick={(e) => {
-              releaseIntro(true, { x: e.clientX, y: e.clientY, mode: 'center' });
-            }}
-          />
-          <div
-            className="intro-sound-gate"
-            role="group"
-            aria-label="Choose audio preference"
-          >
+        <div
+          className="intro-sound-gate"
+          role="group"
+          aria-label="Choose audio preference"
+        >
             <button
               type="button"
               className="ui-pill intro-sound-gate__yes"
@@ -683,10 +734,9 @@ export function CreativeSpace({
                 releaseIntro(false, { x, y });
               }}
             >
-              No sound
-            </button>
-          </div>
-        </>
+            No sound
+          </button>
+        </div>
       )}
 
       {!waveDone && (

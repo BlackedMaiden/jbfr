@@ -739,7 +739,16 @@ export function App() {
       });
     };
     window.addEventListener('jbfr-toggle-bleu', onToggleBleu);
-    return () => window.removeEventListener('jbfr-toggle-bleu', onToggleBleu);
+    const onEscBleu = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && bleuModeRef.current && !bleuWaveRef.current) {
+        window.dispatchEvent(new CustomEvent('jbfr-toggle-bleu'));
+      }
+    };
+    window.addEventListener('keydown', onEscBleu);
+    return () => {
+      window.removeEventListener('jbfr-toggle-bleu', onToggleBleu);
+      window.removeEventListener('keydown', onEscBleu);
+    };
   }, []);
 
   useEffect(() => {
@@ -968,6 +977,25 @@ export function App() {
       >
         <span className={`bleu-cursor-dot ${bleuMode ? 'is-white' : ''}`} />
       </div>
+
+      {/* Wayfinding exit pill for sacré bleu CRT mode (§16) */}
+      {bleuMode && !bleuWave && (
+        <button
+          type="button"
+          className="ui-pill bleu-exit-pill"
+          aria-label="Exit sacré bleu CRT mode"
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            window.dispatchEvent(
+              new CustomEvent('jbfr-toggle-bleu', {
+                detail: { x: r.left + r.width / 2, y: r.top + r.height / 2 },
+              }),
+            );
+          }}
+        >
+          Exit CRT
+        </button>
+      )}
 
       {/* Yves Klein International Blue ("sacré bleu") WebGL Wave Edition Wash */}
       {bleuWave && (

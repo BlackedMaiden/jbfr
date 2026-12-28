@@ -22,6 +22,16 @@ function handleCardKeyDown(e: React.KeyboardEvent, onOpen: () => void) {
   }
 }
 
+// Apple WWDC 2018 Designing Fluid Interfaces: exponential momentum projection
+function projectMomentum(velocityPxPerSec: number, decel = 0.992): number {
+  return ((velocityPxPerSec / 1000) * decel) / (1 - decel);
+}
+
+// Apple progressive rubber-band damping past a soft boundary
+function rubberband(overshoot: number, dimension: number, constant = 0.55): number {
+  return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
+}
+
 function groupAlternatingBlocks(
   items: ProjectImage[],
   startWithFull: boolean,
@@ -63,10 +73,14 @@ export function ProjectDetail({
   const lightboxElRef = useRef<HTMLDivElement | null>(null);
   const lightboxFigureRef = useRef<HTMLElement | null>(null);
   const touchStartRef = useRef<{
+    pointerId: number;
     x: number;
     y: number;
     axis: 'none' | 'x' | 'y';
+    dragged: boolean;
+    samples: Array<{ x: number; y: number; t: number }>;
   } | null>(null);
+  const suppressBackdropClickRef = useRef(false);
 
   const clearSwipeResetTimers = () => {
     for (const id of swipeResetTimersRef.current) window.clearTimeout(id);
@@ -176,8 +190,11 @@ export function ProjectDetail({
     if (isOutgoing) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (lightboxIdx !== null) closeLightbox();
-        else if (infoOpen) {
+        if (lightboxIdx !== null) {
+          e.preventDefault();
+          closeLightbox();
+        } else if (infoOpen) {
+          e.preventDefault();
           playClose();
           setInfoOpen(false);
         }
@@ -658,83 +675,152 @@ export function ProjectDetail({
             role="dialog"
             aria-modal="true"
             aria-label={lightbox.caption}
-            onClick={closeLightbox}
-            onTouchStart={(e) => {
-              if (e.touches.length === 1 && !lightboxClosing) {
-                clearSwipeResetTimers();
-                touchStartRef.current = {
-                  x: e.touches[0].clientX,
-                  y: e.touches[0].clientY,
-                  axis: 'none',
-                };
+            onClick={() => {
+              if (suppressBackdropClickRef.current) {
+                suppressBackdropClickRef.current = false;
+                return;
               }
+              closeLightbox();
             }}
-            onTouchMove={(e) => {
+            onPointerDown={(e) => {
+              if (!e.isPrimary) return;
+              if (e.pointerType === 'mouse' && e.button !== 0) return;
+              if ((e.target as HTMLElement | null)?.closest('.lightbox__bar')) return;
+
+              // Interruptible close (§3): grabbing a closing lightbox catches it smoothly
+              if (lightboxClosing) {
+                if (closeTimerRef.current !== null) {
+                  window.clearTimeout(closeTimerRef.current);
+                  closeTimerRef.current = null;
+                }
+                setLightboxClosing(false);
+              }
+
+              clearSwipeResetTimers();
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {
+                // ignore
+              }
+              const now = performance.now();
+              touchStartRef.current = {
+                pointerId: e.pointerId,
+                x: e.clientX,
+                y: e.clientY,
+                axis: 'none',
+                dragged: false,
+                samples: [{ x: e.clientX, y: e.clientY, t: now }],
+              };
+            }}
+            onPointerMove={(e) => {
               const start = touchStartRef.current;
-              if (!start || e.touches.length !== 1 || lightboxClosing) return;
-              const dx = e.touches[0].clientX - start.x;
-              const dy = e.touches[0].clientY - start.y;
+              if (!start || start.pointerId !== e.pointerId) return;
+              const dx = e.clientX - start.x;
+              const dy = e.clientY - start.y;
+              const now = performance.now();
+              start.samples.push({ x: e.clientX, y: e.clientY, t: now });
+              while (start.samples.length > 1 && now - start.samples[0].t > 85) {
+                start.samples.shift();
+              }
 
               if (start.axis === 'none' && Math.hypot(dx, dy) > 8) {
-                if (Math.abs(dx) > Math.abs(dy) * 1.1) {
-                  start.axis = 'x';
-                } else if (dy > 0) {
-                  start.axis = 'y';
-                } else {
-                  return;
-                }
+                start.dragged = true;
+                start.axis = Math.abs(dx) > Math.abs(dy) * 1.1 ? 'x' : 'y';
               }
 
               const fig = lightboxFigureRef.current;
               const bg = lightboxElRef.current;
-              if (!fig) return;
+              if (!fig || start.axis === 'none') return;
 
               if (start.axis === 'x') {
+                const moveX =
+                  allImages.length > 1
+                    ? dx * 0.92
+                    : rubberband(dx, window.innerWidth * 0.5, 0.55);
                 fig.style.transition = 'none';
-                fig.style.transform = `translate3d(${(dx * 0.9).toFixed(1)}px, 0, 0)`;
-                fig.style.opacity = String(Math.max(0.45, 1 - Math.abs(dx) / 520));
-              } else if (start.axis === 'y' && dy > 0) {
-                const scale = Math.max(0.86, 1 - dy / 900);
-                fig.style.transition = 'none';
-                fig.style.transform = `translate3d(0, ${(dy * 0.92).toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
-                if (bg) {
-                  const alpha = 0.94 * Math.max(0.28, 1 - dy / 420);
-                  const rgb =
-                    document.documentElement.dataset.theme === 'bleu'
-                      ? '0, 47, 167'
-                      : '255, 255, 255';
-                  bg.style.transition = 'none';
-                  bg.style.backgroundColor = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+                fig.style.transform = `translate3d(${moveX.toFixed(1)}px, 0, 0)`;
+                fig.style.opacity = String(Math.max(0.45, 1 - Math.abs(moveX) / 520));
+              } else if (start.axis === 'y') {
+                if (dy >= 0) {
+                  const scale = Math.max(0.86, 1 - dy / 900);
+                  fig.style.transition = 'none';
+                  fig.style.transform = `translate3d(0, ${(dy * 0.92).toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+                  if (bg) {
+                    const alpha = 0.94 * Math.max(0.28, 1 - dy / 420);
+                    const rgb =
+                      document.documentElement.dataset.theme === 'bleu'
+                        ? '0, 47, 167'
+                        : '255, 255, 255';
+                    bg.style.transition = 'none';
+                    bg.style.backgroundColor = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+                  }
+                } else {
+                  // Upward soft rubber-band resistance (§9) instead of hard stop
+                  const rb = rubberband(dy, window.innerHeight * 0.5, 0.55);
+                  fig.style.transition = 'none';
+                  fig.style.transform = `translate3d(0, ${rb.toFixed(1)}px, 0)`;
                 }
               }
             }}
-            onTouchEnd={(e) => {
+            onPointerUp={(e) => {
               const start = touchStartRef.current;
+              if (!start || start.pointerId !== e.pointerId) return;
               touchStartRef.current = null;
-              if (!start || e.changedTouches.length === 0) return;
-              const dx = e.changedTouches[0].clientX - start.x;
-              const dy = e.changedTouches[0].clientY - start.y;
+              try {
+                e.currentTarget.releasePointerCapture(e.pointerId);
+              } catch {
+                // ignore
+              }
 
-              if (start.axis === 'x' && Math.abs(dx) > 52) {
+              if (start.dragged) {
+                suppressBackdropClickRef.current = true;
+                window.setTimeout(() => {
+                  suppressBackdropClickRef.current = false;
+                }, 40);
+              }
+
+              const dx = e.clientX - start.x;
+              const dy = e.clientY - start.y;
+              const first = start.samples[0];
+              const last = start.samples[start.samples.length - 1];
+              const dt = Math.max(12, last.t - first.t);
+              const vx = ((last.x - first.x) / dt) * 1000;
+              const vy = ((last.y - first.y) / dt) * 1000;
+
+              if (
+                start.axis === 'x' &&
+                allImages.length > 1 &&
+                Math.abs(dx + projectMomentum(vx, 0.99)) > 72
+              ) {
+                const projectedDir = dx + projectMomentum(vx, 0.99);
                 resetLightboxSwipeStyles(false);
-                stepLightbox(dx < 0 ? 1 : -1);
-              } else if (start.axis === 'y' && dy > 80) {
+                stepLightbox(projectedDir < 0 ? 1 : -1);
+              } else if (
+                start.axis === 'y' &&
+                dy > 14 &&
+                dy + projectMomentum(vy, 0.992) > 110
+              ) {
+                const fig = lightboxFigureRef.current;
                 const bg = lightboxElRef.current;
+                if (fig) {
+                  fig.style.transition =
+                    'transform 0.28s var(--ease-out), opacity 0.24s var(--ease-out)';
+                  fig.style.transform = `translate3d(0, ${(dy + Math.min(260, Math.max(120, vy * 0.14))).toFixed(1)}px, 0) scale(0.84)`;
+                  fig.style.opacity = '0';
+                }
                 if (bg) {
-                  bg.style.transition = 'opacity 0.28s var(--ease-out)';
+                  bg.style.transition = 'opacity 0.26s var(--ease-out)';
                 }
                 closeLightbox();
               } else if (start.axis !== 'none') {
                 resetLightboxSwipeStyles(true);
               }
             }}
-            onTouchCancel={() => {
-              if (touchStartRef.current && touchStartRef.current.axis !== 'none') {
-                touchStartRef.current = null;
-                resetLightboxSwipeStyles(true);
-              } else {
-                touchStartRef.current = null;
-              }
+            onPointerCancel={(e) => {
+              const start = touchStartRef.current;
+              if (!start || start.pointerId !== e.pointerId) return;
+              touchStartRef.current = null;
+              if (start.axis !== 'none') resetLightboxSwipeStyles(true);
             }}
           >
             <div className="lightbox__stage">
@@ -749,7 +835,11 @@ export function ProjectDetail({
                     srcSet={`${lightbox.src.replace(/\.webp$/, '.avif')}?v=${ASSET_VERSION}`}
                     type="image/avif"
                   />
-                  <img src={`${lightbox.src}?v=${ASSET_VERSION}`} alt={lightbox.alt} />
+                  <img
+                    src={`${lightbox.src}?v=${ASSET_VERSION}`}
+                    alt={lightbox.alt}
+                    draggable={false}
+                  />
                 </picture>
                 <figcaption className="lightbox__text">
                   <span className="lightbox__title">{lightbox.caption}</span>
