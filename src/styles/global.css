@@ -382,6 +382,7 @@ button,
   color: #ffffff;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  box-shadow: none;
   pointer-events: none;
   transition: none;
   animation: introBrandEnter 0.55s var(--ease-expo) 0.06s both;
@@ -748,6 +749,7 @@ button,
 .space-root--dark .intro-sound-gate__yes {
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -2285,6 +2287,7 @@ button,
 .about-footer .ed-copy-btn {
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -2296,6 +2299,7 @@ button,
 .about-footer .ed-copy-btn.is-copied {
   background: #ffffff;
   color: #000000;
+  box-shadow: none;
 }
 
 .about-wordmark-wrap--footer {
