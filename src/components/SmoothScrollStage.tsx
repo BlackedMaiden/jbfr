@@ -79,7 +79,7 @@ export function SmoothScrollStage({
       if (saved > 0) viewport.scrollTop = saved;
 
       let prevY = viewport.scrollTop;
-      const onMobileScroll = () => {
+      const emitMobileScroll = () => {
         const y = viewport.scrollTop;
         const velocity = y - prevY;
         prevY = y;
@@ -87,12 +87,17 @@ export function SmoothScrollStage({
           scrollMemory.set(resetKey, y);
         }
         checkReveals();
+        const maxScroll = Math.max(0, content.scrollHeight - viewport.clientHeight);
         window.dispatchEvent(
           new CustomEvent('smooth-scroll-frame', {
-            detail: { y, velocity },
+            detail: { y, velocity, maxScroll },
           }),
         );
       };
+      const onMobileScroll = () => emitMobileScroll();
+      requestAnimationFrame(() => {
+        if (!scrollState.current.disabled) emitMobileScroll();
+      });
 
       let mobileTweenRaf = 0;
       const cancelMobileTween = () => {
@@ -257,6 +262,17 @@ export function SmoothScrollStage({
         }
       }
       checkReveals();
+      if (!scrollState.current.disabled) {
+        window.dispatchEvent(
+          new CustomEvent('smooth-scroll-frame', {
+            detail: {
+              y: Math.round(scrollState.current.currentY * 20) / 20,
+              velocity: 0,
+              maxScroll: getMaxScroll(),
+            },
+          }),
+        );
+      }
     });
     ro.observe(content);
     ro.observe(viewport);
@@ -293,7 +309,11 @@ export function SmoothScrollStage({
         checkReveals();
         window.dispatchEvent(
           new CustomEvent('smooth-scroll-frame', {
-            detail: { y: roundedY, velocity: st.targetY - st.currentY },
+            detail: {
+              y: roundedY,
+              velocity: st.targetY - st.currentY,
+              maxScroll: getMaxScroll(),
+            },
           }),
         );
       }

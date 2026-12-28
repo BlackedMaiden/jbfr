@@ -257,7 +257,6 @@ button,
   background: var(--pill-bg);
   backdrop-filter: var(--blur-glass);
   -webkit-backdrop-filter: var(--blur-glass);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.52);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -267,10 +266,6 @@ button,
     background 0.22s ease,
     opacity 0.22s ease,
     transform 0.1s var(--ease-out);
-}
-
-:root[data-theme='bleu'] .ui-pill {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 
 .ui-pill:active {
@@ -564,15 +559,11 @@ button,
   pointer-events: none;
   z-index: 1;
   transform-origin: center center;
-  transition:
-    transform 0.68s var(--ease-expo),
-    filter 0.54s var(--ease-out);
-  will-change: transform, filter;
+  transition: transform 0.62s var(--ease-expo);
 }
 
 .route-layer--flip-bg.is-receding {
-  transform: scale(0.972);
-  filter: blur(4px);
+  transform: scale(0.985);
 }
 
 .route-layer--flip-hidden {
@@ -754,7 +745,6 @@ button,
 }
 
 .space-root--dark .space-counter,
-.space-root--dark .space-intro-whisper,
 .space-root--dark .intro-sound-gate__no {
   color: rgba(255, 255, 255, 0.58);
 }
@@ -762,7 +752,6 @@ button,
 .space-root--dark .intro-sound-gate__yes {
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -836,23 +825,6 @@ button,
   font-family: var(--font-serif);
   font-weight: 400;
   font-style: italic;
-}
-
-.space-intro-whisper {
-  position: absolute;
-  top: calc(50% + 22px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 30;
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  line-height: 1.2;
-  color: var(--ink-50);
-  white-space: nowrap;
-  pointer-events: none;
-  animation: introBrandEnter 0.6s var(--ease-expo) 0.18s both;
 }
 
 .space-counter {
@@ -1147,6 +1119,12 @@ button,
   bottom: 0;
 }
 
+.edge-blur--bottom.is-at-bottom {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.28s var(--ease-out), visibility 0s linear 0.28s;
+}
+
 .edge-blur__layer {
   position: absolute;
   inset: 0;
@@ -1419,20 +1397,18 @@ button,
   z-index: 890;
   overflow: hidden;
   pointer-events: none;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
-  will-change: left, top, width, height, border-radius, opacity;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.07);
+  will-change: left, top, width, height, opacity;
   transition:
-    left 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-    top 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-    border-radius 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.68s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.28s ease;
+    left 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.26s ease;
 }
 
 .flip-ghost.is-expanded {
-  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+  box-shadow: none;
 }
 
 .flip-ghost.is-crossfading {
@@ -1444,14 +1420,7 @@ button,
   height: 100%;
   object-fit: cover;
   display: block;
-  transform: scale(1.045);
-  transition:
-    object-position 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.74s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.flip-ghost.is-expanded img {
-  transform: scale(1);
+  transition: object-position 0.68s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ======================================================
@@ -1837,7 +1806,6 @@ button,
   object-fit: cover;
   object-position: center top;
   display: block;
-  will-change: transform;
 }
 
 .detail-full-media:active {
@@ -1883,7 +1851,6 @@ button,
   object-fit: cover;
   object-position: center top;
   display: block;
-  will-change: transform;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -2116,7 +2083,7 @@ button,
   position: fixed;
   right: 12px;
   bottom: max(16px, calc(10px + env(safe-area-inset-bottom, 0px)));
-  z-index: 880;
+  z-index: 910;
   gap: 8px;
   padding: 0 11px;
   pointer-events: none;
@@ -2228,7 +2195,7 @@ button,
 }
 
 .editorial-footer {
-  padding: 88px 24px max(48px, calc(32px + env(safe-area-inset-bottom, 0px)));
+  padding: 88px 24px max(72px, calc(56px + env(safe-area-inset-bottom, 0px)));
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -2602,7 +2569,6 @@ button,
 .about-footer .ed-copy-btn {
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 @media (hover: hover) and (pointer: fine) {

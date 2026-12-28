@@ -299,18 +299,19 @@ export function ProjectDetail({
       root.querySelectorAll<HTMLElement>('[data-parallax-frame]'),
     );
     const frameImgs = frames.map((f) =>
-      f.querySelector<HTMLImageElement>('img'),
+      f.dataset.parallaxFrame === 'static'
+        ? null
+        : f.querySelector<HTMLImageElement>('img'),
     );
-    const heroImg = root.querySelector<HTMLImageElement>('#detail-hero-media img');
     const totalFrames = frames.length;
     let lastFrameNum = 1;
 
-    const update = (scrollY: number) => {
+    const update = (scrollY: number, maxScrollHint?: number) => {
       const vh = window.innerHeight || 900;
-      const content = root.querySelector<HTMLElement>('.smooth-content');
-      const maxScroll = content
-        ? Math.max(1, content.scrollHeight - vh)
-        : Math.max(1, document.documentElement.scrollHeight - vh);
+      const maxScroll =
+        typeof maxScrollHint === 'number'
+          ? Math.max(1, maxScrollHint)
+          : Math.max(1, document.documentElement.scrollHeight - vh);
       const pct = Math.max(0, Math.min(1, scrollY / maxScroll));
 
       // Update floating reading progress pill directly on DOM (zero React re-renders)
@@ -338,12 +339,6 @@ export function ProjectDetail({
         const img = frameImgs[i];
         if (!img) continue;
 
-        // Keep #detail-hero-media flush at scale(1) at scroll top so FLIP landing is seamless
-        if (img === heroImg && scrollY < 4) {
-          img.style.transform = '';
-          continue;
-        }
-
         if (rect.bottom < -60 || rect.top > vh + 60) continue;
         const norm = Math.max(
           -1,
@@ -361,8 +356,10 @@ export function ProjectDetail({
     };
 
     const onScrollFrame = (e: Event) => {
-      const y = (e as CustomEvent<{ y: number; velocity: number }>).detail.y;
-      update(y);
+      const { y, maxScroll } = (
+        e as CustomEvent<{ y: number; velocity: number; maxScroll?: number }>
+      ).detail;
+      update(y, maxScroll);
     };
 
     update(0);
@@ -561,7 +558,7 @@ export function ProjectDetail({
         <div
           id="detail-hero-media"
           className="detail-full-media"
-          data-parallax-frame=""
+          data-parallax-frame="static"
           style={{
             background:
               project.slug === 'hoot-pos'

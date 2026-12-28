@@ -162,6 +162,7 @@ export function App() {
   const stackTimersRef = useRef<Map<number, number>>(new Map());
   const layerElsRef = useRef<Map<number, HTMLDivElement>>(new Map());
   const veilElsRef = useRef<Map<number, HTMLDivElement>>(new Map());
+  const bottomBlurRef = useRef<HTMLDivElement | null>(null);
   const layerAnimsRef = useRef<Map<number, Animation[]>>(new Map());
   const startedAnimsRef = useRef<Set<string>>(new Set());
   const nextUidRef = useRef(2);
@@ -745,9 +746,21 @@ export function App() {
       }
     };
     window.addEventListener('keydown', onEscBleu);
+    const onScrollEdge = (e: Event) => {
+      const el = bottomBlurRef.current;
+      if (!el) return;
+      const detail = (e as CustomEvent<{ y: number; maxScroll?: number }>).detail;
+      if (typeof detail.maxScroll === 'number') {
+        const atBottom =
+          detail.maxScroll <= 12 || detail.y >= detail.maxScroll - 24;
+        el.classList.toggle('is-at-bottom', atBottom);
+      }
+    };
+    window.addEventListener('smooth-scroll-frame', onScrollEdge);
     return () => {
       window.removeEventListener('jbfr-toggle-bleu', onToggleBleu);
       window.removeEventListener('keydown', onEscBleu);
+      window.removeEventListener('smooth-scroll-frame', onScrollEdge);
     };
   }, []);
 
@@ -784,7 +797,9 @@ export function App() {
   // Keep single persistent progressive edge blur active on scrollable routes & mid-transition (never remounting 14 blur textures per click!)
   const hasScrollableContent =
     route.type !== 'home' || stack.some((l) => l.route.type !== 'home');
-  const showEdgeBlur = hasScrollableContent || Boolean(showFlipGhost);
+  const showEdgeBlur =
+    hasScrollableContent &&
+    !(flip && (flip.phase === 'init' || flip.phase === 'expanding'));
 
   const enterDelayOf = (role?: LayerRole, hasFlip = false): number => {
     if (hasFlip) return 480;
@@ -963,6 +978,7 @@ export function App() {
         ))}
       </div>
       <div
+        ref={bottomBlurRef}
         className={`edge-blur edge-blur--bottom edge-blur--shell ${showEdgeBlur ? 'is-visible' : ''}`}
         aria-hidden="true"
       >

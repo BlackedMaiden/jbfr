@@ -685,9 +685,6 @@ export function CreativeSpace({
       <div className={`space-side-caption space-side-caption--right intro-mask ${settled ? 'is-settled' : ''}`}>
         <span className="intro-mask__inner">{SITE_CONFIG.tagline}</span>
       </div>
-      <div className={`space-intro-whisper intro-mask ${settled ? 'is-settled' : ''}`}>
-        <span className="intro-mask__inner">Web Systems &amp; Accountancy · Cebu</span>
-      </div>
       <div className={`space-counter intro-mask ${settled || awaitingSound ? 'is-settled' : ''}`}>
         <span className="intro-mask__inner">{String(counter).padStart(3, '0')}</span>
       </div>
