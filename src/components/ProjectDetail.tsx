@@ -609,7 +609,7 @@ export function ProjectDetail({
               </div>
             ))}
           </dl>
-          <p className="detail-ledger__summary">{project.summary}</p>
+          <p className="detail-ledger__summary">{project.valueProp}</p>
         </section>
 
         {/* Standard Editorial Gallery Blocks */}

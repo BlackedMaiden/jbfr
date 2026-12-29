@@ -26,6 +26,7 @@ export interface Project {
   logo: string;
   logoBg: string;
   summary: string;
+  valueProp: string;
   credits: Array<{ name: string; role: string }>;
   cover: string;
   coverPosition?: string;
@@ -197,6 +198,8 @@ export const PROJECTS: Project[] = [
     logoBg: '#080808',
     summary:
       'Online merch store and operations dashboard for the University of San Carlos School of Business and Economics. Customers browse a 3D collection carousel, inspect garments from six angles, and check out for campus pickup. Behind it, an admin portal handles live stock, order fulfillment, and sales and profit tracking.',
+    valueProp:
+      'If you sell merch, apparel, or seasonal drops, you get a storefront that lets buyers see every detail before ordering and check out without messaging back and forth. Your team manages stock, verifies GCash or GoTyme payments, exports order sheets, and tracks profit from one admin dashboard instead of piecing everything together in Google Forms and spreadsheets.',
     credits: [
       { name: 'John Bryan F. Racoma, NCB', role: 'Design & Full-Stack Development' },
       { name: 'USC SBE Student Council', role: 'Client & Merchandising' },
@@ -282,6 +285,8 @@ export const PROJECTS: Project[] = [
     logoBg: '#141210',
     summary:
       'Digital catalog for original paintings by Col. Neil J. Patterson. Built with a circular zoom loupe for brushwork details, a 2012 to 2026 progress viewer for long-running pieces, USD and PHP pricing, and direct collector inquiries.',
+    valueProp:
+      'For artists, studios, and bespoke brands whose work loses impact in a compressed social media feed, you get a quiet digital catalog built around high-resolution inspection. Visitors can study fine textures up close, follow the story behind each piece, switch currencies automatically, and reach out directly when they are ready to inquire.',
     credits: [
       { name: 'John Bryan F. Racoma, NCB', role: 'Design & Development' },
       { name: 'Chelsea Nicole La Viña', role: 'Collaborator' },
@@ -351,6 +356,8 @@ export const PROJECTS: Project[] = [
     logoBg: '#0a1c14',
     summary:
       'Three-portal platform for CROSSCOURT, an outdoor pickleball facility in Tanjay City. Players book morning, afternoon, or night slots across three courts or inquire about private events. Managers control reservations, court locks, and hourly rates in the CMS, while the front-desk cashier handles check-ins, walk-ins, GCash verification, and paddle rentals.',
+    valueProp:
+      'If you run a court, studio, or space rented by the hour, you get a booking site connected straight to your front desk. Guests pick open time slots and submit payment proofs on their own, while your staff checks walk-ins, adjusts hourly rates, locks slots, and tracks daily collections from a live timeline without double-booking.',
     credits: [
       { name: 'John Bryan F. Racoma, NCB', role: 'Design & Full-Stack Engineering' },
       { name: 'Rica Ann San Jose', role: 'Client' },
@@ -422,6 +429,8 @@ export const PROJECTS: Project[] = [
     logoBg: '#ffffff',
     summary:
       'Offline-first point-of-sale and double-entry retail ERP built for Philippine businesses on Windows and Android. Covers retail, F&B, rentals, e-load, multi-unit inventory, BIR tax forms, financial statements, and full bookkeeping, with a 30-day free trial.',
+    valueProp:
+      'Built for shops and small businesses that need a register that keeps working even when the internet drops. Every sale updates your stock counts, customer credit balances, double-entry journals, and financial statements on the spot, so you spend less time reconciling notebooks and stay ready for quarterly BIR filings.',
     credits: [
       { name: 'John Bryan F. Racoma, NCB', role: 'Product Design & Engineering' },
       { name: 'Chelsea Nicole La Viña', role: 'Collaborator' },
