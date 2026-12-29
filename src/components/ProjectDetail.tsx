@@ -306,8 +306,13 @@ export function ProjectDetail({
     );
     const totalFrames = frames.length;
     let lastFrameNum = 1;
+    let hasScrolled = false;
 
     const update = (scrollY: number, maxScrollHint?: number) => {
+      if (scrollY > 1) hasScrolled = true;
+      // Skip expensive getBoundingClientRect() reflows at mount / during 1st-click FLIP
+      if (!hasScrolled) return;
+
       const vh = window.innerHeight || 900;
       const maxScroll =
         typeof maxScrollHint === 'number'
@@ -582,6 +587,7 @@ export function ProjectDetail({
             <img
               src={`${leadImage.src}?v=${ASSET_VERSION}`}
               alt={leadImage.alt}
+              decoding="sync"
               style={
                 project.coverPosition && leadImage.src === project.cover
                   ? { objectPosition: project.coverPosition }

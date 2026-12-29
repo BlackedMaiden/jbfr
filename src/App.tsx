@@ -802,9 +802,7 @@ export function App() {
   // Keep single persistent progressive edge blur active on scrollable routes & mid-transition (never remounting 14 blur textures per click!)
   const hasScrollableContent =
     route.type !== 'home' || stack.some((l) => l.route.type !== 'home');
-  const showEdgeBlur =
-    hasScrollableContent &&
-    !(flip && (flip.phase === 'init' || flip.phase === 'expanding'));
+  const showEdgeBlur = hasScrollableContent || Boolean(showFlipGhost);
 
   const enterDelayOf = (role?: LayerRole, hasFlip = false): number => {
     if (hasFlip) return 480;
@@ -881,9 +879,7 @@ export function App() {
         {showFlipOutgoing && (
           <div
             key={`flip-out-${routeKeyOf(flip.outgoing)}`}
-            className={`route-layer route-layer--flip-bg ${
-              flip.phase === 'expanding' ? 'is-receding' : ''
-            }`}
+            className="route-layer route-layer--flip-bg"
             aria-hidden="true"
           >
             {renderPage(flip.outgoing, true)}
@@ -967,6 +963,7 @@ export function App() {
             <img
               src={`${flip.src}?v=${ASSET_VERSION}`}
               alt=""
+              decoding="sync"
               style={{ objectPosition: flip.objectPosition }}
             />
           </picture>
