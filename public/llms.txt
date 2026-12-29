@@ -16,10 +16,9 @@
 - [CROSSCOURT](https://jbfr.vercel.app/projects/crosscourt) (Live: https://crosscourtpickleball-tanjay.vercel.app/) — Three-portal pickleball court booking platform, CMS, and cashier desk built for client Rica Ann San Jose.
 - [Hoot POS](https://jbfr.vercel.app/projects/hoot-pos) (30-Day Free Trial: https://drive.google.com/drive/folders/1Ypx6de7m7t0sM-QXkCA4959A5f2aS45c) — Offline-first point-of-sale, multi-unit inventory, double-entry bookkeeping, and BIR tax ERP for Philippine businesses on Windows and Android (co-built with Chelsea Nicole La Viña).
 
-## Services, Pricing & Terms
+## Services & Terms
 
 - Services: Websites, e-commerce stores, booking platforms, retail POS tools, personal gift websites & e-portfolios, Google Apps Script & AI workflow automations, and bookkeeping/accounting projects.
-- Pricing: ₱800–₱1,200 PHP for reskins of existing builds; ₱2,000+ PHP for custom projects (quoted by scope).
 - Timelines: About 1 week for reskins; about 2 weeks for custom websites and larger systems.
 - Process & Payment: Free preview/draft first after sharing project details and any reference links; full payment via GCash only once satisfied.
 - Availability: Open for freelance web systems, workflow automation, and accounting projects (Philippines & international remote).

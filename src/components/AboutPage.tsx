@@ -325,6 +325,12 @@ export function AboutPage({
                       cx: e.clientX,
                       cy: e.clientY,
                     };
+                    if (previewRef.current) {
+                      const vw = window.innerWidth || 1280;
+                      const cx = Math.min(vw - 240, e.clientX + 26);
+                      const cy = Math.max(56, Math.min(window.innerHeight - 168, e.clientY - 76));
+                      previewRef.current.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
+                    }
                     setHoveredProj(proj);
                   }}
                   onPointerLeave={(e) => {

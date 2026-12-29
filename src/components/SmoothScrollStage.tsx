@@ -144,6 +144,7 @@ export function SmoothScrollStage({
           if (mem && mem > 0) viewport.scrollTop = mem;
         }
         checkReveals();
+        if (!scrollState.current.disabled) emitMobileScroll();
       });
       ro.observe(content);
       requestAnimationFrame(checkReveals);
@@ -176,7 +177,9 @@ export function SmoothScrollStage({
       if (scrollState.current.disabled) return;
       e.preventDefault();
       scrollState.current.tween = null;
-      scrollState.current.targetY += e.deltaY * 1.05;
+      const modeScale =
+        e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? viewport.clientHeight : 1;
+      scrollState.current.targetY += e.deltaY * modeScale * 1.05;
       clampTarget();
     };
 
@@ -190,24 +193,29 @@ export function SmoothScrollStage({
         tag === 'A' ||
         target?.getAttribute('role') === 'button';
       const step = viewport.clientHeight * 0.72;
-      scrollState.current.tween = null;
       if (e.key === 'ArrowDown') {
+        scrollState.current.tween = null;
         scrollState.current.targetY += 120;
         clampTarget();
       } else if (e.key === 'ArrowUp') {
+        scrollState.current.tween = null;
         scrollState.current.targetY -= 120;
         clampTarget();
-      } else if (e.key === 'PageDown' || (e.key === ' ' && !isInteractiveControl)) {
+      } else if (e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey && !isInteractiveControl)) {
         e.preventDefault();
+        scrollState.current.tween = null;
         scrollState.current.targetY += step;
         clampTarget();
-      } else if (e.key === 'PageUp') {
+      } else if (e.key === 'PageUp' || (e.key === ' ' && e.shiftKey && !isInteractiveControl)) {
         e.preventDefault();
+        scrollState.current.tween = null;
         scrollState.current.targetY -= step;
         clampTarget();
       } else if (e.key === 'Home') {
+        scrollState.current.tween = null;
         scrollState.current.targetY = 0;
       } else if (e.key === 'End') {
+        scrollState.current.tween = null;
         scrollState.current.targetY = getMaxScroll();
       }
     };
@@ -217,6 +225,12 @@ export function SmoothScrollStage({
       const y = (e as CustomEvent<number>).detail;
       if (typeof y === 'number' && !Number.isNaN(y)) {
         const to = Math.min(Math.max(0, y), getMaxScroll());
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          scrollState.current.tween = null;
+          scrollState.current.targetY = to;
+          scrollState.current.currentY = to;
+          return;
+        }
         const from = scrollState.current.currentY;
         scrollState.current.tween = {
           from,
@@ -247,11 +261,9 @@ export function SmoothScrollStage({
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('smooth-scroll-to', onScrollTo);
 
-    const ro = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.target === content) cachedContentH = entry.contentRect.height;
-        else if (entry.target === viewport) cachedViewportH = entry.contentRect.height;
-      }
+    const ro = new ResizeObserver(() => {
+      cachedContentH = content.scrollHeight;
+      cachedViewportH = viewport.clientHeight;
       clampTarget();
       if (rememberScroll) {
         const saved = scrollMemory.get(resetKey);

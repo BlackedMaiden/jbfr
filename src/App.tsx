@@ -499,6 +499,10 @@ export function App() {
   // Zero-Pop FLIP Card -> Full-Screen Monograph Expansion (Projects Grid)
   const handleTileFlipToProject = useCallback(
     (payload: TileFlipPayload) => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        navigate({ type: 'project', slug: payload.slug }, 'instant');
+        return;
+      }
       const outgoing = routeRef.current;
       clearFlipTimers();
       clearStackTimers();
@@ -710,6 +714,7 @@ export function App() {
 
   useEffect(() => {
     setBleuHovered(false);
+    bottomBlurRef.current?.classList.remove('is-at-bottom');
   }, [route, bleuWave]);
 
   // Listen for "sacré bleu" Yves Klein Blue easter egg triggers

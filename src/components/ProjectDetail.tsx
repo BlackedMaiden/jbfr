@@ -214,8 +214,8 @@ export function ProjectDetail({
         }
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [isOutgoing, lightboxIdx, lightboxClosing, infoOpen, allImages.length]);
 
   // Close overlays immediately when this detail layer is demoted underneath an incoming curtain
@@ -279,6 +279,7 @@ export function ProjectDetail({
     if (!infoOpen) return;
     const onPointerDown = (e: PointerEvent) => {
       if (drawerRef.current && !drawerRef.current.contains(e.target as Node)) {
+        playClose();
         setInfoOpen(false);
       }
     };

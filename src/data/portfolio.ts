@@ -154,12 +154,6 @@ export const ABOUT_CV = {
         "I build websites, e-commerce stores, booking platforms, and retail POS tools, along with Google Apps Script and AI automations that take over repetitive document or spreadsheet work. I also take on bookkeeping and accounting projects.\n\nI can also do other stuff, like creating a website dedicated to a loved one or your own e-portfolio. Basically, if something can be built, there's a good chance I can make it (not video games, my knowledge in that world stops at using Blender for 3D stuff).",
     },
     {
-      id: 'pricing',
-      title: 'How do you price projects?',
-      description:
-        'If it is a reskin of something I have already built, ₱800 to ₱1,200 is usually enough. Custom projects built around specific requirements start at ₱2,000 and up. Send me a quick message with what you need and I will give you a proper quote.',
-    },
-    {
       id: 'timeline',
       title: 'How long does a typical project take?',
       description:

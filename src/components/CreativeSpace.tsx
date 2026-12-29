@@ -451,8 +451,10 @@ export function CreativeSpace({
       if (isOutgoingRef.current) return;
       e.preventDefault();
       if (!motionRef.current.settled) return;
-      motionRef.current.velY += e.deltaX * 0.00042;
-      motionRef.current.velX += -e.deltaY * 0.00042;
+      const modeScale =
+        e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerHeight : 1;
+      motionRef.current.velY += e.deltaX * modeScale * 0.00042;
+      motionRef.current.velX += -e.deltaY * modeScale * 0.00042;
     };
 
     root.addEventListener('pointerdown', onPointerDown);
