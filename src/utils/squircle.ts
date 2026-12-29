@@ -267,8 +267,8 @@ export function initSquirclePolyfill(): void {
   const register = (el: HTMLElement) => {
     if (observed.has(el)) return;
     observed.add(el);
+    // Let ResizeObserver deliver borderBoxSize before paint — avoids synchronous layout flushes during route transitions
     ro.observe(el);
-    syncElement(el, undefined, undefined, false);
   };
 
   const unregisterTree = (root: Node) => {

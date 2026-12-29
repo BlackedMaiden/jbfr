@@ -72,7 +72,8 @@ interface FlipExpansionState {
   top: number;
   width: number;
   height: number;
-  borderRadius: number;
+  startTransform?: string;
+  startClipPath?: string;
   objectPosition: string;
   crossfadeOnLand: boolean;
   phase: 'init' | 'expanding' | 'choreograph' | 'landed' | 'settled';
@@ -162,6 +163,8 @@ export function App() {
   const stackTimersRef = useRef<Map<number, number>>(new Map());
   const layerElsRef = useRef<Map<number, HTMLDivElement>>(new Map());
   const veilElsRef = useRef<Map<number, HTMLDivElement>>(new Map());
+  const flipGhostRef = useRef<HTMLDivElement | null>(null);
+  const flipAnimRef = useRef<Animation | null>(null);
   const bottomBlurRef = useRef<HTMLDivElement | null>(null);
   const layerAnimsRef = useRef<Map<number, Animation[]>>(new Map());
   const startedAnimsRef = useRef<Set<string>>(new Set());
@@ -189,6 +192,10 @@ export function App() {
     flipTimersRef.current = [];
     for (const id of flipRafsRef.current) cancelAnimationFrame(id);
     flipRafsRef.current = [];
+    if (flipAnimRef.current) {
+      flipAnimRef.current.cancel();
+      flipAnimRef.current = null;
+    }
   };
 
   const clearStackTimers = () => {
@@ -510,16 +517,20 @@ export function App() {
       const targetProject = PROJECTS.find((p) => p.slug === payload.slug);
       const crossfadeOnLand =
         Boolean(targetProject) && targetProject!.images[0].src !== payload.imageSrc;
+      const objPos =
+        !crossfadeOnLand && targetProject?.coverPosition
+          ? targetProject.coverPosition
+          : (payload.objectPosition ?? 'center top');
+      const startRect = payload.rect;
 
       setFlip({
         src: payload.imageSrc,
         outgoing,
-        left: payload.rect.left,
-        top: payload.rect.top,
-        width: payload.rect.width,
-        height: payload.rect.height,
-        borderRadius: 0,
-        objectPosition: payload.objectPosition ?? 'center top',
+        left: startRect.left,
+        top: startRect.top,
+        width: startRect.width,
+        height: startRect.height,
+        objectPosition: objPos,
         crossfadeOnLand,
         phase: 'init',
       });
@@ -528,62 +539,104 @@ export function App() {
       navigate({ type: 'project', slug: payload.slug }, 'flip');
 
       const raf1 = requestAnimationFrame(() => {
-        const raf2 = requestAnimationFrame(() => {
-          const dest = document.getElementById('detail-hero-media');
-          const targetRect = dest
-            ? dest.getBoundingClientRect()
-            : {
-                left: 0,
-                top: 310,
-                width: window.innerWidth,
-                height: (window.innerWidth * 10) / 16,
-              };
+        const dest = document.getElementById('detail-hero-media');
+        const targetRect = dest
+          ? dest.getBoundingClientRect()
+          : {
+              left: 0,
+              top: 310,
+              width: window.innerWidth,
+              height: (window.innerWidth * 10) / 16,
+            };
 
-          setFlip((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  left: targetRect.left,
-                  top: targetRect.top,
-                  width: targetRect.width,
-                  height: targetRect.height,
-                  borderRadius: 0,
-                  objectPosition:
-                    !crossfadeOnLand && targetProject?.coverPosition
-                      ? targetProject.coverPosition
-                      : 'center top',
-                  phase: 'expanding',
-                }
-              : null,
-          );
+        const DW = Math.max(1, targetRect.width);
+        const DH = Math.max(1, targetRect.height);
+        const SW = Math.max(1, startRect.width);
+        const SH = Math.max(1, startRect.height);
+        const s = Math.max(SW / DW, SH / DH);
+        const VW = DW * s;
+        const VH = DH * s;
+        const isCenterY = !objPos.includes('top');
+        const boxLeft = startRect.left + (SW - VW) / 2;
+        const boxTop = isCenterY
+          ? startRect.top + (SH - VH) / 2
+          : startRect.top;
+        const tx = boxLeft - targetRect.left;
+        const ty = boxTop - targetRect.top;
+        const clipX = Math.max(0, (VW - SW) / (2 * s));
+        const clipTop = isCenterY ? Math.max(0, (VH - SH) / (2 * s)) : 0;
+        const clipBottom = isCenterY ? clipTop : Math.max(0, (VH - SH) / s);
 
-          const choreographId = window.setTimeout(() => {
-            setFlip((prev) => (prev ? { ...prev, phase: 'choreograph' } : null));
-          }, 430);
+        setFlip((prev) =>
+          prev
+            ? {
+                ...prev,
+                left: targetRect.left,
+                top: targetRect.top,
+                width: DW,
+                height: DH,
+                startTransform: `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${s.toFixed(5)})`,
+                startClipPath: `inset(${clipTop.toFixed(2)}px ${clipX.toFixed(2)}px ${clipBottom.toFixed(2)}px ${clipX.toFixed(2)}px)`,
+                phase: 'expanding',
+              }
+            : null,
+        );
 
-          const landedId = window.setTimeout(() => {
-            setFlip((prev) => (prev ? { ...prev, phase: 'landed' } : null));
-          }, 760);
+        const choreographId = window.setTimeout(() => {
+          setFlip((prev) => (prev ? { ...prev, phase: 'choreograph' } : null));
+        }, 430);
 
-          const settledId = window.setTimeout(
-            () => {
-              setFlip((prev) => (prev ? { ...prev, phase: 'settled' } : null));
-            },
-            crossfadeOnLand ? 1060 : 820,
-          );
+        const landedId = window.setTimeout(() => {
+          setFlip((prev) => (prev ? { ...prev, phase: 'landed' } : null));
+        }, 760);
 
-          const clearId = window.setTimeout(() => {
-            setFlip(null);
-          }, 1480);
+        const settledId = window.setTimeout(
+          () => {
+            setFlip((prev) => (prev ? { ...prev, phase: 'settled' } : null));
+          },
+          crossfadeOnLand ? 1060 : 820,
+        );
 
-          flipTimersRef.current.push(choreographId, landedId, settledId, clearId);
-        });
-        flipRafsRef.current.push(raf2);
+        const clearId = window.setTimeout(() => {
+          setFlip(null);
+        }, 1480);
+
+        flipTimersRef.current.push(choreographId, landedId, settledId, clearId);
       });
       flipRafsRef.current.push(raf1);
     },
     [navigate],
   );
+
+  // Run 100% GPU-composited FLIP expansion (transform + clip-path, zero layout reflows on Firefox/Zen)
+  useLayoutEffect(() => {
+    if (!flip || flip.phase !== 'expanding' || !flip.startTransform || !flip.startClipPath) {
+      return;
+    }
+    const el = flipGhostRef.current;
+    if (!el) return;
+    if (flipAnimRef.current) {
+      flipAnimRef.current.cancel();
+      flipAnimRef.current = null;
+    }
+    flipAnimRef.current = el.animate(
+      [
+        {
+          transform: flip.startTransform,
+          clipPath: flip.startClipPath,
+        },
+        {
+          transform: 'translate3d(0px, 0px, 0) scale(1)',
+          clipPath: 'inset(0px 0px 0px 0px)',
+        },
+      ],
+      {
+        duration: 720,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        fill: 'forwards',
+      },
+    );
+  }, [flip?.phase, flip?.startTransform, flip?.startClipPath]);
 
   useEffect(() => {
     if (!flip || flip.phase === 'settled') return;
@@ -943,6 +996,7 @@ export function App() {
       )}
       {showFlipGhost && (
         <div
+          ref={flipGhostRef}
           className={`flip-ghost ${flip.phase !== 'init' ? 'is-expanded' : ''} ${
             flip.phase === 'landed' && flip.crossfadeOnLand ? 'is-crossfading' : ''
           }`}
@@ -951,7 +1005,6 @@ export function App() {
             top: flip.top,
             width: flip.width,
             height: flip.height,
-            borderRadius: flip.borderRadius,
           }}
           aria-hidden="true"
         >
