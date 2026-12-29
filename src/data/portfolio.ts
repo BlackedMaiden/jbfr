@@ -27,6 +27,7 @@ export interface Project {
   logoBg: string;
   summary: string;
   valueProp: string;
+  footnote?: string;
   credits: Array<{ name: string; role: string }>;
   cover: string;
   coverPosition?: string;
@@ -431,6 +432,8 @@ export const PROJECTS: Project[] = [
       'Offline-first point-of-sale and double-entry retail ERP built for Philippine businesses on Windows and Android. Covers retail, F&B, rentals, e-load, multi-unit inventory, BIR tax forms, financial statements, and full bookkeeping, with a 30-day free trial.',
     valueProp:
       'Built for shops and small businesses that need a register that keeps working even when the internet drops. Every sale updates your stock counts, customer credit balances, double-entry journals, and financial statements on the spot, so you spend less time reconciling notebooks and stay ready for quarterly BIR filings.',
+    footnote:
+      'Note: Hoot POS is intended for internal monitoring and bookkeeping reference only, and is not yet BIR accredited.',
     credits: [
       { name: 'John Bryan F. Racoma, NCB', role: 'Product Design & Engineering' },
       { name: 'Chelsea Nicole La Viña', role: 'Collaborator' },

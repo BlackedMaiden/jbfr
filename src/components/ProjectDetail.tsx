@@ -460,6 +460,9 @@ export function ProjectDetail({
           <div className="project-info__disc">{project.discipline}</div>
 
           <p className="project-info__summary">{project.summary}</p>
+          {project.footnote && (
+            <p className="project-info__footnote">{project.footnote}</p>
+          )}
 
           <div className="project-info__credits">
             <div className="project-info__credits-label">Credits</div>
@@ -615,7 +618,12 @@ export function ProjectDetail({
               </div>
             ))}
           </dl>
-          <p className="detail-ledger__summary">{project.valueProp}</p>
+          <div className="detail-ledger__body">
+            <p className="detail-ledger__summary">{project.valueProp}</p>
+            {project.footnote && (
+              <p className="detail-ledger__footnote">{project.footnote}</p>
+            )}
+          </div>
         </section>
 
         {/* Standard Editorial Gallery Blocks */}

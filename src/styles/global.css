@@ -1627,6 +1627,10 @@ button,
   animation: detailTextGlide 0.72s var(--ease-expo) 0.4s both;
 }
 
+.project-info-wrap.is-open .project-info__footnote {
+  animation: detailTextGlide 0.72s var(--ease-expo) 0.44s both;
+}
+
 .project-info-wrap.is-open .project-info__credits {
   animation: detailTextGlide 0.72s var(--ease-expo) 0.48s both;
 }
@@ -1659,6 +1663,21 @@ button,
   line-height: 1.44;
   margin-top: 26px;
   color: var(--ink);
+}
+
+.project-info__footnote {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  margin-top: 12px;
+  color: var(--ink-50);
+  text-wrap: pretty;
+}
+
+:root[data-theme='bleu'] .project-info__footnote {
+  font-size: 15px;
+  letter-spacing: 0.02em;
 }
 
 .project-info__credits {
@@ -1917,6 +1936,13 @@ button,
   font-weight: 500;
 }
 
+.detail-ledger__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
 .detail-ledger__summary {
   margin: 0;
   font-family: var(--font-serif);
@@ -1926,6 +1952,21 @@ button,
   letter-spacing: -0.01em;
   color: var(--ink);
   text-wrap: pretty;
+}
+
+.detail-ledger__footnote {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--ink-50);
+  text-wrap: pretty;
+}
+
+:root[data-theme='bleu'] .detail-ledger__footnote {
+  font-size: 16px;
+  letter-spacing: 0.02em;
 }
 
 :root[data-theme='bleu'] .detail-ledger__row {
