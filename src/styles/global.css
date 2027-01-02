@@ -196,6 +196,12 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
 html,
 body,
 #root {
@@ -1058,27 +1064,16 @@ button,
   position: relative;
   width: 100%;
   height: 100%;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  scroll-behavior: smooth;
   background: var(--bg);
-  touch-action: none;
 }
 
 .smooth-content {
   width: 100%;
-  will-change: transform;
-}
-
-@media (hover: none), (pointer: coarse) {
-  .smooth-viewport {
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    touch-action: pan-y;
-    overscroll-behavior-y: contain;
-  }
-
-  .smooth-content {
-    will-change: auto;
-  }
 }
 
 /* Universal 7-step progressive top & bottom edge blur (identical across Zen, Chrome, Safari & Mobile) */
@@ -3191,6 +3186,11 @@ button,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html,
+  .smooth-viewport {
+    scroll-behavior: auto;
+  }
+
   [data-reveal] {
     opacity: 1 !important;
     transform: none !important;
