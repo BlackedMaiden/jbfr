@@ -14,7 +14,7 @@
 - [USC SBE Store](https://jbfr.vercel.app/projects/sbe-store) (Live: https://sbe-store.vercel.app/) — Official student merch storefront and order admin for USC School of Business and Economics. E-Commerce & Creative Direction.
 - [Col Paints](https://jbfr.vercel.app/projects/col-paints) (Live: https://col-paints.vercel.app/) — Digital painting catalog with brushwork zoom and collector inquiries for US artist Col. Neil J. Patterson. Editorial Web & Visual Identity.
 - [CROSSCOURT](https://jbfr.vercel.app/projects/crosscourt) (Live: https://crosscourtpickleball-tanjay.vercel.app/) — Three-portal pickleball court booking platform, CMS, and cashier desk built for client Rica Ann San Jose.
-- [Hoot POS](https://jbfr.vercel.app/projects/hoot-pos) (30-Day Free Trial: https://drive.google.com/drive/folders/1Ypx6de7m7t0sM-QXkCA4959A5f2aS45c) — Offline-first point-of-sale, multi-unit inventory, double-entry bookkeeping, and BIR tax ERP for Philippine businesses on Windows and Android (co-built with Chelsea Nicole La Viña).
+- [Hoot POS](https://jbfr.vercel.app/projects/hoot-pos) (30-Day Free Trial: https://github.com/BlackedMaiden/hoot-pos-releases/releases) — Offline-first point-of-sale, multi-unit inventory, double-entry bookkeeping, and BIR tax ERP for Philippine businesses on Windows and Android (co-built with Chelsea Nicole La Viña).
 
 ## Services & Terms
 

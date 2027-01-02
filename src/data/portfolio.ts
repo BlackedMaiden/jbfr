@@ -421,8 +421,7 @@ export const PROJECTS: Project[] = [
     cardDesc: 'Offline-first retail POS, inventory, and BIR tax ERP.',
     badge: 'Windows & Android',
     year: '2026',
-    liveUrl:
-      'https://drive.google.com/drive/folders/1Ypx6de7m7t0sM-QXkCA4959A5f2aS45c',
+    liveUrl: 'https://github.com/BlackedMaiden/hoot-pos-releases/releases',
     liveLabel: 'Try 30-Day Free Trial',
     availabilityNote: '30-Day Free Trial · Offline-First',
     matColor: '#eff2f9',
